@@ -184,7 +184,8 @@ export type SskAiStory = {
   /** Optional; when left out, the applications block is not rendered. */
   applications?: StoryApplication[];
   realWorldExample: StoryCopy;
-  developerTakeaway: StoryCopy;
+  /** Optional: editions whose package has no per-story takeaway omit this block. */
+  developerTakeaway?: StoryCopy;
   /** Optional; a story without it and without an aside image renders its copy full width. */
   beforeChangeResult?: BeforeChangeResult;
   /** Optional: a systems-heavy story with no illustration to add carries no visual block. */
