@@ -228,10 +228,12 @@ export function StorySection({
             <h3 id={`${story.id}-example`}>{heading.example}</h3>
             <Paragraphs text={story.realWorldExample} />
           </section>
-          <section className="ssk-block" aria-labelledby={`${story.id}-takeaway`}>
-            <h3 id={`${story.id}-takeaway`}>{heading.takeaway}</h3>
-            <Paragraphs text={story.developerTakeaway} />
-          </section>
+          {story.developerTakeaway ? (
+            <section className="ssk-block" aria-labelledby={`${story.id}-takeaway`}>
+              <h3 id={`${story.id}-takeaway`}>{heading.takeaway}</h3>
+              <Paragraphs text={story.developerTakeaway} />
+            </section>
+          ) : null}
         </div>
 
         {hasAside ? (
