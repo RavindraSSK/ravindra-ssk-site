@@ -133,7 +133,7 @@ export function SskAiHubLanding({
       <section className="section section--tight" aria-labelledby="ssk-folders-title">
         <div className="container">
           <h2 id="ssk-folders-title" className="ssk-hub__section-title">
-            Two desks, one hub
+            Explore the hub
           </h2>
           <div className="ssk-folder-grid">
             <SectionCard
@@ -154,6 +154,18 @@ export function SskAiHubLanding({
               latestHref={latestIssue ? getIssuePath(latestIssue) : undefined}
               latestTitle={latestIssue?.cardTitle}
             />
+            <article className="card ssk-folder">
+              <div className="ssk-folder__head"><span className="meta-pill">Monthly</span></div>
+              <h2 className="ssk-folder__title"><Link href="/ssk-ai/monthly">Monthly Reviews</Link></h2>
+              <p className="ssk-folder__blurb">Replay the month&rsquo;s AI developments and explore practical takeaways.</p>
+              <div className="ssk-folder__actions"><Link className="button button--primary" href="/ssk-ai/monthly">Open Monthly Reviews <span aria-hidden="true">→</span></Link><Link className="inline-link" href="/ssk-ai/monthly/2026-11">Replay November <span aria-hidden="true">→</span></Link></div>
+            </article>
+            <article className="card ssk-folder">
+              <div className="ssk-folder__head"><span className="meta-pill">Utilities</span></div>
+              <h2 className="ssk-folder__title"><Link href="/ssk-ai/tools">Tools</Link></h2>
+              <p className="ssk-folder__blurb">Find a model, estimate API costs, and check retirement dates.</p>
+              <div className="ssk-folder__actions"><Link className="button button--primary" href="/ssk-ai/tools">Open Tools <span aria-hidden="true">→</span></Link><Link className="inline-link" href="/ssk-ai/tools/ai-model-finder">AI Model Finder <span aria-hidden="true">→</span></Link></div>
+            </article>
           </div>
         </div>
       </section>

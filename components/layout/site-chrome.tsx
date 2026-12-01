@@ -29,6 +29,8 @@ const exploreLinks = [
 const sskAiLinks = [
   ["Tech Content", "/ssk-ai/tech-content", "Career guides, tutorials, research notes, and ML field notes."],
   ["Tech News", "/ssk-ai/tech-news", "Weekly and monthly AI editions — what changed and why."],
+  ["Monthly Reviews", "/ssk-ai/monthly", "Interactive monthly replays and editorial takeaways."],
+  ["Tools", "/ssk-ai/tools", "Free AI model selection, cost estimates, and retirement tracking."],
   ["Career Guides", "/ssk-ai/tech-content/us-ai-job-market-guide", "Roles, salaries, hiring paths, and AI career roadmaps."],
   ["Technical Tutorials", "/ssk-ai/tech-content/web-scraping-python", "Practical guides for building with code and data."],
   ["Research Articles", "/ssk-ai/tech-content/spatial-context-geoai", "Notes from generative AI, computer vision, and applied ML."],

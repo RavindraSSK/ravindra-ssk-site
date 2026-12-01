@@ -24,6 +24,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = DEFAULT_SITE_URL;
 
   const staticRoutes: MetadataRoute.Sitemap = [
+    { url: `${siteUrl}/ssk-ai/monthly`, lastModified: toDate("2026-12-01"), changeFrequency: "monthly", priority: 0.8 },
+    { url: `${siteUrl}/ssk-ai/monthly/2026-11`, lastModified: toDate("2026-12-01"), changeFrequency: "yearly", priority: 0.7 },
+    { url: `${siteUrl}/ssk-ai/tools`, lastModified: toDate("2026-12-01"), changeFrequency: "monthly", priority: 0.8 },
+    { url: `${siteUrl}/ssk-ai/tools/ai-model-finder`, lastModified: toDate("2026-12-01"), changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/`, lastModified: toDate(staticPageDates.home), changeFrequency: "monthly", priority: 1 },
     { url: `${siteUrl}/about`, lastModified: toDate(staticPageDates.about), changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/portfolio`, lastModified: toDate(staticPageDates.portfolio), changeFrequency: "monthly", priority: 0.8 },

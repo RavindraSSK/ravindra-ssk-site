@@ -35,9 +35,9 @@ export const SSK_AI_HUB: SskAiPublication = {
   name: "SSK AI Hub",
   tagline: "What Changed in AI & What You Can Build",
   path: "/ssk-ai",
-  seoTitle: "SSK AI Hub — AI Tech Content & Weekly Tech News",
+  seoTitle: "SSK AI Hub — AI News, Guides, Monthly Reviews & Tools",
   seoDescription:
-    "SSK AI Hub is an independent AI publication in two parts: Tech Content, long-form guides and research notes, and Tech News, a weekly and monthly briefing on what changed in AI and what you can build with it.",
+    "SSK AI Hub is an independent AI publication with technical guides, research notes, weekly AI news, interactive monthly reviews, and practical AI tools.",
 };
 
 export const TECH_CONTENT: SskAiSection = {
@@ -238,12 +238,16 @@ export function buildSskAiLandingJsonLd() {
     url: `${DEFAULT_SITE_URL}${SSK_AI_HUB.path}`,
     isPartOf: { "@id": `${DEFAULT_SITE_URL}/#website` },
     about: SSK_AI_HUB.tagline,
-    hasPart: SSK_AI_SECTIONS.map((section) => ({
-      "@type": "CollectionPage",
-      name: `${SSK_AI_HUB.name} — ${section.name}`,
-      description: section.seoDescription,
-      url: `${DEFAULT_SITE_URL}${section.path}`,
-    })),
+    hasPart: [
+      ...SSK_AI_SECTIONS.map((section) => ({
+        "@type": "CollectionPage",
+        name: `${SSK_AI_HUB.name} — ${section.name}`,
+        description: section.seoDescription,
+        url: `${DEFAULT_SITE_URL}${section.path}`,
+      })),
+      { "@type": "CollectionPage", name: "SSK AI Hub — Monthly Reviews", url: `${DEFAULT_SITE_URL}/ssk-ai/monthly` },
+      { "@type": "CollectionPage", name: "SSK AI Hub — Tools", url: `${DEFAULT_SITE_URL}/ssk-ai/tools` },
+    ],
   };
 }
 

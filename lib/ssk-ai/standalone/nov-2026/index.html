@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>November 2026 in AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: live ops console — calm, exact, every number attributed
+   IDEA: a mission-control replay deck; you scrub the month like a recorded feed
+   PICTURE: the replay console itself: day readout, day-histogram, running counters, event log
+   COLOUR and TYPE: steel panel, black readout, white, alarm red for market-moving days; Inter Tight + Inter
+   LAYOUT: one dominant readout (~58%) with thin strips beside it, then price board, two dramas, role lens, pulse check */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0b0c0d,#eef1f3);--panel:light-dark(#ffffff,#1f2327);--deep:light-dark(#0b0c0d,#0a0b0c);--deepink:#f4f6f7;--mute:light-dark(#4c565e,#9aa5ad);--line:light-dark(#b9c2c9,#2f353a);--red:#e8251a;--steel:light-dark(#aeb8c0,#3a4248)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800}h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}h3{font-size:20px;font-weight:600}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}small,.sm{font-size:13px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .18s}
+button:active{transform:scale(.97)}button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button[aria-pressed=true]{background:var(--deep);color:var(--deepink);border-color:var(--deep)}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:24px}
+.head p{margin:8px 0 0;max-width:62ch}
+.console{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.read{background:var(--deep);color:var(--deepink);border-radius:18px;padding:clamp(18px,3vw,32px);display:flex;flex-direction:column;gap:18px;min-height:460px}
+.daynum{display:flex;align-items:baseline;gap:14px}
+.daynum b{font:800 clamp(64px,11vw,128px)/.9 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.daynum span{font-size:17px;color:#9aa5ad}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#cfd6db}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red)}
+.playing .dot{animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
+#headline{font:600 clamp(20px,2.4vw,28px)/1.2 "Inter Tight",sans-serif;min-height:2.4em}
+#headline.swap{animation:rise .22s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.hist{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px;align-items:end;height:88px;margin-top:auto}
+.hist button{min-height:0;height:100%;padding:0;border:0;border-radius:3px;background:transparent;display:flex;align-items:flex-end}
+.hist i{display:block;width:100%;border-radius:3px;background:#3a4248;transition:opacity .18s}
+.hist i.big{background:var(--red)}.hist button.past i{background:#cfd6db}.hist button.past i.big{background:var(--red)}
+.hist button.now i{outline:2px solid #fff;outline-offset:2px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctrl button{background:#1f2327;color:#fff;border-color:#3a4248}
+input[type=range]{flex:1 1 160px;accent-color:var(--red);height:44px}
+.side{display:grid;gap:14px;grid-template-rows:auto 1fr}
+.counters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ct{background:var(--panel);border-radius:14px;padding:14px}
+.ct b{display:block;font:800 clamp(24px,3vw,34px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct span{font-size:13px;color:var(--mute)}
+.log{background:var(--panel);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:300px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{min-height:36px;padding:0 12px;font-size:14px}
+#feed{list-style:none;margin:0;padding:0;overflow:auto;max-height:390px;flex:1}
+#feed li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line);animation:rise .2s cubic-bezier(.2,.8,.2,1)}
+#feed li.today{background:light-dark(#fff4f3,#2a1715);margin:0 -14px;padding:10px 14px}
+#feed .d{font:600 14px "Inter Tight",Inter,sans-serif;color:var(--mute);white-space:nowrap}
+#feed .t{font-weight:600}#feed .x{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-inline-end:6px;color:var(--mute)}
+.tag.money{border-color:var(--red);color:var(--red)}
+.board{background:var(--panel);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 6.5em;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.row .n b{display:block;font-weight:600}.row .n span{font-size:13px;color:var(--mute)}
+.bar{height:22px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--deep);border-radius:6px;transform-origin:left;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=dark] .bar i{background:#cfd6db}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bar i{background:#cfd6db}}
+.bar i.ghost{background:var(--red);opacity:.85}
+.row .p{text-align:right;font:600 16px "Inter Tight",Inter,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.stepview{border-left:3px solid var(--red);padding:4px 0 4px 14px;min-height:7.5em}
+.stepview b{font:800 34px "Inter Tight",Inter,sans-serif;display:block}
+.scale{position:relative;height:96px;margin:26px 0 8px}
+.scale .axis{position:absolute;left:0;right:0;top:46px;height:2px;background:var(--line)}
+.scale .rng{position:absolute;top:34px;height:26px;background:var(--steel);border-radius:6px}
+.scale .pin{position:absolute;top:18px;width:3px;height:58px;background:var(--red);transform:translateX(-1px)}
+.scale .lb{position:absolute;font-size:13px;white-space:nowrap;transform:translateX(-50%)}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.big3 div{border-top:1px solid var(--line);padding-top:8px}.big3 b{font:800 26px "Inter Tight",Inter,sans-serif;display:block;white-space:nowrap}
+.lens{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.lens li{list-style:none;background:var(--panel);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;animation:rise .2s cubic-bezier(.2,.8,.2,1)}
+.lens ul{margin:16px 0 0;padding:0;display:grid;gap:10px}
+.st{font:600 13px Inter;padding:3px 10px;border-radius:99px;height:max-content;text-align:center;background:var(--deep);color:var(--deepink)}
+.st.pot{background:transparent;color:var(--ink);border:1px dashed var(--mute)}
+.quiz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.q .opts{display:grid;gap:8px;margin-top:12px}.q button{text-align:left}
+.q button.ok{background:var(--deep);color:var(--deepink)}.q button.no{border-color:var(--red);color:var(--red)}
+.q .why{font-size:14px;color:var(--mute);margin-top:10px;min-height:2.6em}
+footer{background:var(--deep);color:#cfd6db}footer a{color:#fff}footer ul{padding-left:18px;columns:2;column-gap:32px}footer li{margin-bottom:6px;break-inside:avoid;font-size:14px}
+@media(max-width:900px){.console,.duo,.quiz{grid-template-columns:minmax(0,1fr)}.read{min-height:0}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 5.5em}.row .bar{grid-column:1/-1;grid-row:2}.counters{grid-template-columns:repeat(3,minmax(0,1fr))}.ct b{font-size:22px}.hist{gap:2px;height:64px}footer ul{columns:1}.lens li{grid-template-columns:minmax(0,1fr)}.st{justify-self:start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<section class="band"><div class="wrap">
+  <div class="head">
+    <div><p class="sm mute" style="margin:0 0 8px">SSK AI Hub · Month in AI</p>
+    <h1>November 2026: a record IPO, an 11&#8209;day CEO exit and new flagship models</h1>
+    <p class="mute">Replay the month day by day. Press play or drag the dial to watch the feed and counters build. Red days moved markets.</p></div>
+  </div>
+  <div class="console">
+    <div class="read" id="read">
+      <div class="ctrl" style="justify-content:space-between"><span class="live"><span class="dot"></span><span id="mode">Full month</span></span><span class="sm" style="color:#9aa5ad">Nov 1–30, 2026</span></div>
+      <div class="daynum"><b id="day">30</b><span>November</span></div>
+      <div id="headline"></div><p id="sub" style="margin:0;color:#b8c1c7;max-width:52ch"></p>
+      <div class="hist" id="hist" aria-label="Events per day"></div>
+      <div class="ctrl">
+        <button id="play" aria-label="Play the month">▶ Replay</button>
+        <button id="prev" aria-label="Previous day">‹</button><button id="next" aria-label="Next day">›</button>
+        <input type="range" id="dial" min="1" max="30" value="30" aria-label="Day of November">
+      </div>
+    </div>
+    <div class="side">
+      <div class="counters">
+        <div class="ct"><b id="cModels">0</b><span>model developments</span></div>
+        <div class="ct"><b id="cMoney">$0</b><span>disclosed deals &amp; funding</span></div>
+        <div class="ct"><b id="cSun">0</b><span>shutdowns &amp; sunsets</span></div>
+      </div>
+      <div class="log">
+        <div class="chips" id="chips"></div>
+        <ul id="feed" aria-live="polite"></ul>
+      </div>
+    </div>
+  </div>
+  <p class="sm mute">Deal total counts disclosed or reported prices only and excludes Anthropic's IPO, shown separately below. Dates are announcement dates as reported.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><h2>Price board: what this month's new models cost</h2><p class="mute">List API prices per million tokens, as published by each company. Prices only, no benchmark ranking, since the companies use different test setups.</p></div>
+  <div class="chips" style="margin:0"><button id="bIn" aria-pressed="false">Input</button><button id="bOut" aria-pressed="true">Output</button></div></div>
+  <div class="board" id="board"></div>
+  <p class="sm mute">Red extension shows Gemini 4 Carbon's price after its introductory period ended Nov 30 (Google-reported). Muse Ember shows base-tier pricing; longer requests cost more.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><h2>Two stories that moved the market</h2></div></div>
+  <div class="duo">
+    <div class="card">
+      <h3>Nvidia: CEO out and back in 11 days</h3>
+      <div class="steps" id="nvSteps"></div>
+      <div class="stepview" id="nvView"></div>
+      <p class="sm mute">Share moves as reported by news outlets. The board's independent investigation was still open at month end.</p>
+    </div>
+    <div class="card">
+      <h3>Anthropic prices above its range</h3>
+      <div class="scale" id="scale"></div>
+      <div class="big3">
+        <div><b>$83</b><span class="sm mute">per share, priced Nov 18</span></div>
+        <div><b>$81.3B</b><span class="sm mute">initial gross offering, largest IPO on record (reported)</span></div>
+        <div><b>ANT</b><span class="sm mute">trading on Nasdaq from Nov 19</span></div>
+      </div>
+      <p class="sm mute">Range from the roadshow; $33.2B nine-month revenue per Anthropic's filings. On Nov 30 the company said it would delay its next model's pre-training to January for safety work.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><h2>What it means for you</h2><p class="mute">Pick a lens. <b>Shipped</b> means it is available now. <b>Potential</b> means announced, proposed or still a prediction.</p></div>
+  <div class="chips" id="roles" style="margin:0"></div></div>
+  <div class="lens"><ul id="lens"></ul></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><h2>Pulse check: did you catch the month?</h2></div><div class="sm mute" id="score">0 of 3</div></div>
+  <div class="quiz" id="quiz"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <h3 style="color:#fff">Sources</h3>
+  <p class="sm">Archive: 4 weekly editions · 30 calendar entries · 26 distinct stories, plus late-month items. Figures are company-reported or as reported by the named outlets, not independently verified by SSK AI Hub.</p>
+  <ul>
+    <li><a href="https://tooldirectory.ai/blog/ai-tools-news-november-2026">ToolDirectory: November 2026 launches, deals, shutdowns</a></li>
+    <li><a href="https://dentro.de/ai/news/">dentro.de/ai: November 2026 key events</a></li>
+    <li><a href="https://aicodesit.com/post/ai-news-november-2026">AICODESIT: 9 updates, November 2026</a></li>
+    <li><a href="https://claudefa.st/blog/models/claude-fable-5-2">Claude Fable 5.2 release details</a></li>
+    <li><a href="https://www.testingcatalog.com/anthropic-launches-claude-fable-5-2-and-mythos-5-2/">TestingCatalog: Fable 5.2 and Mythos 5.2</a></li>
+    <li><a href="https://letsdatascience.com/news/google-rolls-out-gemini-4-carbon-to-general-public-9b41bcb4">Gemini 4 Carbon general availability</a></li>
+    <li><a href="https://note.com/masahiko_studio/n/nfa419e0636e4?hl=en">Highlights, Nov 2–8</a></li>
+    <li><a href="https://www.elitegrowthmarketing.com/blog/new-ai-tools-november-2026">20 launches, Nov 1–15</a></li>
+    <li><a href="https://thenextweb.com/news/mistral-clipstral-multimodal-embedding">The Next Web: Mistral Clipstral</a></li>
+    <li><a href="https://github.blog/changelog/2026-11-17-github-copilot-evals-is-now-in-public-preview">GitHub changelog: Copilot Evals</a></li>
+    <li><a href="https://letsdatascience.com/news/google-deepmind-releases-genie-4-to-ai-ultra-subscribers-in-2401b3c2">Genie 4 rollout to AI Ultra</a></li>
+    <li><a href="https://techcommunity.microsoft.com/blog/agent-365-blog/whats-new-in-microsoft-agent-365-ignite-2026/4571753">Microsoft: Agent 365 at Ignite 2026</a></li>
+    <li><a href="https://www.marketingprofs.com/opinions/2026/56258/ai-update-november-13-2026-ai-news-and-views-from-the-past-week">MarketingProfs: AI update, Nov 13</a></li>
+  </ul>
+  <h3 style="color:#fff;margin-top:24px">Primary sources</h3>
+  <ul>
+    <li><a href="https://openai.com/index/introducing-gpt-6-2-astra-sol/">OpenAI: Introducing GPT-6.2 Astra and Sol</a></li>
+    <li><a href="https://www.anthropic.com/claude-fable-and-mythos-5-2">Anthropic: Claude Fable 5.2 and Mythos 5.2</a></li>
+    <li><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/">Google: Gemini 4 Carbon now available</a></li>
+    <li><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/">Google: Introducing Gemini 4 Hydrogen</a></li>
+    <li><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/">Google: Introducing Gemini 4 Neon</a></li>
+    <li><a href="https://research.meta.ai/blog/muse-ember">Meta AI Research: Muse Ember</a></li>
+    <li><a href="https://openai.com/index/introducing-images-2-6/">OpenAI: Introducing Images 2.6</a></li>
+    <li><a href="https://blog.google/innovation-and-ai/technology/developers-tools/introducing-gemini-omni-1-2-flash/">Google: Introducing Gemini Omni 1.2 Flash</a></li>
+    <li><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/genie-4-now-available-project-genie/">Google DeepMind: Genie 4 in Project Genie</a></li>
+    <li><a href="https://deepmind.google/blog/agentic-cheminformatics-with-google-antigravity/">Google DeepMind: Agentic cheminformatics with Antigravity</a></li>
+    <li><a href="https://mistral.ai/news/mistral-multimodal-embed/">Mistral AI: Clipstral multimodal embeddings</a></li>
+    <li><a href="https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm">SEC: Anthropic PBC prospectus (424B4)</a></li>
+    <li><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nov23pressrelease.htm">SEC: Nvidia Nov 23 announcement</a></li>
+    <li><a href="https://darioamodei.com/post/we-must-pace-the-frontier-part-2">Dario Amodei: We must pace the frontier, part 2</a></li>
+  </ul>
+  <p class="sm" style="margin-top:20px">SSK AI Hub · ravindrassk.com</p>
+</div></footer>
+
+<script>
+{
+const E=[
+[2,'money','Anthropic files amended S-1','About $17B Q3 revenue and $895.4B in compute commitments, per the filing.',0,1],
+[2,'product','Claude Messages API adds threads (beta)','Conversations can now be kept server-side.',0,0],
+[2,'policy','OpenAI starts Grid Protectors Program','Compute campuses that cut demand during grid strain; Georgia pilot of up to ~1,000 MW (OpenAI-reported).',0,0],
+[3,'product','DeepMind: Antigravity runs science workflows','Agents coordinating specialist chemistry software. A demonstration; results are company-reported.',0,0],
+[2,'sunset','Vellum stops billing','Cloud assistants off Nov 7; data deleted Dec 13.',0,0],
+[3,'money','CrowdStrike to buy Fiddler AI','About $400M, as reported; pending.',400,0],
+[3,'policy','Democrats win Congress in midterms','Incoming lawmakers promise sworn testimony from AI leaders and possibly tighter chip export controls.',0,0],
+[4,'model','OpenAI Images 2.6','50% faster image generation, now makes GIFs (OpenAI-reported). All ChatGPT tiers.',0,0],
+[5,'model','GPT-6 Cyber, limited release','For approved security customers via API and Codex.',0,0],
+[5,'model','Gemini Omni 1.2 Flash','15-second video clips, $0.07/second at 720p (Google-reported).',0,0],
+[5,'money','Dropbox to buy Tigris Data','About $350M cash, per Dropbox\'s SEC filing.',350,0],
+[5,'money','Five9 to buy Level AI','About $325M cash; completed by Nov 24.',325,0],
+[9,'model','Claude Fable 5.2 and Mythos 5.2','$8/$40 per M tokens, 1M context. Scored 65 on the Artificial Analysis Intelligence Index v5 (Artificial Analysis-reported). Mythos limited to verified orgs.',0,1],
+[9,'model','Meta Muse Ember','Smallest Muse model, $0.10/$0.50 per M tokens.',0,0],
+[10,'model','Gemini 4 Carbon goes public','Google\'s "strongest model yet" opens to paid API users at an intro $2/$10.',0,0],
+[10,'money','Blue J raises $176M Series E','Led by JMI Equity.',176,0],
+[11,'product','Google Labs Tabletop','Shared AI spaces for group planning; US waitlist.',0,0],
+[12,'model','Gemini 4 Hydrogen','$1.50/$7.50, becomes the default model in Search AI Mode.',0,0],
+[12,'policy','Jensen Huang resigns as Nvidia CEO','CFO Colette Kress named interim CEO; shares fell 14% at the open (reported).',0,1],
+[16,'model','Alibaba Qwen4-Max','1M-token context; API and app only.',0,0],
+[16,'sunset','Mem announces shutdown','Read-only Dec 18, service ends Jan 15, 2027.',0,0],
+[16,'sunset','GitHub Copilot drops older models','Claude Opus 4.8, Opus 5 and GPT-5.6 Terra removed, with exceptions.',0,0],
+[17,'model','GPT-6.2 Astra and Sol','Astra cut 20% to $8/$40; Sol stays $2/$10 (OpenAI-reported).',0,1],
+[17,'model','Microsoft MAI Code 2','In GitHub Copilot, plus a Flash variant.',0,0],
+[17,'product','GitHub Copilot Evals (public preview)','Repeatable tests for Copilot skills, custom agents and MCP tools. Preview, not GA.',0,0],
+[17,'product','Microsoft Agent 365 updates at Ignite','Agent governance features, some still in preview. 50M+ agents registered since May (Microsoft-reported).',0,0],
+[17,'money','Model ML raises $250M Series B','AI agents for bankers; General Atlantic and QED.',250,0],
+[17,'sunset','Google turns down Opal','Gemini Gems move to Skills; Gems removed Dec 17.',0,0],
+[18,'money','Anthropic prices IPO at $83','Above the $70–78 range; $81.3B initial gross offering, the largest IPO on record (reported).',0,1],
+[18,'product','Genie 4 reaches AI Ultra subscribers','World model announced Oct 27; now rolling out in Project Genie. Pro users get a waitlist.',0,0],
+[18,'model','Gemini 4 Neon','$3/$15 per M tokens, 1M context.',0,0],
+[18,'money','Palo Alto Networks to buy Applied Compute','$4.5B in stock; pending.',4500,0],
+[18,'money','Boltz raises $110M Series A','Led by Bessemer.',110,0],
+[19,'money','ANT starts trading on Nasdaq','Anthropic becomes a public company.',0,1],
+[19,'product','Computer use in the Gemini Mac app','For paid US subscribers.',0,0],
+[20,'product','Claude computer use beta','For Team and Enterprise plans.',0,0],
+[20,'product','Claude Code: longer scheduled tasks','Background work that runs on a schedule.',0,0],
+[23,'policy','Nvidia reinstates Huang','Board acted Nov 22, announced Nov 23, 11 days after he resigned; shares rose about 30% in early trading (reported).',0,1],
+[23,'product','Google AI Mode connects Wallet and Drive','Opt-in; Wallet first, read-only.',0,0],
+[23,'product','GPT-6.2 reaches ChatGPT','Rolls into the Chat tab.',0,0],
+[23,'sunset','Claude Opus 4.5 deprecated','Retirement set for Jan 22, 2027.',0,0],
+[25,'product','Claude Code: skills from MCP servers','In beta.',0,0],
+[30,'model','Mistral Clipstral (open weights)','1.24B multimodal embedding model: search images, video and multilingual text together. Apache 2.0.',0,0],
+[30,'policy','Anthropic delays next pre-training','At least six weeks, to January, for safety reasons.',0,1],
+[30,'policy','Amodei proposes a 60–90 day wait','Calls for laws requiring a pause before frontier models help build successors.',0,0]
+];
+E.sort((a,b)=>a[0]-b[0]);
+const CAT={all:'All',model:'Models',product:'Products',money:'Money',policy:'Policy & people',sunset:'Sunsets'};
+const $=id=>document.getElementById(id);
+let day=30,filter='all',timer=null;
+const counts=Array.from({length:30},(_,i)=>E.filter(e=>e[0]===i+1));
+$('hist').innerHTML=counts.map((c,i)=>`<button data-d="${i+1}" aria-label="November ${i+1}: ${c.length} events"><i class="${c.some(e=>e[5])?'big':''}" style="height:${c.length?18+c.length*20:4}%"></i></button>`).join('');
+$('chips').innerHTML=Object.entries(CAT).map(([k,v])=>`<button data-f="${k}" aria-pressed="${k==='all'}">${v}</button>`).join('');
+const money=v=>v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+v+'M';
+function render(fresh){
+  $('day').textContent=day;$('dial').value=day;
+  const upto=E.filter(e=>e[0]<=day),todays=counts[day-1];
+  $('cModels').textContent=upto.filter(e=>e[1]==='model').length;
+  $('cMoney').textContent=money(upto.reduce((s,e)=>s+e[4],0));
+  $('cSun').textContent=upto.filter(e=>e[1]==='sunset').length;
+  const lead=todays.find(e=>e[5])||todays[0];
+  const h=$('headline');h.classList.remove('swap');void h.offsetWidth;h.classList.add('swap');
+  h.textContent=lead?lead[2]+(todays.length>1?` + ${todays.length-1} more`:''):'Quiet day on the wire.';
+  $('sub').textContent=lead?lead[3]:'';if(day===30&&!timer){$('sub').textContent='Press Replay to watch it build, or tap any bar to jump to that day.';h.textContent=`Month closed: ${E.length} tracked events, ${E.filter(e=>e[1]==='model').length} model developments, one record IPO.`}
+  document.querySelectorAll('#hist button').forEach(b=>{const d=+b.dataset.d;b.classList.toggle('past',d<=day);b.classList.toggle('now',d===day)});
+  const list=upto.filter(e=>filter==='all'||e[1]===filter).reverse();
+  $('feed').innerHTML=list.length?list.map(e=>`<li class="${e[0]===day?'today':''}"><span class="d">Nov ${e[0]}</span><div><span class="tag ${e[1]==='money'?'money':''}">${CAT[e[1]]}</span><span class="t">${e[2]}</span><div class="x">${e[3]}</div></div></li>`).join(''):'<li><span></span><div class="x">Nothing in this category yet. Keep scrubbing.</div></li>';
+  $('mode').textContent=timer?'Replaying':(day===30?'Full month':'Paused on Nov '+day);
+}
+function stop(){clearInterval(timer);timer=null;$('read').classList.remove('playing');$('play').textContent='▶ Replay';render()}
+function play(){if(timer)return stop();if(day>=30)day=0;$('read').classList.add('playing');$('play').textContent='❚❚ Pause';timer=setInterval(()=>{day++;render();if(day>=30)stop()},650);day++;render()}
+$('play').onclick=play;
+$('prev').onclick=()=>{stop();day=Math.max(1,day-1);render()};$('next').onclick=()=>{stop();day=Math.min(30,day+1);render()};
+$('dial').oninput=e=>{if(timer){clearInterval(timer);timer=null;$('read').classList.remove('playing');$('play').textContent='▶ Replay'}day=+e.target.value;render()};
+$('hist').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(timer)stop();day=+b.dataset.d;render()};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
+render();
+
+const M=[['Claude Fable 5.2','Anthropic · Nov 9',8,40],['GPT-6.2 Astra','OpenAI · Nov 17',8,40],['Gemini 4 Neon','Google · Nov 18',3,15],['Gemini 4 Carbon','Google · Nov 10 · intro',2,10,4,20],['GPT-6.2 Sol','OpenAI · Nov 17',2,10],['Gemini 4 Hydrogen','Google · Nov 12',1.5,7.5],['Meta Muse Ember','Meta · Nov 9 · base tier',.1,.5]];
+let side=1;
+function board(){const k=side?3:2,max=side?40:8;
+  $('board').innerHTML=M.map(m=>{const v=m[k],after=m.length>4?m[k+2]:0;return `<div class="row"><div class="n"><b>${m[0]}</b><span>${m[1]}</span></div><div class="bar" style="position:relative">${after?`<i class="ghost" style="position:absolute;inset:0;transform:scaleX(${after/max})"></i>`:''}<i style="position:relative;transform:scaleX(${Math.max(v/max,.006)})"></i></div><div class="p">$${v}${after?` → $${after}`:''}</div></div>`}).join('');
+  $('bIn').setAttribute('aria-pressed',!side);$('bOut').setAttribute('aria-pressed',!!side)}
+$('bIn').onclick=()=>{side=0;board()};$('bOut').onclick=()=>{side=1;board()};board();
+
+const NV=[['Nov 8','Investigation','The board opens an independent investigation into the CEO\'s conduct. Shares fall over 4% the next trading day (reported).'],['Nov 11','Pressure','The Wall Street Journal reports the board is preparing to remove him.'],['Nov 12','Resigns','Huang steps down as CEO and director after 33 years. Colette Kress becomes interim CEO; Harvey C. Jones becomes board chair.'],['Nov 23','Reinstated','Reinstatement announced (board acted Nov 22). Shares rise about 30% in early trading (reported).'],['Nov 24','Back at work','He addresses staff at his first all-hands since returning (reported).']];
+let nv=3;
+function nvr(){$('nvSteps').innerHTML=NV.map((s,i)=>`<button aria-pressed="${i===nv}" data-i="${i}">${s[0]}</button>`).join('');const s=NV[nv];$('nvView').innerHTML=`<b>${s[1]}</b><span class="mute sm">${s[0]}</span><p style="margin:6px 0 0">${s[2]}</p>`}
+$('nvSteps').onclick=e=>{const b=e.target.closest('button');if(b){nv=+b.dataset.i;nvr()}};nvr();
+
+const sc=$('scale'),x=v=>((v-60)/30*100).toFixed(2)+'%';
+sc.innerHTML=`<div class="axis"></div><div class="rng" style="left:${x(70)};width:${(8/30*100).toFixed(2)}%"></div><div class="pin" style="left:${x(83)}"></div>
+<span class="lb mute" style="left:${x(74)};top:66px">Range $70–78</span><span class="lb" style="left:${x(83)};top:-2px;color:var(--red);font-weight:600">Priced $83</span>
+<span class="lb mute" style="left:${x(61.5)};top:66px">$60</span><span class="lb mute" style="left:${x(88.5)};top:66px">$90</span>`;
+
+const R={Student:[['s','Gemini 2.5 Pro and Flash are deprecated; from Dec 1 Google auto-routes calls to its designated successors. Re-test any class project that uses them, or pick a model yourself.'],['s','Two frontier models got cheaper: Claude Fable 5.2 is 20% below 5.1, and GPT-6.2 Astra is 20% below GPT-6 Astra (company-reported).'],['p','Computer-use agents (Gemini Mac app, Claude beta) can operate apps for you. Useful for research chores, but early and plan-limited.']],
+Developer:[['s','Claude Code now loads skills from MCP servers (beta) and runs longer scheduled tasks.'],['s','Pinned model check: Copilot removed Opus 4.8, Opus 5 and GPT-5.6 Terra; Claude Opus 4.5 retires Jan 22, 2027.'],['p','Google, Microsoft, OpenAI and Anthropic plan to honor one robots.txt AI-training token. It is a voluntary draft, not a standard yet.']],
+Creator:[['s','OpenAI Images 2.6 makes GIFs and is 50% faster (OpenAI-reported).'],['s','Gemini Omni 1.2 Flash makes 15-second clips at $0.07 per second at 720p.'],['p','With Gemini 4 Hydrogen running AI Mode, media buyers say clients are questioning 10–30% of Google search budgets (MarketingProfs). Watch where your traffic comes from.']],
+Founder:[['s','Gemini 4 Carbon\'s intro price ended Nov 30: $2/$10 becomes $4/$20. Recheck your API budget.'],['s','Money is flowing to vertical agents: Model ML $250M, Blue J $176M, Boltz $110M.'],['p','A new Congress has promised sworn testimony from AI leaders and possibly tighter chip export controls. No laws passed yet.']]};
+let role='Developer';
+function lens(){$('roles').innerHTML=Object.keys(R).map(k=>`<button aria-pressed="${k===role}" data-r="${k}">${k}</button>`).join('');$('lens').innerHTML=R[role].map(([t,s])=>`<li><span class="st ${t==='p'?'pot':''}">${t==='p'?'Potential':'Shipped'}</span><span>${s}</span></li>`).join('')}
+$('roles').onclick=e=>{const b=e.target.closest('button');if(b){role=b.dataset.r;lens()}};lens();
+
+const Q=[['How long was Jensen Huang out as Nvidia CEO?',['3 days','11 days','6 weeks'],1,'He resigned Nov 12 and was reinstated Nov 23.'],['What did Anthropic\'s IPO price at?',['$74, mid-range','$78, top of range','$83, above range'],2,'The roadshow range was $70–78; it priced at $83 on Nov 18.'],['Which model became the default in Google Search AI Mode?',['Gemini 4 Hydrogen','Gemini 4 Carbon','Gemini 4 Neon'],0,'Hydrogen, Google\'s fast everyday model, took over on Nov 12.']];
+const done={};let pts=0;
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="card q"><h3>${q[0]}</h3><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><div class="why" id="why${i}"></div></div>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,o=+b.dataset.o;if(done[i])return;done[i]=1;
+  b.parentNode.querySelectorAll('button').forEach((x,j)=>{if(j===Q[i][2])x.classList.add('ok');else if(x===b)x.classList.add('no')});
+  if(o===Q[i][2])pts++;$('why'+i).textContent=(o===Q[i][2]?'Correct. ':'Not quite. ')+Q[i][3];$('score').textContent=pts+' of 3'};
+}
+</script>
+</body></html>
