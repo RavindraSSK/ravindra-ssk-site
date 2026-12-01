@@ -255,7 +255,8 @@ const CAT={all:'All',model:'Models',product:'Products',money:'Money',policy:'Pol
 const $=id=>document.getElementById(id);
 let day=30,filter='all',timer=null;
 const counts=Array.from({length:30},(_,i)=>E.filter(e=>e[0]===i+1));
-$('hist').innerHTML=counts.map((c,i)=>`<button data-d="${i+1}" aria-label="November ${i+1}: ${c.length} events"><i class="${c.some(e=>e[5])?'big':''}" style="height:${c.length?18+c.length*20:4}%"></i></button>`).join('');
+const barScale=100/(18+Math.max(...counts.map(c=>c.length))*20);
+$('hist').innerHTML=counts.map((c,i)=>`<button data-d="${i+1}" aria-label="November ${i+1}: ${c.length} events"><i class="${c.some(e=>e[5])?'big':''}" style="height:${c.length?((18+c.length*20)*barScale).toFixed(2):4}%"></i></button>`).join('');
 $('chips').innerHTML=Object.entries(CAT).map(([k,v])=>`<button data-f="${k}" aria-pressed="${k==='all'}">${v}</button>`).join('');
 const money=v=>v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+v+'M';
 function render(fresh){

@@ -1492,3 +1492,46 @@ html[data-theme="dark"] .portfolio-tab.is-preview {
     width: 100%;
   }
 }
+
+/* Desktop dropdowns that opt in (Dropdown `desktop`): a visible chevron toggle for keyboard and
+   touch, a rotating caret, and a hover bridge across the gap between the bar and the panel. */
+@media (min-width: 1024px) {
+  /* The mobile sheet's scroll container (overflow-y: auto; max-height) otherwise still applies to
+     the inline desktop bar and clips every dropdown panel, so no panel could be seen or reached. */
+  .site-nav {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .site-nav .nav-item--desktop-menu .nav-link-group {
+    gap: 0;
+  }
+
+  .site-nav .nav-item--desktop-menu .nav-link {
+    padding-right: 0.5rem;
+  }
+
+  .site-nav .nav-item--desktop-menu .nav-expand {
+    display: inline-flex;
+    width: 24px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .nav-item--desktop-menu .nav-expand svg {
+    transition: transform var(--transition-base, 0.2s ease);
+  }
+
+  .nav-item--desktop-menu.is-open .nav-expand svg {
+    transform: rotate(180deg);
+  }
+
+  .nav-item--desktop-menu > .nav-dropdown::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 0.9rem;
+  }
+}
