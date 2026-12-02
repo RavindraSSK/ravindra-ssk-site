@@ -20,6 +20,17 @@ closes, the way a paper dates an edition rather than a feed timestamping a post.
 monthly edition is a recap that reads the month as one arc — it is not a concatenation
 of the four weeklies.
 
+**Where each kind lives (since December 2026).** Tech News (`/ssk-ai/tech-news`) lists
+weekly editions only — desk, calendar, plan and JSON-LD all use `getWeeklyIssues()`.
+Monthly recaps are published under Monthly Reviews at `/ssk-ai/monthly/YYYY-MM`
+(`getIssuePath()` returns that for any `kind: "monthly"` edition, derived from
+`edition.periodEnd`). A new monthly `SskAiIssue` is picked up by
+`app/ssk-ai/monthly/[month]` and the archive in `lib/ssk-ai/monthly/archive.ts`
+automatically. November 2026 is a hand-built page (`app/ssk-ai/monthly/2026-11`) with
+the interactive replay. The August–October reviews used to live at
+`/ssk-ai/tech-news/<slug>`; those URLs are 308-redirected in `next.config.js`
+(`MIGRATED_MONTHLY_REVIEWS`), so keep that list in sync if a monthly slug changes.
+
 The rules live in `lib/ssk-ai/schedule.ts` (`CADENCE_RULES`, `getMonthEditionWindows`).
 They are pure date arithmetic in UTC with no reference to the current clock, so the
 desk page renders identically on every build.

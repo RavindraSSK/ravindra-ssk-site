@@ -15,13 +15,25 @@ export function readFinderHtml(): string {
   return readFileSync(path.join(process.cwd(), "lib/ssk-ai/standalone/finder/index.html"), "utf8");
 }
 
-export function experienceMetadata(route: string, title: string, description: string, type: "website" | "article" = "website"): Metadata {
+type ShareImage = { url: string; width: number; height: number; alt: string };
+
+export function experienceMetadata(
+  route: string,
+  title: string,
+  description: string,
+  type: "website" | "article" = "website",
+  options: { socialTitle?: string; image?: ShareImage; publishedTime?: string } = {},
+): Metadata {
   const url = `${DEFAULT_SITE_URL}${route}`;
-  const image = { url: `${DEFAULT_SITE_URL}/ssk-ai/opengraph-image`, width: 1200, height: 630, alt: "SSK AI Hub" };
+  const image = options.image ?? { url: `${DEFAULT_SITE_URL}/ssk-ai/opengraph-image`, width: 1200, height: 630, alt: "SSK AI Hub" };
+  const socialTitle = options.socialTitle ?? title;
   return {
     title: { absolute: title }, description,
     alternates: { canonical: url },
-    openGraph: { type, title, description, url, siteName: "Ravindra SSK", images: [image] },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    openGraph: {
+      type, title: socialTitle, description, url, siteName: "Ravindra SSK", images: [image],
+      ...(options.publishedTime ? { publishedTime: options.publishedTime } : {}),
+    },
+    twitter: { card: "summary_large_image", title: socialTitle, description, images: [image] },
   };
 }

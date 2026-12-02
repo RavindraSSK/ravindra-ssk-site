@@ -5,9 +5,10 @@ import { SskAiHubLanding } from "@/components/ssk-ai/hub-landing";
 import {
   buildSskAiLandingJsonLd,
   buildSskAiLandingMetadata,
-  getAllIssues,
+  getWeeklyIssues,
   getTechContentArticlesByDate,
 } from "@/lib/ssk-ai";
+import { getMonthlyArchive } from "@/lib/ssk-ai/monthly/archive";
 
 export const metadata: Metadata = buildSskAiLandingMetadata();
 
@@ -15,7 +16,8 @@ export default function SskAiHubPage() {
   return (
     <>
       <JsonLd data={buildSskAiLandingJsonLd()} />
-      <SskAiHubLanding issues={getAllIssues()} articles={getTechContentArticlesByDate()} />
+      <SskAiHubLanding issues={getWeeklyIssues()}
+        monthlyCount={getMonthlyArchive().length} articles={getTechContentArticlesByDate()} />
     </>
   );
 }

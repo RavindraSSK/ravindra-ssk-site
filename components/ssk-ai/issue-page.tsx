@@ -9,7 +9,7 @@ import { WhatWeCanBuild } from "@/components/ssk-ai/projects";
 import { BuildOrSkipLab } from "@/components/ssk-ai/build-lab";
 import { RichText, richText } from "@/components/ssk-ai/rich-text";
 import { SourceLinks, StorySection } from "@/components/ssk-ai/story";
-import { SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
+import { canonicalizeInternalHref, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
 import type { EditionBrief, ReadingListRow, SskAiIssue, SskAiStory } from "@/lib/ssk-ai/types";
 
 function ReadingList({
@@ -140,7 +140,7 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
                   typeof part === "string" ? (
                     <span key={`related-text-${index}`}>{part}</span>
                   ) : (
-                    <Link key={part.href} className="inline-link" href={part.href}>
+                    <Link key={part.href} className="inline-link" href={canonicalizeInternalHref(part.href)}>
                       {part.label}
                     </Link>
                   ),
