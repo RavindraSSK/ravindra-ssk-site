@@ -7,7 +7,8 @@ import { SskAiPoster } from "@/components/ssk-ai/poster";
 import { getIssuePath, isEditorialImageAvailable, SSK_AI_HUB, TECH_NEWS, type SskAiIssue } from "@/lib/ssk-ai";
 import type { MonthCalendar } from "@/lib/ssk-ai/calendar";
 import type { EditorialImageVisual } from "@/lib/ssk-ai/types";
-import { CADENCE_RULES, formatLongDate, monthName, type PlannedEdition } from "@/lib/ssk-ai/schedule";
+import { MONTHLY_PATH } from "@/lib/ssk-ai/standalone-pages";
+import { WEEKLY_CADENCE_RULES, formatLongDate, monthName, type PlannedEdition } from "@/lib/ssk-ai/schedule";
 
 function editionLabel(issue: SskAiIssue) {
   return issue.edition.kind === "monthly" ? "Month in review" : `Weekly No. ${issue.edition.number}`;
@@ -157,14 +158,19 @@ export function TechNewsDesk({
             <p className="ssk-masthead__rule">
               <span>Vol. {latest ? latest.edition.volume : 1}</span>
               <span aria-hidden="true">·</span>
-              <span>{issues.length} editions</span>
+              <span>{issues.length} weekly editions</span>
               <span aria-hidden="true">·</span>
-              <span>Weekly &amp; monthly</span>
+              <span>Weekly</span>
             </p>
             <h1 className="ssk-masthead__title">{TECH_NEWS.name}</h1>
             <p className="ssk-masthead__tagline">{TECH_NEWS.tagline}</p>
           </div>
           <p className="ssk-hub__intro">{TECH_NEWS.blurb}</p>
+          <p className="ssk-hub__intro">
+            <Link className="inline-link" href={MONTHLY_PATH}>
+              Looking for month-end recaps? Browse Monthly Reviews <span aria-hidden="true">→</span>
+            </Link>
+          </p>
           <LinkedInSubscribe />
         </div>
       </section>
@@ -222,7 +228,7 @@ export function TechNewsDesk({
                 </tr>
               </thead>
               <tbody>
-                {CADENCE_RULES.map((rule) => (
+                {WEEKLY_CADENCE_RULES.map((rule) => (
                   <tr key={rule.window}>
                     <th scope="row">{rule.window}</th>
                     <td>{rule.publishes}</td>

@@ -1108,3 +1108,269 @@
   font-weight: 800;
   letter-spacing: -0.02em;
 }
+
+/* --------------------------------------------- monthly reviews archive (Aug–Nov) */
+/* Scoped to the Monthly Reviews pages; uses the shared tokens and card pattern. */
+
+.ssk-review__article--native {
+  margin-top: var(--space-4);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ssk-review__intro {
+  color: var(--color-text);
+  font-size: 1.12rem;
+}
+
+.ssk-glance--four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 720px) {
+  .ssk-glance--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ssk-month-quick {
+  margin: var(--space-5) 0 var(--space-6);
+  align-items: center;
+}
+
+.ssk-month-hero {
+  margin-top: 0;
+}
+
+/* Land the #replay jump below the sticky header. */
+.ssk-month-replay {
+  scroll-margin-top: var(--site-header-offset);
+}
+
+#developments,
+#beyond-the-models,
+#make-december-practical {
+  scroll-margin-top: var(--site-header-offset);
+}
+
+.ssk-month-feature {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  overflow: hidden;
+}
+
+@media (min-width: 900px) {
+  .ssk-month-feature {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    padding: var(--space-6);
+  }
+}
+
+.ssk-month-feature__media,
+.ssk-month-card__media {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--ambient-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.ssk-month-feature__body > * + * {
+  margin-top: var(--space-4);
+}
+
+.ssk-month-feature__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.ssk-month-feature__title a,
+.ssk-month-card__title a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.ssk-month-feature__title a:hover,
+.ssk-month-card__title a:hover {
+  color: var(--color-primary);
+}
+
+.ssk-month-feature__lede {
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+
+.ssk-month-feature .ssk-glance {
+  margin: var(--space-4) 0 0;
+}
+
+.ssk-month-feature .ssk-glance li {
+  padding: 0.75rem 0.5rem;
+}
+
+.ssk-month-grid {
+  display: grid;
+  gap: var(--space-6);
+  margin-bottom: var(--space-8);
+}
+
+@media (min-width: 720px) {
+  .ssk-month-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .ssk-month-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ssk-month-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.ssk-month-card__body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.ssk-month-card__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.ssk-month-card__media:hover .ssk-month-card__img,
+.ssk-month-feature__media:hover .ssk-month-card__img {
+  transform: scale(1.02);
+}
+
+/* Typographic cover for a month without artwork. Fixed brand navy in both themes. */
+.ssk-month-card__panel {
+  display: grid;
+  align-content: end;
+  gap: 0.15rem;
+  aspect-ratio: 16 / 9;
+  padding: var(--space-5);
+  background:
+    radial-gradient(circle at 85% 15%, rgba(147, 180, 245, 0.28), transparent 55%),
+    linear-gradient(140deg, #1b2d5f 0%, #0f1a3a 100%);
+  color: #f8fbff;
+}
+
+.ssk-month-card__panel-kicker {
+  color: rgba(248, 251, 255, 0.72);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ssk-month-card__panel-month {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.ssk-month-card__panel-year {
+  color: #f2b544;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.ssk-month-card__rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.ssk-month-card__count {
+  color: var(--color-text-faint);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ssk-month-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.ssk-month-card__summary,
+.ssk-month-card__stats,
+.ssk-month-card__foot {
+  margin: 0;
+}
+
+.ssk-month-card__summary {
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+.ssk-month-card__stats {
+  color: var(--color-text-faint);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ssk-month-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-faint);
+  font-size: 0.82rem;
+}
+
+.ssk-month-card__badge {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--ambient-line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ssk-month-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-8) 0 var(--space-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssk-month-card__img {
+    transition: none;
+  }
+
+  .ssk-month-card__media:hover .ssk-month-card__img,
+  .ssk-month-feature__media:hover .ssk-month-card__img {
+    transform: none;
+  }
+}

@@ -209,3 +209,6 @@ export const CADENCE_RULES = [
     note: "One recap that reads the month as a single arc rather than four separate weeks.",
   },
 ] as const;
+
+/** The weekly rows only — what the Tech News desk publishes. Month recaps are in Monthly Reviews. */
+export const WEEKLY_CADENCE_RULES = CADENCE_RULES.filter((rule) => rule.window !== "Whole month");

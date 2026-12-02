@@ -114,9 +114,12 @@ function SectionCard({
 export function SskAiHubLanding({
   issues,
   articles,
+  monthlyCount,
 }: {
+  /** Weekly Tech News editions, newest first. */
   issues: readonly SskAiIssue[];
   articles: readonly TechContentArticle[];
+  monthlyCount: number;
 }) {
   const latestIssue = issues[0];
   const latestArticle = articles[0];
@@ -148,8 +151,8 @@ export function SskAiHubLanding({
             <SectionCard
               section={TECH_NEWS}
               count={issues.length}
-              countLabel="Editions"
-              cadence="Weekly + monthly"
+              countLabel="Weekly editions"
+              cadence="Weekly"
               latestLabel="Current edition"
               latestHref={latestIssue ? getIssuePath(latestIssue) : undefined}
               latestTitle={latestIssue?.cardTitle}
@@ -157,7 +160,8 @@ export function SskAiHubLanding({
             <article className="card ssk-folder">
               <div className="ssk-folder__head"><span className="meta-pill">Monthly</span></div>
               <h2 className="ssk-folder__title"><Link href="/ssk-ai/monthly">Monthly Reviews</Link></h2>
-              <p className="ssk-folder__blurb">Replay the month&rsquo;s AI developments and explore practical takeaways.</p>
+              <p className="ssk-folder__blurb">The separate month-in-review archive: editorial recaps, practical takeaways and the interactive November replay.</p>
+              <dl className="ssk-folder__stats"><div><dt>Monthly reviews</dt><dd>{monthlyCount}</dd></div></dl>
               <div className="ssk-folder__actions"><Link className="button button--primary" href="/ssk-ai/monthly">Open Monthly Reviews <span aria-hidden="true">→</span></Link><Link className="inline-link" href="/ssk-ai/monthly/2026-11">Replay November <span aria-hidden="true">→</span></Link></div>
             </article>
             <article className="card ssk-folder">

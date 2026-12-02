@@ -5,6 +5,7 @@
  *   /explore/blog                      -> /ssk-ai/tech-content
  *   /explore/<tech article>            -> /ssk-ai/tech-content/<tech article>
  *   /ssk-ai/<edition>                  -> /ssk-ai/tech-news/<edition>
+ *   /ssk-ai/tech-news/<monthly review> -> /ssk-ai/monthly/<YYYY-MM>
  *
  * The article list is duplicated here as plain strings on purpose: next.config.js is
  * CommonJS and loads before the TypeScript path aliases exist, so it cannot import
@@ -20,6 +21,17 @@ const MIGRATED_TECH_CONTENT = [
 ];
 
 const MIGRATED_EDITIONS = ["ai-technology-updates-august-12-2026"];
+
+/**
+ * Monthly reviews moved from Tech News (weekly editions only) to Monthly Reviews.
+ * Exact slugs only, so no weekly edition URL can be caught. Mirrors the monthly
+ * `SskAiIssue` records in lib/ssk-ai (slug -> edition.periodEnd YYYY-MM).
+ */
+const MIGRATED_MONTHLY_REVIEWS = [
+  ["ai-august-2026-month-in-review", "2026-08"],
+  ["ai-september-2026-month-in-review", "2026-09"],
+  ["ai-october-2026-month-in-review", "2026-10"],
+];
 
 /** @type {import("next").NextConfig} */
 const nextConfig = {
@@ -37,6 +49,14 @@ const nextConfig = {
         destination: `/ssk-ai/tech-news/${slug}`,
         permanent: true,
       })),
+      ...MIGRATED_MONTHLY_REVIEWS.flatMap(([slug, month]) => [
+        { source: `/ssk-ai/tech-news/${slug}`, destination: `/ssk-ai/monthly/${month}`, permanent: true },
+        {
+          source: `/ssk-ai/tech-news/${slug}/opengraph-image`,
+          destination: `/ssk-ai/monthly/${month}/opengraph-image`,
+          permanent: true,
+        },
+      ]),
     ];
   },
   async headers() {
