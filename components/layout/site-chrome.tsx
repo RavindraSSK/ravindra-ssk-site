@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import type { FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
 
@@ -29,20 +29,126 @@ const exploreLinks = [
 const sskAiLinks = [
   ["Tech Content", "/ssk-ai/tech-content", "Career guides, tutorials, research notes, and ML field notes."],
   ["Tech News", "/ssk-ai/tech-news", "Weekly and monthly AI editions — what changed and why."],
+  ["Monthly Reviews", "/ssk-ai/monthly", "Interactive monthly replays and editorial takeaways."],
+  ["Tools", "/ssk-ai/tools", "Free AI model selection, cost estimates, and retirement tracking."],
   ["Career Guides", "/ssk-ai/tech-content/us-ai-job-market-guide", "Roles, salaries, hiring paths, and AI career roadmaps."],
   ["Technical Tutorials", "/ssk-ai/tech-content/web-scraping-python", "Practical guides for building with code and data."],
   ["Research Articles", "/ssk-ai/tech-content/spatial-context-geoai", "Notes from generative AI, computer vision, and applied ML."],
   ["Machine Learning", "/ssk-ai/tech-content/grad-cam-flood-detection", "Model design, explainability, and production systems."],
 ] as const;
 
-function Dropdown({ id, title, links, open, setOpen }: { id: string; title: string; links: readonly (readonly [string, string, string])[]; open: boolean; setOpen: () => void }) {
+const DESKTOP_NAV_QUERY = "(min-width: 1024px)";
+const HOVER_CLOSE_DELAY_MS = 160;
+
+/**
+ * A nav item with a panel of links. On narrow screens the chevron toggles the panel inside the
+ * mobile menu. With `desktop`, the panel also works in the desktop bar: it opens on mouse hover
+ * or from the (then visible) chevron button, and closes on Escape (focus returns to the chevron),
+ * when focus leaves the item, on a pointer press outside it, or after the mouse leaves. A click on
+ * the chevron pins the panel open (a hover-opened panel is pinned rather than toggled shut), and a
+ * pinned panel ignores the mouse leaving until it is closed another way.
+ */
+function Dropdown({
+  id,
+  title,
+  links,
+  open,
+  onOpenChange,
+  desktop = false,
+}: {
+  id: string;
+  title: string;
+  links: readonly (readonly [string, string, string])[];
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
+  desktop?: boolean;
+}) {
+  const itemRef = useRef<HTMLLIElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const closeTimer = useRef<number | null>(null);
+  const pinned = useRef(false);
+  const panelId = `nav-menu-${id}`;
+
+  const cancelClose = () => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  };
+  const isDesktopLayout = () => desktop && window.matchMedia(DESKTOP_NAV_QUERY).matches;
+
+  useEffect(() => () => cancelClose(), []);
+
+  useEffect(() => {
+    if (!open) pinned.current = false;
+  }, [open]);
+
+  useEffect(() => {
+    if (!desktop || !open) {
+      return;
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (window.matchMedia(DESKTOP_NAV_QUERY).matches && !itemRef.current?.contains(event.target as Node)) {
+        onOpenChange(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [desktop, open, onOpenChange]);
+
+  const onPointerEnter = (event: ReactPointerEvent<HTMLLIElement>) => {
+    if (event.pointerType !== "mouse" || !isDesktopLayout()) return;
+    cancelClose();
+    if (!open) onOpenChange(true);
+  };
+  const onPointerLeave = (event: ReactPointerEvent<HTMLLIElement>) => {
+    if (event.pointerType !== "mouse" || !isDesktopLayout() || pinned.current) return;
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => onOpenChange(false), HOVER_CLOSE_DELAY_MS);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
+    if (event.key !== "Escape" || !open || !desktop) return;
+    event.stopPropagation();
+    onOpenChange(false);
+    toggleRef.current?.focus();
+  };
+  const onBlur = (event: FocusEvent<HTMLLIElement>) => {
+    if (!open || !isDesktopLayout()) return;
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onOpenChange(false);
+  };
+
   return (
-    <li className={`nav-item nav-item--has-menu${open ? " is-open" : ""}`}>
+    <li
+      ref={itemRef}
+      className={`nav-item nav-item--has-menu${desktop ? " nav-item--desktop-menu" : ""}${open ? " is-open" : ""}`}
+      onPointerEnter={desktop ? onPointerEnter : undefined}
+      onPointerLeave={desktop ? onPointerLeave : undefined}
+      onKeyDown={desktop ? onKeyDown : undefined}
+      onBlur={desktop ? onBlur : undefined}
+    >
       <div className="nav-link-group">
         <Link className="nav-link" href={`/${id}`}>{title}</Link>
-        <button className="nav-expand" type="button" aria-expanded={open} aria-label={`Toggle ${title.toLowerCase()} menu`} onClick={setOpen}><ChevronDown size={16} aria-hidden="true" /></button>
+        <button
+          ref={toggleRef}
+          className="nav-expand"
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={`Toggle ${title.toLowerCase()} menu`}
+          onClick={() => {
+            cancelClose();
+            if (desktop && open && !pinned.current && window.matchMedia(DESKTOP_NAV_QUERY).matches) {
+              pinned.current = true;
+              return;
+            }
+            pinned.current = !open;
+            onOpenChange(!open);
+          }}
+        >
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
       </div>
-      <div className="nav-dropdown">
+      <div className="nav-dropdown" id={panelId}>
         <div className="nav-dropdown__panel">
           <p className="nav-dropdown__title">{title}</p>
           <div className="nav-dropdown__grid">
@@ -63,6 +169,10 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
+  const menuState = (key: string) => ({
+    open: dropdown === key,
+    onOpenChange: (next: boolean) => setDropdown((current) => (next ? key : current === key ? null : current)),
+  });
   const [dark, setDark] = useState(false);
   const [themeReady, setThemeReady] = useState(false);
 
@@ -136,9 +246,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             <nav id="primary-navigation" className={`site-nav${mobileOpen ? " is-open" : ""}`} aria-label="Primary navigation">
               <ul className="nav-list list-reset">
                 <li className="nav-item"><Link className={`nav-link${pathname === "/" ? " is-active" : ""}`} href="/">Home</Link></li>
-                <Dropdown id="portfolio" title="Portfolio" links={portfolioLinks} open={dropdown === "portfolio"} setOpen={() => setDropdown(dropdown === "portfolio" ? null : "portfolio")} />
-                <Dropdown id="explore" title="Insights" links={exploreLinks} open={dropdown === "explore"} setOpen={() => setDropdown(dropdown === "explore" ? null : "explore")} />
-                <Dropdown id="ssk-ai" title="SSK AI Hub" links={sskAiLinks} open={dropdown === "ssk-ai"} setOpen={() => setDropdown(dropdown === "ssk-ai" ? null : "ssk-ai")} />
+                <Dropdown id="portfolio" title="Portfolio" links={portfolioLinks} {...menuState("portfolio")} />
+                <Dropdown id="explore" title="Insights" links={exploreLinks} {...menuState("explore")} />
+                <Dropdown id="ssk-ai" title="SSK AI Hub" links={sskAiLinks} desktop {...menuState("ssk-ai")} />
                 <li className="nav-item"><Link className={`nav-link${pathname === "/about" ? " is-active" : ""}`} href="/about">About</Link></li>
                 <li className="nav-item"><Link className={`nav-link${pathname === "/contact" ? " is-active" : ""}`} href="/contact">Contact</Link></li>
               </ul>
