@@ -1,0 +1,249 @@
+/* ==========================================================================
+   Colour refresh (Dec 2026)
+   One palette, one light source. Replaces the scattered decorative orbs,
+   streaks and bands — several were light-theme whites that rendered as
+   grey "bubbles" in dark mode — with a single brand aurora at the top of
+   the page, flat calm surfaces, hairline borders and one accent family.
+
+   Palette
+     Ink      #070B16 → #0B1222  (dark base)     Paper  #F6F8FC (light base)
+     Surface  #111A2E / #0E1628                  Surface #FFFFFF
+     Indigo   #7C8CFF  (primary accent, dark)    #3347C9 (light)
+     Blue     #5AA9FF  (secondary)               #1E63D6
+     Teal     #2DD4BF  (signal: availability)    #0F766E
+   Loaded after the page stylesheets so it wins; touch.css still loads last.
+   ========================================================================== */
+
+:root {
+  --brand-indigo: #3347c9;
+  --brand-blue: #1e63d6;
+  --brand-teal: #0f766e;
+  --brand-gradient: linear-gradient(120deg, #2c3fbf 0%, #1e63d6 55%, #0e8a9a 100%);
+  --hairline: rgba(15, 23, 42, 0.08);
+  --hairline-strong: rgba(15, 23, 42, 0.14);
+  --ambient-glow: rgba(51, 71, 201, 0.08);
+  --ambient-glow-strong: rgba(30, 99, 214, 0.12);
+}
+
+html[data-theme="dark"] {
+  --color-bg: #0b1222;
+  --color-surface: #111a2e;
+  --color-surface-alt: #0e1628;
+  --color-border: rgba(148, 163, 184, 0.12);
+  --color-text: #e6ebf5;
+  --color-text-muted: #a3afc4;
+  --color-text-faint: #8693aa;
+  --color-primary: #a5b4fc;
+  --focus-ring: #a5b4fc;
+  --brand-indigo: #7c8cff;
+  --brand-blue: #5aa9ff;
+  --brand-teal: #2dd4bf;
+  --brand-gradient: linear-gradient(120deg, #6d7cff 0%, #4f9dff 55%, #2cc7b6 100%);
+  --hairline: rgba(148, 163, 184, 0.12);
+  --hairline-strong: rgba(165, 180, 252, 0.28);
+  --ambient-bg: #0b1222;
+  --ambient-surface: #111a2e;
+  --ambient-surface-strong: #131d33;
+  --ambient-editorial: #0f1729;
+  --ambient-line: rgba(148, 163, 184, 0.12);
+  --ambient-line-strong: rgba(165, 180, 252, 0.28);
+  --ambient-glow: rgba(124, 140, 255, 0.1);
+  --ambient-glow-strong: rgba(90, 169, 255, 0.14);
+  --ambient-grid: rgba(165, 180, 252, 0.035);
+}
+
+/* ---- 1. One light source: a brand aurora behind the top of the page ---- */
+body {
+  background:
+    radial-gradient(60rem 32rem at 12% -8rem, rgba(51, 71, 201, 0.1), transparent 70%),
+    radial-gradient(48rem 28rem at 92% -6rem, rgba(14, 138, 154, 0.07), transparent 70%),
+    #f6f8fc;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(60rem 34rem at 10% -8rem, rgba(109, 124, 255, 0.2), transparent 70%),
+    radial-gradient(50rem 30rem at 94% -6rem, rgba(44, 199, 182, 0.1), transparent 70%),
+    linear-gradient(180deg, #070b16 0%, #0b1222 32rem);
+}
+
+/* The fixed blurred blob (also a scroll-performance cost on phones). */
+body::after {
+  display: none;
+}
+
+/* Keep the fine grid, but only as a whisper under the hero. */
+body::before {
+  opacity: 0.5;
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 38rem);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 38rem);
+}
+
+/* ---- 2. Remove the random decoration ---- */
+.hero-orb,
+.home-hero::after,
+.home-projects-section::before,
+.home-explore-section::before,
+.hero-panel::after {
+  display: none;
+}
+
+/* A single, contained glow behind the hero profile panel instead. */
+.home-hero::before {
+  inset: 4rem 0 auto 30%;
+  height: 28rem;
+  background: radial-gradient(closest-side, var(--ambient-glow-strong), transparent);
+  filter: blur(40px);
+}
+
+.hero-visual__grid {
+  opacity: 0.35;
+}
+
+html[data-theme="dark"] .hero-visual__grid {
+  background-image:
+    linear-gradient(rgba(165, 180, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 180, 252, 0.06) 1px, transparent 1px);
+}
+
+/* ---- 3. Headline accent ---- */
+.hero-title {
+  background: linear-gradient(180deg, #0b1222 30%, #24399b 115%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="dark"] .hero-title {
+  background: linear-gradient(180deg, #ffffff 35%, #b9c3ff 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* ---- 4. Calm, consistent surfaces ----
+   `:not(#_)` lifts specificity above the many per-section card variants
+   (nth-child gradients, white corner glows) without !important. The
+   highlighted "Current role" card in the hero keeps its accent fill, and
+   SSK AI Hub pages keep their own editorial styling. */
+.page-shell:not(.ssk-page) .card:not(#_):not(.hero-panel__grid > .card:first-child) {
+  border-color: var(--hairline);
+  background: linear-gradient(180deg, #ffffff, #fbfcff);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="dark"] .page-shell:not(.ssk-page) .card:not(#_):not(.hero-panel__grid > .card:first-child) {
+  border-color: var(--hairline);
+  background: linear-gradient(180deg, #131d33 0%, #0f1729 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 40px rgba(2, 6, 18, 0.35);
+}
+
+/* Corner glows inside cards were part of the "bubbles" — retire them. */
+.page-shell:not(.ssk-page) .card::before {
+  background: linear-gradient(180deg, rgba(124, 140, 255, 0.06), transparent 40%);
+}
+
+.page-shell:not(.ssk-page) .card--hover:not(#_):hover {
+  border-color: var(--hairline-strong);
+}
+
+/* Accent hairline on top of featured project cards — a quiet brand cue. */
+.home-projects-section .project-grid > article {
+  position: relative;
+}
+
+.home-projects-section .project-grid > article::after {
+  content: "";
+  position: absolute;
+  inset: 0 1.5rem auto;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--brand-gradient);
+  opacity: 0.55;
+}
+
+/* The profile panel shell: same language as the cards. */
+html[data-theme="dark"] .hero-panel {
+  border-color: var(--hairline);
+  background: linear-gradient(180deg, rgba(19, 29, 51, 0.9), rgba(13, 21, 38, 0.9));
+}
+
+html[data-theme="dark"] .hero-panel::before {
+  background:
+    linear-gradient(rgba(165, 180, 252, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 180, 252, 0.03) 1px, transparent 1px);
+  background-size: 38px 38px;
+}
+
+html[data-theme="dark"] .hero-panel__grid > .card:first-child {
+  background: linear-gradient(140deg, #2b3aa8 0%, #1f4fb8 60%, #17608f 100%);
+  border-color: rgba(165, 180, 252, 0.3);
+}
+
+/* ---- 5. Chips, pills, links ---- */
+html[data-theme="dark"] .tag,
+html[data-theme="dark"] .meta-pill,
+html[data-theme="dark"] .status-badge {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: rgba(148, 163, 184, 0.07);
+  color: #c4cde0;
+}
+
+html[data-theme="dark"] .inline-link {
+  color: #9fb4ff;
+}
+
+html[data-theme="dark"] .inline-link:hover {
+  color: #c7d2fe;
+}
+
+html[data-theme="dark"] .eyebrow {
+  border-color: rgba(165, 180, 252, 0.18);
+  background: rgba(124, 140, 255, 0.08);
+  color: #c7d2fe;
+}
+
+.availability-badge {
+  border-color: rgba(15, 118, 110, 0.22);
+}
+
+html[data-theme="dark"] .availability-badge {
+  border-color: rgba(45, 212, 191, 0.3);
+  background: rgba(45, 212, 191, 0.08);
+  color: #5eead4;
+}
+
+.button--primary,
+.button--nav {
+  background: linear-gradient(120deg, #2536a8 0%, #1e5fd0 100%);
+}
+
+html[data-theme="dark"] .button--primary,
+html[data-theme="dark"] .button--nav {
+  background: linear-gradient(120deg, #4c5ef0 0%, #3a86f2 100%);
+  color: #ffffff;
+}
+
+/* ---- 6. Header capsule: opaque enough that content never shows through ---- */
+html[data-theme="dark"] .site-header__inner {
+  background: linear-gradient(180deg, rgba(20, 30, 54, 0.98), rgba(15, 24, 44, 0.97));
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+.site-header__inner {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(250, 252, 255, 0.96));
+}
+
+::selection {
+  background: rgba(51, 71, 201, 0.2);
+}
+
+html[data-theme="dark"] ::selection {
+  background: rgba(124, 140, 255, 0.32);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero::before {
+    filter: none;
+  }
+}
