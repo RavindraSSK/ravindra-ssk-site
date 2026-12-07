@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { FeedbackPanel } from "@/components/feedback-panel";
 import { countryLabel, lookupCountry } from "@/lib/country-centroids";
 import { REGION_PINS } from "@/lib/geo-project";
 import { COUNTRY_BY_CODE, MAP_H, MAP_W, WORLD_COUNTRIES, projectLatLon } from "@/lib/world-paths";
@@ -32,6 +33,8 @@ type Stats = {
   referrers?: Tally[];
   paths?: Tally[];
   devices?: Tally[];
+  reading?: Array<{ path: string; views: number; countries: Tally[]; cities: Tally[]; sources: Tally[] }>;
+  campaigns?: Tally[];
 };
 type State =
   | { status: "loading" }
@@ -95,6 +98,42 @@ function TallyPanel({
             </li>
           ))}
         </ol>
+      )}
+    </section>
+  );
+}
+
+/**
+ * "Who reads what": each page with its views and where its readers are. Answers questions
+ * like "which articles are Singapore readers using, and how did they find them?".
+ */
+function ReadershipPanel({ rows }: { rows: NonNullable<Stats["reading"]> }) {
+  return (
+    <section className="vmap-panel vmap-panel--wide">
+      <h2 className="vmap-panel__title">Who reads what</h2>
+      {rows.length === 0 ? (
+        <p className="vmap-panel__empty">No page views recorded yet. This fills as readers move between pages.</p>
+      ) : (
+        <div className="vmap-reading" role="table" aria-label="Page views by page, country, city and source">
+          <div className="vmap-reading__row vmap-reading__row--head" role="row">
+            <span role="columnheader">Page</span>
+            <span role="columnheader">Views</span>
+            <span role="columnheader">Top countries</span>
+            <span role="columnheader">Top cities</span>
+            <span role="columnheader">Arrived from</span>
+          </div>
+          {rows.slice(0, 15).map((row) => (
+            <div className="vmap-reading__row" role="row" key={row.path}>
+              <span role="cell" className="vmap-reading__path" title={row.path}>
+                {row.path === "/" ? "/ (home)" : row.path}
+              </span>
+              <span role="cell" className="vmap-reading__num">{row.views.toLocaleString()}</span>
+              <span role="cell">{row.countries.map((c) => `${displayName(c.label)} ${c.count}`).join(" · ") || "—"}</span>
+              <span role="cell">{row.cities.map((c) => `${c.label.replace(/^, /, "")} ${c.count}`).join(" · ") || "—"}</span>
+              <span role="cell">{row.sources.map((c) => `${referrerLabel(c.label)} ${c.count}`).join(" · ") || "—"}</span>
+            </div>
+          ))}
+        </div>
       )}
     </section>
   );
@@ -676,7 +715,14 @@ export function VisitorMap() {
           empty="No device data recorded yet."
           format={(label) => label.charAt(0).toUpperCase() + label.slice(1)}
         />
+        <TallyPanel
+          title="Link tags (?ref=)"
+          rows={state.stats.campaigns ?? []}
+          empty="No tagged links yet. Add ?ref=linkedin-post or ?ref=resume to links you share; shared articles use ?ref=share."
+        />
+        <ReadershipPanel rows={state.stats.reading ?? []} />
       </div>
+      <FeedbackPanel />
 
       <p className="vmap-signout">
         <button

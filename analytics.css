@@ -784,3 +784,95 @@
 .vc-gate--placeholder {
   min-height: 18rem;
 }
+
+/* ---- Who reads what + reader feedback (Dec 2026) ---- */
+.vmap-panel--wide {
+  grid-column: 1 / -1;
+}
+
+.vmap-reading {
+  display: grid;
+  font-size: 0.8rem;
+  overflow-x: auto;
+}
+
+.vmap-reading__row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.4fr) 4rem minmax(10rem, 1fr) minmax(10rem, 1fr) minmax(9rem, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+  min-width: 52rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--vc-line);
+  color: var(--vc-text, #d1fae5);
+}
+
+.vmap-reading__row--head {
+  font-family: var(--vc-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vc-dim);
+}
+
+.vmap-reading__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--vc-mono);
+}
+
+.vmap-reading__num {
+  font-family: var(--vc-mono);
+  color: var(--vc-green);
+}
+
+.feedback-dash {
+  margin-top: 1rem;
+}
+
+.feedback-dash__votes {
+  display: inline-flex;
+  gap: 0.75rem;
+  font-family: var(--vc-mono);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.feedback-dash .vmap-panel .vmap__rank li:has(.feedback-dash__votes) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.feedback-dash__notes {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.feedback-dash__note {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--vc-line);
+  border-radius: 10px;
+}
+
+.feedback-dash__meta {
+  margin: 0;
+  font-family: var(--vc-mono);
+  font-size: 0.7rem;
+  color: var(--vc-dim);
+}
+
+.feedback-dash__comment {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--vc-text, #ecfdf5);
+}
+
+.feedback-dash__email {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+}
+
+.feedback-dash__email a {
+  color: var(--vc-green);
+}
