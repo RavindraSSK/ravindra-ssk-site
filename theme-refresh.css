@@ -72,13 +72,6 @@ body::after {
   display: none;
 }
 
-/* Keep the fine grid, but only as a whisper under the hero. */
-body::before {
-  opacity: 0.5;
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 38rem);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 38rem);
-}
-
 /* ---- 2. Remove the random decoration ---- */
 .hero-orb,
 .home-hero::after,
@@ -246,4 +239,91 @@ html[data-theme="dark"] ::selection {
   .home-hero::before {
     filter: none;
   }
+}
+
+/* ==========================================================================
+   No grid lines (Dec 2026)
+   The page backdrop was a square grid plus diagonal hairlines, and the hero,
+   profile panel, contact panel and blog cards each added their own grid.
+   On the light theme this read as crossed parallel lines. Replaced with soft
+   light only: a few large, very low-contrast colour fields in the brand
+   palette that fade out down the page. Calendar hatching for "scheduled"
+   days in the SSK AI newsroom is functional and stays.
+   ========================================================================== */
+
+body::before {
+  opacity: 1;
+  background:
+    radial-gradient(42rem 26rem at 8% 6rem, rgba(51, 71, 201, 0.07), transparent 70%),
+    radial-gradient(36rem 24rem at 96% 2rem, rgba(14, 138, 154, 0.06), transparent 70%),
+    radial-gradient(40rem 28rem at 70% 34rem, rgba(124, 92, 246, 0.045), transparent 70%);
+  background-size: auto;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 40rem, transparent 70rem);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 40rem, transparent 70rem);
+}
+
+html[data-theme="dark"] body::before {
+  background:
+    radial-gradient(42rem 26rem at 8% 6rem, rgba(109, 124, 255, 0.1), transparent 70%),
+    radial-gradient(36rem 24rem at 96% 2rem, rgba(44, 199, 182, 0.07), transparent 70%),
+    radial-gradient(40rem 28rem at 70% 34rem, rgba(139, 92, 246, 0.06), transparent 70%);
+}
+
+/* Hero: the square grid behind the profile panel becomes a single soft halo. */
+.hero-visual__grid,
+html[data-theme="dark"] .hero-visual__grid {
+  inset: 10% 2% 6% 6%;
+  opacity: 1;
+  background-image: radial-gradient(closest-side, rgba(51, 71, 201, 0.08), transparent);
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+html[data-theme="dark"] .hero-visual__grid {
+  background-image: radial-gradient(closest-side, rgba(109, 124, 255, 0.12), transparent);
+}
+
+/* Profile panel and contact panel: a gentle top sheen, no grid. */
+.hero-panel::before,
+html[data-theme="dark"] .hero-panel::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 45%);
+  background-size: auto;
+}
+
+html[data-theme="dark"] .hero-panel::before {
+  background: linear-gradient(180deg, rgba(165, 180, 252, 0.06), transparent 45%);
+}
+
+.contact-panel::before {
+  background: radial-gradient(30rem 16rem at 0% 0%, rgba(51, 71, 201, 0.06), transparent 70%);
+  background-size: auto;
+  mask-image: none;
+  -webkit-mask-image: none;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .contact-panel::before {
+  background: radial-gradient(30rem 16rem at 0% 0%, rgba(109, 124, 255, 0.1), transparent 70%);
+}
+
+/* Blog cards: the tilted grid tiles become plain soft gradient tiles. */
+.blog-feature-card::after,
+.blog-entry-card::before,
+.blog-article::after,
+html[data-theme="dark"] .blog-entry-card::before,
+html[data-theme="dark"] .blog-article::after {
+  border-color: var(--hairline);
+  background: linear-gradient(135deg, rgba(51, 71, 201, 0.1), rgba(14, 138, 154, 0.06) 60%, transparent);
+  background-size: auto;
+}
+
+html[data-theme="dark"] .blog-feature-card::after,
+html[data-theme="dark"] .blog-entry-card::before,
+html[data-theme="dark"] .blog-article::after {
+  background: linear-gradient(135deg, rgba(109, 124, 255, 0.14), rgba(44, 199, 182, 0.07) 60%, transparent);
+}
+
+/* Contact: the hard-edged blue circle at the top right is covered by the page glow now. */
+.contact-layout::before {
+  display: none;
 }
