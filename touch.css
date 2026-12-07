@@ -1,0 +1,38 @@
+/* Touch devices fire :hover on tap and keep it until the next tap elsewhere, so cards and
+   buttons stayed "lifted". Cancel hover lifts where there is no real hover pointer; taps get
+   the :active press defined in base.css instead. Generated from every :hover rule that sets
+   a transform — add new ones here when you add a hover lift. Loaded last so it wins ties. */
+@media (hover: none), (pointer: coarse) {
+  .nav-expand:hover:not(:active),
+  .theme-toggle:hover:not(:active),
+  .nav-toggle:hover:not(:active),
+  .nav-dropdown__item:hover:not(:active),
+  .button--primary:hover:not(:active),
+  .button--secondary:hover:not(:active),
+  .card--hover:hover:not(:active),
+  .icon-link:hover:not(:active),
+  .portfolio-tab:hover:not(:active),
+  .cert-card:hover:not(:active) .cert-card__arrow,
+  .about-profile-links a:hover:not(:active),
+  .cert-filter:hover:not(:active),
+  .cert-layout .cert-card:hover:not(:active),
+  .contact-action:hover:not(:active),
+  .explore-card:hover:not(:active),
+  .blog-entry-card--visual:hover:not(:active) .blog-entry-card__media img,
+  .article-related__card:hover:not(:active),
+  .sport-gallery-item:hover:not(:active) img,
+  .fitx .fbtn--primary:hover:not(:active),
+  .fitx .fbtn--ghost:hover:not(:active),
+  .fitx .fuel-selectors button:hover:not(:active),
+  .fitx .health-nodes button:hover:not(:active),
+  .fitx .frelated__card:hover:not(:active),
+  .ssk-subscribe__button:hover:not(:active),
+  .ssk-edition__media:hover:not(:active) img,
+  .ssk-calendar__media:hover:not(:active) img,
+  .ssk-newsroom__day:hover:not(:active):not(.is-outside),
+  .ssk-newsroom__story:hover:not(:active),
+  .footer-visits:hover:not(:active),
+  .footer-visits:hover:not(:active) .footer-visits__arrow {
+    transform: none;
+  }
+}

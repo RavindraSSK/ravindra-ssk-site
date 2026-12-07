@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --site-header-offset: 120px;
   --color-primary: #1b2d5f;
   --color-primary-mid: #1e3a8a;
@@ -79,6 +80,7 @@
 }
 
 html[data-theme="dark"] {
+  color-scheme: dark;
   --color-primary: #93b4f5;
   --color-primary-mid: #bfdbfe;
   --color-primary-light: rgba(59, 130, 246, 0.16);

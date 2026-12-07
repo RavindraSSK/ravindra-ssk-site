@@ -5,6 +5,9 @@
 }
 
 html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--site-header-offset, 120px) + var(--space-4));
 }
@@ -303,4 +306,26 @@ html[data-theme="dark"] .eyebrow {
   .availability-badge::before {
     animation: none !important;
   }
+}
+
+/* Touch feedback: hover lifts are limited to real pointers (see the hover-media wrapping
+   across the stylesheets), so taps get a subtle press instead of a lift that sticks. */
+.button:active,
+.card--hover:active,
+.icon-link:active,
+.nav-dropdown__item:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav.is-open,
+  .nav-backdrop {
+    animation: none;
+  }
+}
+
+/* View Transitions crossfade for the theme toggle (no-op where unsupported). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
 }
