@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { isConfigured, readStats, recordVisit } from "@/lib/visits";
+import { isConfigured, readStats, recordVisit, type VisitContext } from "@/lib/visits";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -55,13 +55,67 @@ async function visitorHash(request: Request): Promise<string | undefined> {
   return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** "lat,lon" from Vercel's edge, rounded to 1 decimal (~11km) so exact positions are never stored. */
+/**
+ * "lat,lon" from Vercel's edge, rounded to 1 decimal (~11km) so exact positions
+ * are never stored.
+ *
+ * The headers are read as strings first on purpose: Number(null) is 0, not NaN,
+ * so a missing header used to pass the isFinite check and pin the city to
+ * 0,0 — in the Atlantic off Ghana — overwriting a coordinate that had been
+ * recorded correctly on an earlier visit. Exact 0,0 is rejected for the same
+ * reason; no real visitor resolves there.
+ */
 function resolveGeo(request: Request): string | undefined {
-  const lat = Number(request.headers.get("x-vercel-ip-latitude"));
-  const lon = Number(request.headers.get("x-vercel-ip-longitude"));
+  const rawLat = request.headers.get("x-vercel-ip-latitude")?.trim();
+  const rawLon = request.headers.get("x-vercel-ip-longitude")?.trim();
+  if (!rawLat || !rawLon) return undefined;
+
+  const lat = Number(rawLat);
+  const lon = Number(rawLon);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return undefined;
   if (Math.abs(lat) > 85 || Math.abs(lon) > 180) return undefined;
+  if (lat === 0 && lon === 0) return undefined;
+
   return `${lat.toFixed(1)},${lon.toFixed(1)}`;
+}
+
+/**
+ * Bare hostname of an external referrer, or "direct". The beacon sends
+ * document.referrer in its body, because the Referer header on its own fetch is
+ * the page the visitor is already on, not where they came from. Treated as
+ * untrusted: anything that is not a parseable URL on another host is "direct".
+ */
+function resolveReferrer(raw: unknown, request: Request): string {
+  if (typeof raw !== "string" || !raw) return "direct";
+  try {
+    const host = new URL(raw).hostname.replace(/^www\./, "").toLowerCase();
+    if (!host) return "direct";
+    const self = new URL(request.url).hostname.replace(/^www\./, "").toLowerCase();
+    if (host === self) return "direct";
+    return host.replaceAll("|", "/").slice(0, 80);
+  } catch {
+    return "direct";
+  }
+}
+
+/** Landing path only — the query string is dropped, so nothing a visitor typed is stored. */
+function resolvePath(raw: unknown): string {
+  if (typeof raw !== "string" || !raw.startsWith("/")) return "/";
+  const clean = raw.split(/[?#]/)[0].replaceAll("|", "/");
+  if (clean.length <= 1) return "/";
+  return clean.replace(/\/$/, "").slice(0, 80) || "/";
+}
+
+/**
+ * The user agent is reduced to one of three words here and then discarded.
+ * Keeping the raw string would turn the event log into a fingerprinting
+ * surface without telling us anything more than "phone or not".
+ */
+function resolveDevice(request: Request): string {
+  const ua = request.headers.get("user-agent")?.toLowerCase() ?? "";
+  if (/ipad|tablet|playbook|silk/.test(ua)) return "tablet";
+  if (/mobi|android|iphone|ipod/.test(ua)) return "mobile";
+  return "desktop";
 }
 
 export async function POST(request: Request) {
@@ -69,12 +123,26 @@ export async function POST(request: Request) {
     return NextResponse.json(NOT_CONFIGURED, { status: 503 });
   }
 
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    // Older beacons send no body; the header-derived fields still stand up.
+  }
+
+  const context: VisitContext = {
+    referrer: resolveReferrer(body.ref, request),
+    path: resolvePath(body.path),
+    device: resolveDevice(request),
+  };
+
   const country = resolveCountry(request);
   const result = await recordVisit(
     country,
     resolveLocation(request, country),
     await visitorHash(request),
     resolveGeo(request),
+    context,
   );
   if (!result) {
     return NextResponse.json({ error: "Unable to record visit." }, { status: 502 });
@@ -83,6 +151,11 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
 }
 
+/**
+ * Detailed stats. The proxy (proxy.ts) requires the analytics cookie before a
+ * request reaches this handler, so it is not public — the footer chip reads the
+ * public /api/visit/summary instead.
+ */
 export async function GET() {
   if (!isConfigured()) {
     return NextResponse.json(NOT_CONFIGURED, { status: 503 });

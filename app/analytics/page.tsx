@@ -3,13 +3,18 @@ import type { Metadata } from "next";
 import { VisitorMap } from "@/components/visitor-map";
 import { buildPageMetadata } from "@/lib/content";
 
-export const metadata: Metadata = buildPageMetadata(
-  {
-    title: "Live Visitor Analytics",
-    description: "Live visitor counts and a world map of where readers of ravindrassk.com are browsing from.",
-  },
-  "/analytics",
-);
+export const metadata: Metadata = {
+  ...buildPageMetadata(
+    {
+      title: "Live Visitor Analytics",
+      description: "Live visitor counts and a world map of where readers of ravindrassk.com are browsing from.",
+    },
+    "/analytics",
+  ),
+  // Behind the analytics password now, so there is nothing here for a crawler.
+  // Explicit noindex also asks search engines to drop the copy they already have.
+  robots: { index: false, follow: false },
+};
 
 export default function AnalyticsPage() {
   return (

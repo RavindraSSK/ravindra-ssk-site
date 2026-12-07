@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Stats = { total: number; countries: Array<{ code: string; count: number }> };
+type Summary = { total: number; countries: number };
 type View =
   | { kind: "loading" }
   | { kind: "ready"; total: number; countries: number }
@@ -11,10 +11,12 @@ type View =
 
 async function fetchView(): Promise<View> {
   try {
-    const response = await fetch("/api/visit", { cache: "no-store" });
+    // The public summary route: the detailed stats now need the analytics
+    // password, and this footer renders on every page, so it must stay cheap.
+    const response = await fetch("/api/visit/summary");
     if (!response.ok) return { kind: "plain" };
-    const stats = (await response.json()) as Stats;
-    return { kind: "ready", total: stats.total, countries: stats.countries.length };
+    const summary = (await response.json()) as Summary;
+    return { kind: "ready", total: summary.total, countries: summary.countries };
   } catch {
     return { kind: "plain" };
   }
