@@ -433,3 +433,208 @@
     animation: none;
   }
 }
+
+/* ---- Reader feedback box ---- */
+.reader-feedback {
+  display: grid;
+  gap: 0.85rem;
+  margin: var(--space-8) 0 0;
+  padding: 1.25rem 1.25rem 1.35rem;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  background:
+    radial-gradient(28rem 10rem at 0% 0%, color-mix(in srgb, var(--brand-indigo) 8%, transparent), transparent 70%),
+    var(--color-surface);
+}
+
+.reader-feedback__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.reader-feedback__votes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.reader-feedback__vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.15rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-base), color var(--transition-base);
+}
+
+.reader-feedback__vote:hover {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
+}
+
+.reader-feedback__form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.reader-feedback__uses {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reader-feedback__uses legend,
+.reader-feedback__field span {
+  margin-bottom: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.reader-feedback__uses div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.reader-feedback__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.95rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.reader-feedback__chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reader-feedback__chip:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.reader-feedback__chip.is-selected {
+  border-color: transparent;
+  background: var(--brand-gradient);
+  color: #ffffff;
+}
+
+.reader-feedback__field {
+  display: grid;
+}
+
+.reader-feedback__field textarea,
+.reader-feedback__field input {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 12px;
+  background: var(--color-bg, transparent);
+  color: var(--color-text);
+  font: inherit;
+  /* ≥16px so iOS Safari doesn't zoom into the field */
+  font-size: 1rem;
+  resize: vertical;
+}
+
+.reader-feedback__field textarea:focus,
+.reader-feedback__field input:focus {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.reader-feedback__hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.reader-feedback__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.reader-feedback__skip {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reader-feedback__note,
+.reader-feedback__error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.reader-feedback__error {
+  color: #dc2626;
+}
+
+html[data-theme="dark"] .reader-feedback__error {
+  color: #fca5a5;
+}
+
+/* The share bar right after the feedback box doesn't need its own divider. */
+.reader-feedback + .share-bar {
+  margin-top: var(--space-5);
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* ---- Privacy page ---- */
+.privacy-page {
+  max-width: 44rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.privacy-page h2 {
+  margin: var(--space-6) 0 0;
+  font-size: 1.2rem;
+}
+
+.privacy-page ul {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--color-text-muted);
+}
+
+.privacy-page p {
+  color: var(--color-text-muted);
+  line-height: 1.7;
+}
+
+.privacy-page a {
+  color: var(--brand-blue);
+}

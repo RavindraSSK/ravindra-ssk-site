@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ReaderFeedback } from "@/components/reader/reader-feedback";
 import { ShareBar } from "@/components/reader/share-bar";
 import { AmieVisual } from "@/components/ssk-ai/amie-visual";
 import { LinkedInSubscribe } from "@/components/ssk-ai/linkedin-subscribe";
@@ -377,6 +378,7 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
                 ) : null}
               </nav>
             ) : null}
+            <ReaderFeedback path={getMonthlyPath(issue)} noun="review" />
             <ShareBar path={getMonthlyPath(issue)} title={issue.title} />
             <LinkedInSubscribe />
             <p className="ssk-back">

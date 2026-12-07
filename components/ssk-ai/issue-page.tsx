@@ -10,6 +10,7 @@ import { BuildOrSkipLab } from "@/components/ssk-ai/build-lab";
 import { RichText, richText } from "@/components/ssk-ai/rich-text";
 import { SourceLinks, StorySection } from "@/components/ssk-ai/story";
 import { ContinueReading } from "@/components/reader/continue-reading";
+import { ReaderFeedback } from "@/components/reader/reader-feedback";
 import { ShareBar } from "@/components/reader/share-bar";
 import { getIssueNeighbours, getKeepReadingForIssue } from "@/lib/reader";
 import { canonicalizeInternalHref, getIssuePath, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
@@ -284,6 +285,7 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
                 ))}
               {issue.generalSourceNote ? <p className="ssk-prose">{richText(issue.generalSourceNote)}</p> : null}
             </div>
+            <ReaderFeedback path={getIssuePath(issue)} />
             <ShareBar path={getIssuePath(issue)} title={issue.title} />
             <ContinueReading seriesLabel="edition" {...getIssueNeighbours(issue)} more={getKeepReadingForIssue(issue)} />
             <LinkedInSubscribe />

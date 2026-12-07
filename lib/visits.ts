@@ -15,6 +15,15 @@ const LOG_KEY = "visits:log";
 const REFERRER_KEY = "visits:referrers";
 const PATH_KEY = "visits:paths";
 const DEVICE_KEY = "visits:devices";
+/** Page views per path (every route change, not just the landing page). */
+const VIEWS_KEY = "visits:views";
+/** "path|CC" → views, and "path|CC|City" → views: who reads which article. */
+const VIEW_COUNTRY_KEY = "visits:views:country";
+const VIEW_CITY_KEY = "visits:views:city";
+/** "path|referrer-host" → landings: which source brought readers to which page. */
+const LANDING_SOURCE_KEY = "visits:landing:source";
+/** ?ref= tag on the landing URL (e.g. share, linkedin-post, resume) → landings. */
+const CAMPAIGN_KEY = "visits:campaigns";
 const LOG_MAX = 200;
 
 type StoreConfig = { url: string; token: string };
@@ -30,7 +39,7 @@ export function isConfigured() {
   return getConfig() !== null;
 }
 
-async function pipeline(commands: string[][]): Promise<unknown[] | null> {
+export async function pipeline(commands: string[][]): Promise<unknown[] | null> {
   const config = getConfig();
   if (!config) return null;
 
@@ -59,6 +68,8 @@ export type VisitContext = {
   path?: string;
   /** "mobile" | "tablet" | "desktop" — the user agent is never stored. */
   device?: string;
+  /** Sanitised ?ref= tag from the landing URL, if any. */
+  campaign?: string;
 };
 
 /**
@@ -82,6 +93,10 @@ export async function recordVisit(
   if (context?.referrer) commands.push(["HINCRBY", REFERRER_KEY, context.referrer, "1"]);
   if (context?.path) commands.push(["HINCRBY", PATH_KEY, context.path, "1"]);
   if (context?.device) commands.push(["HINCRBY", DEVICE_KEY, context.device, "1"]);
+  if (context?.path && context.referrer) {
+    commands.push(["HINCRBY", LANDING_SOURCE_KEY, `${context.path}|${context.referrer}`, "1"]);
+  }
+  if (context?.campaign) commands.push(["HINCRBY", CAMPAIGN_KEY, context.campaign, "1"]);
   if (location) {
     commands.push(["HINCRBY", LOCATION_KEY, location, "1"]);
     if (geo) {
@@ -100,6 +115,28 @@ export async function recordVisit(
   commands.push(["LTRIM", LOG_KEY, "0", String(LOG_MAX - 1)]);
   return pipeline(commands);
 }
+
+/**
+ * One page view: which page, from which country and city. Three counters, no event row,
+ * so per-article reading costs the store almost nothing.
+ */
+export async function recordView(path: string, country: string, city?: string) {
+  const commands = [
+    ["HINCRBY", VIEWS_KEY, path, "1"],
+    ["HINCRBY", VIEW_COUNTRY_KEY, `${path}|${country}`, "1"],
+  ];
+  if (city) commands.push(["HINCRBY", VIEW_CITY_KEY, `${path}|${country}|${city}`, "1"]);
+  return pipeline(commands);
+}
+
+/** Per-page readership: views plus the top countries, cities and sources for that page. */
+export type PageReadership = {
+  path: string;
+  views: number;
+  countries: VisitTally[];
+  cities: VisitTally[];
+  sources: VisitTally[];
+};
 
 export type VisitLocation = {
   country: string;
@@ -131,6 +168,8 @@ export type VisitStats = {
   referrers: VisitTally[];
   paths: VisitTally[];
   devices: VisitTally[];
+  reading: PageReadership[];
+  campaigns: VisitTally[];
 };
 
 /** HGETALL arrives as a flat [field, value, ...] array. */
@@ -145,6 +184,34 @@ function toTallies(raw: unknown): VisitTally[] {
   return out.sort((a, b) => b.count - a.count);
 }
 
+/** Group "path|…" tallies under their path. The path is always the first segment. */
+function groupByPath(raw: unknown, labelFrom: (rest: string[]) => string) {
+  const grouped = new Map<string, VisitTally[]>();
+  for (const { label, count } of toTallies(raw)) {
+    const [path, ...rest] = label.split("|");
+    if (!path) continue;
+    const list = grouped.get(path) ?? [];
+    list.push({ label: labelFrom(rest), count });
+    grouped.set(path, list);
+  }
+  return grouped;
+}
+
+function buildReadership(views: unknown, countries: unknown, cities: unknown, sources: unknown): PageReadership[] {
+  const byCountry = groupByPath(countries, ([code]) => code ?? "ZZ");
+  const byCity = groupByPath(cities, ([code, city]) => `${city ?? ""}, ${code ?? ""}`);
+  const bySource = groupByPath(sources, ([host]) => host ?? "direct");
+  return toTallies(views)
+    .slice(0, 20)
+    .map(({ label: path, count }) => ({
+      path,
+      views: count,
+      countries: (byCountry.get(path) ?? []).slice(0, 5),
+      cities: (byCity.get(path) ?? []).slice(0, 5),
+      sources: (bySource.get(path) ?? []).slice(0, 4),
+    }));
+}
+
 export async function readStats(): Promise<VisitStats | null> {
   const results = await pipeline([
     ["GET", TOTAL_KEY],
@@ -156,6 +223,11 @@ export async function readStats(): Promise<VisitStats | null> {
     ["HGETALL", REFERRER_KEY],
     ["HGETALL", PATH_KEY],
     ["HGETALL", DEVICE_KEY],
+    ["HGETALL", VIEWS_KEY],
+    ["HGETALL", VIEW_COUNTRY_KEY],
+    ["HGETALL", VIEW_CITY_KEY],
+    ["HGETALL", LANDING_SOURCE_KEY],
+    ["HGETALL", CAMPAIGN_KEY],
   ]);
   if (!results) return null;
 
@@ -222,6 +294,8 @@ export async function readStats(): Promise<VisitStats | null> {
     referrers: toTallies(results[6]),
     paths: toTallies(results[7]),
     devices: toTallies(results[8]),
+    reading: buildReadership(results[9], results[10], results[11], results[12]),
+    campaigns: toTallies(results[13]),
   };
 }
 

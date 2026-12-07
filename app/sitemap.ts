@@ -31,6 +31,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/ssk-ai/tools/ai-model-finder`, lastModified: toDate("2026-12-01"), changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/`, lastModified: toDate(staticPageDates.home), changeFrequency: "monthly", priority: 1 },
     { url: `${siteUrl}/about`, lastModified: toDate(staticPageDates.about), changeFrequency: "monthly", priority: 0.8 },
+    { url: `${siteUrl}/privacy`, lastModified: new Date("2026-12-07"), changeFrequency: "yearly", priority: 0.2 },
     { url: `${siteUrl}/portfolio`, lastModified: toDate(staticPageDates.portfolio), changeFrequency: "monthly", priority: 0.8 },
     {
       url: `${siteUrl}/portfolio/ssks-home-designs`,
