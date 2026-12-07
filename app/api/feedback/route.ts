@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 
 import {
+  FEEDBACK_STAGES,
   FEEDBACK_USES,
   isFeedbackRateLimited,
   readFeedback,
   recordNote,
   recordVote,
+  type FeedbackStage,
   type FeedbackUse,
 } from "@/lib/feedback";
 import { isConfigured } from "@/lib/visits";
@@ -54,7 +56,7 @@ async function visitorKey(request: Request) {
 /**
  * Two kinds of post from the feedback box:
  *  - { kind: "vote", path, vote: "up" | "down" }
- *  - { kind: "note", path, vote?, use?, comment?, email? }
+ *  - { kind: "note", path, vote?, use?, stage?, comment?, email? }
  * `website` is a honeypot field: real visitors never fill it.
  */
 export async function POST(request: Request) {
@@ -96,13 +98,14 @@ export async function POST(request: Request) {
   }
 
   const use = FEEDBACK_USES.includes(body.use as FeedbackUse) ? (body.use as FeedbackUse) : undefined;
+  const stage = FEEDBACK_STAGES.includes(body.stage as FeedbackStage) ? (body.stage as FeedbackStage) : undefined;
   const comment = clean(body.comment, 1000);
   const email = resolveEmail(body.email);
-  if (!use && !comment && !email) {
+  if (!use && !stage && !comment && !email) {
     return NextResponse.json({ error: "Nothing to send." }, { status: 400 });
   }
 
-  const saved = await recordNote({ ts: Date.now(), path, vote, use, comment, email, ...where });
+  const saved = await recordNote({ ts: Date.now(), path, vote, use, stage, comment, email, ...where });
   return saved
     ? NextResponse.json({ ok: true }, { headers: NO_STORE })
     : NextResponse.json({ error: "Could not save." }, { status: 502 });

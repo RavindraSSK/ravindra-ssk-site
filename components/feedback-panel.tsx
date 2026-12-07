@@ -14,6 +14,14 @@ const USE_LABELS: Record<string, string> = {
   curious: "Just curious",
 };
 
+const STAGE_LABELS: Record<string, string> = {
+  student: "Student",
+  "early-career": "Early-career",
+  professional: "Professional",
+  educator: "Educator",
+  researcher: "Researcher",
+};
+
 async function load(): Promise<State> {
   try {
     const response = await fetch("/api/feedback", { cache: "no-store" });
@@ -49,7 +57,9 @@ export function FeedbackPanel() {
   if (state.status === "error") return <p className="vmap-panel__empty">{state.message}</p>;
 
   const { votes, uses, entries } = state.data;
-  const notes = entries.filter((entry) => entry.comment || entry.email || entry.use);
+  const stages = state.data.stages ?? [];
+  const totalStages = stages.reduce((sum, row) => sum + row.count, 0) || 1;
+  const notes = entries.filter((entry) => entry.comment || entry.email || entry.use || entry.stage);
   const totalUses = uses.reduce((sum, row) => sum + row.count, 0) || 1;
 
   return (
@@ -90,6 +100,23 @@ export function FeedbackPanel() {
         )}
       </section>
 
+      <section className="vmap-panel">
+        <h2 className="vmap-panel__title">Who they are</h2>
+        {stages.length === 0 ? (
+          <p className="vmap-panel__empty">No answers yet.</p>
+        ) : (
+          <ol className="vmap__rank" aria-label="Who they are">
+            {stages.map((row) => (
+              <li key={row.label}>
+                <span className="vmap__rank-name">{STAGE_LABELS[row.label] ?? row.label}</span>
+                <span className="vmap__rank-bar" style={{ "--share": `${(row.count / totalStages) * 100}%` } as React.CSSProperties} />
+                <span className="vmap__rank-count">{row.count}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
       <section className="vmap-panel vmap-panel--wide">
         <h2 className="vmap-panel__title">Reader notes</h2>
         {notes.length === 0 ? (
@@ -101,6 +128,7 @@ export function FeedbackPanel() {
                 <p className="feedback-dash__meta">
                   {entry.vote === "up" ? "👍" : entry.vote === "down" ? "👎" : "•"} {when(entry.ts)} ·{" "}
                   {[entry.city, entry.country].filter(Boolean).join(", ") || "Unknown location"} · {entry.path}
+                  {entry.stage ? ` · ${STAGE_LABELS[entry.stage] ?? entry.stage}` : ""}
                   {entry.use ? ` · ${USE_LABELS[entry.use] ?? entry.use}` : ""}
                 </p>
                 {entry.comment ? <p className="feedback-dash__comment">{entry.comment}</p> : null}
