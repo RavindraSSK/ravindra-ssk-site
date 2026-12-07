@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { ArrowRight, ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
 
 import { Logo, brandName, brandRole } from "@/components/brand/logo";
@@ -38,6 +38,26 @@ const sskAiLinks = [
 ] as const;
 
 const DESKTOP_NAV_QUERY = "(min-width: 1024px)";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+const THEME_COLORS = { light: "#f7faff", dark: "#0f172a" } as const;
+
+/** Applies the theme to <html> and keeps the browser bar (iOS Safari / Android Chrome) in step. */
+function applyTheme(dark: boolean) {
+  const root = document.documentElement;
+  if (dark) root.setAttribute("data-theme", "dark");
+  else root.removeAttribute("data-theme");
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute("content", dark ? THEME_COLORS.dark : THEME_COLORS.light);
+  });
+}
+
+function readStoredTheme(): string | null {
+  try {
+    return window.localStorage.getItem("theme");
+  } catch {
+    return null;
+  }
+}
 const HOVER_CLOSE_DELAY_MS = 160;
 
 /**
@@ -191,19 +211,58 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     });
   }, [pathname]);
 
+  // Apply only — the choice is saved in toggleTheme, so visitors who never press the toggle
+  // keep following their phone's light/dark setting.
   useEffect(() => {
     if (!themeReady) {
       return;
     }
-
-    if (dark) {
-      document.documentElement.setAttribute("data-theme", "dark");
-      window.localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-      window.localStorage.setItem("theme", "light");
-    }
+    applyTheme(dark);
   }, [dark, themeReady]);
+
+  // Follow the OS theme live (e.g. iOS/Android auto dark at sunset) until the visitor picks one.
+  useEffect(() => {
+    const media = window.matchMedia(DARK_QUERY);
+    const onChange = (event: MediaQueryListEvent) => {
+      if (readStoredTheme() === null) setDark(event.matches);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  const toggleTheme = () => {
+    const next = !dark;
+    try {
+      window.localStorage.setItem("theme", next ? "dark" : "light");
+    } catch {
+      /* private mode — theme still switches for this visit */
+    }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !reduceMotion) {
+      doc.startViewTransition(() => {
+        applyTheme(next);
+        setDark(next);
+      });
+    } else {
+      setDark(next);
+    }
+  };
+
+  // Lock page scroll behind the open mobile menu.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     const header = document.querySelector<HTMLElement>(".site-header");
@@ -228,7 +287,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   }, [mobileOpen, pathname]);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      {mobileOpen ? <div className="nav-backdrop" aria-hidden="true" onClick={() => setMobileOpen(false)} /> : null}
       <motion.header
         className="site-header"
         role="banner"
@@ -253,7 +313,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <li className="nav-item"><Link className={`nav-link${pathname === "/contact" ? " is-active" : ""}`} href="/contact">Contact</Link></li>
               </ul>
               <div className="nav-utilities">
-                <button className="theme-toggle" type="button" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={dark} data-mode={dark ? "dark" : "light"} onClick={() => setDark((value) => !value)}>{dark ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}</button>
+                <button className="theme-toggle" type="button" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={dark} data-mode={dark ? "dark" : "light"} onClick={toggleTheme}>{dark ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}</button>
                 <Link className="button button--nav" href="/contact">Say hello</Link>
               </div>
             </nav>
@@ -291,6 +351,6 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         </div>
       </motion.footer>
       <SiteInteractions pathname={pathname} />
-    </>
+    </MotionConfig>
   );
 }
