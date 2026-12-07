@@ -24,6 +24,7 @@ import { issueNovember08_2026 } from "./issue-2026-11-08";
 import { issueNovember15_2026 } from "./issue-2026-11-15";
 import { issueNovember22_2026 } from "./issue-2026-11-22";
 import { issueNovember29_2026 } from "./issue-2026-11-29";
+import { issueDecember8_2026 } from "./issue-2026-12-08";
 import { buildMonthPlan } from "./schedule";
 import { MONTHLY_PATH } from "./standalone-pages";
 import type { SskAiIssue, SskAiPublication, SskAiSection } from "./types";
@@ -93,6 +94,7 @@ const ISSUES: readonly SskAiIssue[] = [
   issueNovember15_2026,
   issueNovember22_2026,
   issueNovember29_2026,
+  issueDecember8_2026,
 ];
 
 export function getAllIssues(): readonly SskAiIssue[] {
