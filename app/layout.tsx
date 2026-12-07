@@ -8,6 +8,7 @@ import { VisitBeacon } from "@/components/visit-beacon";
 
 import { JsonLd } from "@/components/json-ld";
 import { SiteChrome } from "@/components/layout/site-chrome";
+import { getSearchIndex } from "@/lib/search-index";
 import { buildRootJsonLd, pageMetadata } from "@/lib/content";
 import { DEFAULT_SITE_URL } from "@/lib/site-url";
 
@@ -15,7 +16,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(DEFAULT_SITE_URL),
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: { "application/rss+xml": [{ url: "/feed.xml", title: "SSK AI Hub — Ravindra SSK" }] },
+  },
   title: {
     default: pageMetadata.home.title,
     template: "%s | Ravindra SSK",
@@ -88,7 +92,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         />
         <a className="skip-link" href="#main-content">Skip to content</a>
         <JsonLd data={buildRootJsonLd()} />
-        <SiteChrome>{children}</SiteChrome>
+        <SiteChrome searchIndex={getSearchIndex()}>{children}</SiteChrome>
         <SpeedInsights />
         <Analytics />
         <VisitBeacon />

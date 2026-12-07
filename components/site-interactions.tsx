@@ -289,6 +289,12 @@ export function SiteInteractions({ pathname }: { pathname: string }) {
     const resizeTabsHandler = () => moveTabIndicator(selectedTab);
     tabRoot?.addEventListener("pointerleave", leaveTabsHandler);
     window.addEventListener("resize", resizeTabsHandler);
+    // Same-page links to a tab (site search, the Portfolio menu) only change the hash.
+    const hashTabHandler = () => {
+      const id = window.location.hash.slice(1);
+      if (tabs.some((tab) => tab.dataset.tabTarget === id)) selectTab(id);
+    };
+    window.addEventListener("hashchange", hashTabHandler);
 
     const certs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-cert-card]"));
     const categoryFor = (title: string) => {
@@ -526,6 +532,7 @@ export function SiteInteractions({ pathname }: { pathname: string }) {
       });
       tabRoot?.removeEventListener("pointerleave", leaveTabsHandler);
       window.removeEventListener("resize", resizeTabsHandler);
+      window.removeEventListener("hashchange", hashTabHandler);
       filterHandlers.forEach(([filter, handler]) => filter.removeEventListener("click", handler));
       certHandlers.forEach(([card, handler]) => card.removeEventListener("click", handler));
       form?.removeEventListener("submit", submitHandler);

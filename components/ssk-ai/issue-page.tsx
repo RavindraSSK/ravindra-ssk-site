@@ -9,7 +9,10 @@ import { WhatWeCanBuild } from "@/components/ssk-ai/projects";
 import { BuildOrSkipLab } from "@/components/ssk-ai/build-lab";
 import { RichText, richText } from "@/components/ssk-ai/rich-text";
 import { SourceLinks, StorySection } from "@/components/ssk-ai/story";
-import { canonicalizeInternalHref, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
+import { ContinueReading } from "@/components/reader/continue-reading";
+import { ShareBar } from "@/components/reader/share-bar";
+import { getIssueNeighbours, getKeepReadingForIssue } from "@/lib/reader";
+import { canonicalizeInternalHref, getIssuePath, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
 import type { EditionBrief, ReadingListRow, SskAiIssue, SskAiStory } from "@/lib/ssk-ai/types";
 
 function ReadingList({
@@ -281,6 +284,8 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
                 ))}
               {issue.generalSourceNote ? <p className="ssk-prose">{richText(issue.generalSourceNote)}</p> : null}
             </div>
+            <ShareBar path={getIssuePath(issue)} title={issue.title} />
+            <ContinueReading seriesLabel="edition" {...getIssueNeighbours(issue)} more={getKeepReadingForIssue(issue)} />
             <LinkedInSubscribe />
             <p className="ssk-back">
               <Link className="inline-link" href={TECH_NEWS.path}>
