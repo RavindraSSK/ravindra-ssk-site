@@ -9,11 +9,15 @@ import { pipeline, type VisitTally } from "@/lib/visits";
 
 const VOTES_KEY = "feedback:votes"; // "path|up" / "path|down" → count
 const USES_KEY = "feedback:uses"; // use → count
+const STAGES_KEY = "feedback:stages"; // career stage → count
 const LOG_KEY = "feedback:log"; // JSON rows, newest first
 const LOG_MAX = 500;
 
 export const FEEDBACK_USES = ["learning", "work", "teaching", "research", "curious"] as const;
 export type FeedbackUse = (typeof FEEDBACK_USES)[number];
+/** Career stage instead of age: more useful for this site, and no birth dates or minors' ages collected. */
+export const FEEDBACK_STAGES = ["student", "early-career", "professional", "educator", "researcher"] as const;
+export type FeedbackStage = (typeof FEEDBACK_STAGES)[number];
 export type FeedbackVote = "up" | "down";
 
 export type FeedbackEntry = {
@@ -21,6 +25,7 @@ export type FeedbackEntry = {
   path: string;
   vote?: FeedbackVote;
   use?: FeedbackUse;
+  stage?: FeedbackStage;
   comment?: string;
   email?: string;
   country?: string;
@@ -30,6 +35,7 @@ export type FeedbackEntry = {
 export type FeedbackStats = {
   votes: Array<{ path: string; up: number; down: number }>;
   uses: VisitTally[];
+  stages: VisitTally[];
   entries: FeedbackEntry[];
 };
 
@@ -48,6 +54,7 @@ export async function recordNote(entry: FeedbackEntry) {
     ["LTRIM", LOG_KEY, "0", String(LOG_MAX - 1)],
   ];
   if (entry.use) commands.unshift(["HINCRBY", USES_KEY, entry.use, "1"]);
+  if (entry.stage) commands.unshift(["HINCRBY", STAGES_KEY, entry.stage, "1"]);
   return pipeline(commands);
 }
 
@@ -70,6 +77,7 @@ export async function readFeedback(): Promise<FeedbackStats | null> {
     ["HGETALL", VOTES_KEY],
     ["HGETALL", USES_KEY],
     ["LRANGE", LOG_KEY, "0", "99"],
+    ["HGETALL", STAGES_KEY],
   ]);
   if (!results) return null;
 
@@ -84,13 +92,17 @@ export async function readFeedback(): Promise<FeedbackStats | null> {
     votesByPath.set(path, row);
   }
 
-  const usesFlat = Array.isArray(results[1]) ? (results[1] as unknown[]) : [];
-  const uses: VisitTally[] = [];
-  for (let i = 0; i < usesFlat.length - 1; i += 2) {
-    const count = Number(usesFlat[i + 1]) || 0;
-    if (count > 0) uses.push({ label: String(usesFlat[i]), count });
-  }
-  uses.sort((a, b) => b.count - a.count);
+  const tallies = (raw: unknown) => {
+    const flatTally = Array.isArray(raw) ? (raw as unknown[]) : [];
+    const rows: VisitTally[] = [];
+    for (let i = 0; i < flatTally.length - 1; i += 2) {
+      const count = Number(flatTally[i + 1]) || 0;
+      if (count > 0) rows.push({ label: String(flatTally[i]), count });
+    }
+    return rows.sort((a, b) => b.count - a.count);
+  };
+  const uses = tallies(results[1]);
+  const stages = tallies(results[3]);
 
   const entries: FeedbackEntry[] = [];
   for (const raw of Array.isArray(results[2]) ? (results[2] as unknown[]) : []) {
@@ -107,6 +119,7 @@ export async function readFeedback(): Promise<FeedbackStats | null> {
       .map(([path, tally]) => ({ path, ...tally }))
       .sort((a, b) => b.up + b.down - (a.up + a.down)),
     uses,
+    stages,
     entries,
   };
 }

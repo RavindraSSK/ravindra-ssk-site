@@ -47,7 +47,7 @@ export default function PrivacyPage() {
           <h2>Feedback you choose to send</h2>
           <p>
             The “Was this useful?” box at the end of articles stores your answer, the page, your country and city, and
-            anything you type: what you use the site for, a comment, and an email address if you want a reply. Your
+            anything you choose: what you use the site for, your career stage (student, professional and so on), a comment, and an email address if you want a reply. Age and date of birth are never asked for. Your
             email is only used to reply to you, and never shared or added to a mailing list.
           </p>
 

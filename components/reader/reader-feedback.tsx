@@ -16,6 +16,14 @@ const USES: Array<[string, string]> = [
   ["curious", "Just curious"],
 ];
 
+const STAGES: Array<[string, string]> = [
+  ["student", "Student"],
+  ["early-career", "Early-career"],
+  ["professional", "Professional"],
+  ["educator", "Educator"],
+  ["researcher", "Researcher"],
+];
+
 const storageKey = (path: string) => `ssk-feedback:${path}`;
 const noopSubscribe = () => () => {};
 
@@ -51,6 +59,7 @@ export function ReaderFeedback({ path, noun = "edition" }: { path: string; noun?
   const [vote, setVote] = useState<Vote | null>(null);
   const [step, setStep] = useState<Step>("ask");
   const [use, setUse] = useState<string>("");
+  const [stage, setStage] = useState<string>("");
   const [comment, setComment] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
@@ -68,12 +77,12 @@ export function ReaderFeedback({ path, noun = "edition" }: { path: string; noun?
 
   const sendDetails = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!use && !comment.trim() && !email.trim()) {
+    if (!use && !stage && !comment.trim() && !email.trim()) {
       setStep("done");
       return;
     }
     setStep("sending");
-    const ok = await post({ kind: "note", path, vote, use, comment, email, website }).catch(() => false);
+    const ok = await post({ kind: "note", path, vote, use, stage, comment, email, website }).catch(() => false);
     setStep(ok ? "done" : "error");
   };
 
@@ -109,7 +118,7 @@ export function ReaderFeedback({ path, noun = "edition" }: { path: string; noun?
       {step === "details" || step === "sending" || step === "error" ? (
         <form className="reader-feedback__form" onSubmit={sendDetails}>
           <p className="reader-feedback__title" id={`feedback-${path}`}>
-            {vote === "up" ? "Thanks! " : "Thanks for being honest. "}Two optional questions:
+            {vote === "up" ? "Thanks! " : "Thanks for being honest. "}A few optional questions:
           </p>
 
           <fieldset className="reader-feedback__uses">
@@ -123,6 +132,24 @@ export function ReaderFeedback({ path, noun = "edition" }: { path: string; noun?
                     value={value}
                     checked={use === value}
                     onChange={() => setUse(value)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="reader-feedback__uses">
+            <legend>I&apos;m a…</legend>
+            <div>
+              {STAGES.map(([value, label]) => (
+                <label key={value} className={`reader-feedback__chip${stage === value ? " is-selected" : ""}`}>
+                  <input
+                    type="radio"
+                    name="stage"
+                    value={value}
+                    checked={stage === value}
+                    onChange={() => setStage(value)}
                   />
                   {label}
                 </label>
