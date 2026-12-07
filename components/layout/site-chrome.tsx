@@ -10,32 +10,9 @@ import { ArrowRight, ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
 import { Logo, brandName, brandRole } from "@/components/brand/logo";
 import { SiteInteractions } from "@/components/site-interactions";
 import { FooterVisits } from "@/components/footer-visits";
-
-const portfolioLinks = [
-  ["Projects", "/portfolio#projects", "Research systems, products, and applied builds."],
-  ["Experience", "/portfolio#experience", "Timeline of roles, research, and internships."],
-  ["Education", "/portfolio#education", "Degrees, scholarships, and coursework."],
-  ["Skills", "/portfolio#skills", "Tooling across machine learning, software, and data."],
-  ["Achievements", "/portfolio#achievements", "Awards, publications, and leadership."],
-  ["Certifications", "/portfolio#certifications", "Cloud, AI, and professional credentials."],
-] as const;
-
-const exploreLinks = [
-  ["Photography", "/explore/photography", "Light, geometry, and visual observation."],
-  ["Fitness & Health", "/explore/fitness-health", "Discipline, training, and performance habits."],
-  ["Music", "/explore/music", "Listening, discovery, and creative energy."],
-] as const;
-
-const sskAiLinks = [
-  ["Tech Content", "/ssk-ai/tech-content", "Career guides, tutorials, research notes, and ML field notes."],
-  ["Tech News", "/ssk-ai/tech-news", "Weekly AI editions — what changed and why."],
-  ["Monthly Reviews", "/ssk-ai/monthly", "Month-in-review archive: editorial recaps and interactive replays."],
-  ["Tools", "/ssk-ai/tools", "Free AI model selection, cost estimates, and retirement tracking."],
-  ["Career Guides", "/ssk-ai/tech-content/us-ai-job-market-guide", "Roles, salaries, hiring paths, and AI career roadmaps."],
-  ["Technical Tutorials", "/ssk-ai/tech-content/web-scraping-python", "Practical guides for building with code and data."],
-  ["Research Articles", "/ssk-ai/tech-content/spatial-context-geoai", "Notes from generative AI, computer vision, and applied ML."],
-  ["Machine Learning", "/ssk-ai/tech-content/grad-cam-flood-detection", "Model design, explainability, and production systems."],
-] as const;
+import { SiteSearch } from "@/components/site-search";
+import { exploreLinks, portfolioLinks, sskAiLinks } from "@/lib/navigation";
+import type { SearchEntry } from "@/lib/search-index";
 
 const DESKTOP_NAV_QUERY = "(min-width: 1024px)";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -185,7 +162,7 @@ function Dropdown({
   );
 }
 
-export function SiteChrome({ children }: { children: ReactNode }) {
+export function SiteChrome({ children, searchIndex }: { children: ReactNode; searchIndex: SearchEntry[] }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
@@ -302,6 +279,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               <span className="brand__mark"><Logo /></span>
               <span className="brand__text"><span className="brand__name">{brandName}</span><span className="brand__role">{brandRole}</span></span>
             </Link>
+            <SiteSearch index={searchIndex} variant="header" />
             <button className="nav-toggle" type="button" aria-expanded={mobileOpen} aria-controls="primary-navigation" aria-label={mobileOpen ? "Close navigation" : "Open navigation"} onClick={() => setMobileOpen((value) => !value)}>{mobileOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}</button>
             <nav id="primary-navigation" className={`site-nav${mobileOpen ? " is-open" : ""}`} aria-label="Primary navigation">
               <ul className="nav-list list-reset">
@@ -313,6 +291,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <li className="nav-item"><Link className={`nav-link${pathname === "/contact" ? " is-active" : ""}`} href="/contact">Contact</Link></li>
               </ul>
               <div className="nav-utilities">
+                <SiteSearch index={searchIndex} variant="menu" />
                 <button className="theme-toggle" type="button" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={dark} data-mode={dark ? "dark" : "light"} onClick={toggleTheme}>{dark ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}</button>
                 <Link className="button button--nav" href="/contact">Say hello</Link>
               </div>
