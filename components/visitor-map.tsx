@@ -13,19 +13,92 @@ const STAGE_RATIO = MAP_W / MAP_H;
 const HUB = projectLatLon(38.63, -90.2);
 
 type Location = { country: string; region: string; city: string; count: number; lat?: number; lon?: number };
-type VisitEvent = { ts: number; country: string; region: string; city: string };
+type VisitEvent = {
+  ts: number;
+  country: string;
+  region: string;
+  city: string;
+  referrer?: string;
+  path?: string;
+  device?: string;
+};
+type Tally = { label: string; count: number };
 type Stats = {
   total: number;
   uniques?: number;
   countries: Array<{ code: string; count: number }>;
   locations?: Location[];
   events?: VisitEvent[];
+  referrers?: Tally[];
+  paths?: Tally[];
+  devices?: Tally[];
 };
 type State =
   | { status: "loading" }
   | { status: "unconfigured"; message?: string }
   | { status: "error"; message?: string }
   | { status: "ready"; stats: Stats; fetchedAt: Date };
+
+/** "linkedin.com" reads better as the platform that actually sent them. */
+const REFERRER_LABELS: Record<string, string> = {
+  direct: "Direct / bookmark",
+  "linkedin.com": "LinkedIn",
+  "lnkd.in": "LinkedIn",
+  "google.com": "Google",
+  "github.com": "GitHub",
+  "t.co": "X / Twitter",
+  "x.com": "X / Twitter",
+  "instagram.com": "Instagram",
+  "l.instagram.com": "Instagram",
+  "facebook.com": "Facebook",
+  "bing.com": "Bing",
+  "duckduckgo.com": "DuckDuckGo",
+  "chatgpt.com": "ChatGPT",
+  "claude.ai": "Claude",
+  "perplexity.ai": "Perplexity",
+  "handshake.com": "Handshake",
+  "joinhandshake.com": "Handshake",
+};
+
+function referrerLabel(host: string): string {
+  return REFERRER_LABELS[host] ?? host;
+}
+
+/** A ranked bar list — the same shape the country and city lists already use. */
+function TallyPanel({
+  title,
+  rows,
+  empty,
+  format = (label: string) => label,
+}: {
+  title: string;
+  rows: Tally[];
+  empty: string;
+  format?: (label: string) => string;
+}) {
+  const peak = rows.reduce((max, row) => Math.max(max, row.count), 0) || 1;
+  return (
+    <section className="vmap-panel">
+      <h2 className="vmap-panel__title">{title}</h2>
+      {rows.length === 0 ? (
+        <p className="vmap-panel__empty">{empty}</p>
+      ) : (
+        <ol className="vmap__rank" aria-label={title}>
+          {rows.slice(0, 8).map(({ label, count }) => (
+            <li key={label}>
+              <span className="vmap__rank-name">{format(label)}</span>
+              <span
+                className="vmap__rank-bar"
+                style={{ "--share": `${(count / peak) * 100}%` } as React.CSSProperties}
+              />
+              <span className="vmap__rank-count">{count.toLocaleString()}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
 
 /** Pure I/O: resolves to the next view state, never touches React state itself. */
 async function fetchState(): Promise<State> {
@@ -500,11 +573,18 @@ export function VisitorMap() {
       <div className="vmap__bottom">
         <div className="vmap__log" role="log" aria-label="Recent visits, most recent first, times shown in your timezone">
           <p className="vmap__log-line vmap__log-line--dim">{`> ${clock} UTC ── uplink sync ok · ${total.toLocaleString()} visits total · times below are your local time`}</p>
-          {(state.stats.events ?? []).slice(0, 10).map(({ ts, country, region, city }) => {
+          {(state.stats.events ?? []).slice(0, 10).map(({ ts, country, region, city, referrer, path, device }) => {
             const place = [city, region].filter(Boolean).join(", ") || displayName(country);
+            const how = [
+              path,
+              referrer && referrer !== "direct" ? `via ${referrerLabel(referrer)}` : referrer ? "direct" : "",
+              device,
+            ]
+              .filter(Boolean)
+              .join(" · ");
             return (
               <p key={`${ts}-${country}-${city}`} className="vmap__log-line">
-                {`> ${localStamp(ts, state.fetchedAt.getTime())} ── inbound ▸ ${place} · ${country} · ${relativeAgo(ts, state.fetchedAt.getTime())}`}
+                {`> ${localStamp(ts, state.fetchedAt.getTime())} ── inbound ▸ ${place} · ${country}${how ? ` · ${how}` : ""} · ${relativeAgo(ts, state.fetchedAt.getTime())}`}
               </p>
             );
           })}
@@ -576,6 +656,40 @@ export function VisitorMap() {
           </ol>
         ) : null}
       </div>
+
+      <div className="vmap__panels">
+        <TallyPanel
+          title="Where they came from"
+          rows={state.stats.referrers ?? []}
+          empty="No referrers recorded yet — this starts filling once visits arrive with source tracking."
+          format={referrerLabel}
+        />
+        <TallyPanel
+          title="Landing pages"
+          rows={state.stats.paths ?? []}
+          empty="No landing pages recorded yet."
+          format={(label) => (label === "/" ? "/ (home)" : label)}
+        />
+        <TallyPanel
+          title="Devices"
+          rows={state.stats.devices ?? []}
+          empty="No device data recorded yet."
+          format={(label) => label.charAt(0).toUpperCase() + label.slice(1)}
+        />
+      </div>
+
+      <p className="vmap-signout">
+        <button
+          type="button"
+          onClick={() => {
+            void fetch("/api/analytics-auth", { method: "DELETE" }).then(() => {
+              window.location.href = "/";
+            });
+          }}
+        >
+          Sign out
+        </button>
+      </p>
     </div>
   );
 }

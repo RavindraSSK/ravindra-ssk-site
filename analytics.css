@@ -627,3 +627,160 @@
   opacity: 0.65;
   line-height: 1.5;
 }
+
+/* ---------- access gate (/analytics/login) ---------- */
+
+.vmap-console--gate {
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.vc-gate__form {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.6rem;
+}
+
+.vc-gate__label {
+  font-family: var(--vc-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--vc-green);
+}
+
+.vc-gate__input {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  font-family: var(--vc-mono);
+  font-size: 1rem;
+  letter-spacing: 0.18em;
+  color: var(--vc-text);
+  background: rgba(3, 11, 8, 0.75);
+  border: 1px solid var(--vc-line);
+  border-radius: 10px;
+  outline-offset: 2px;
+}
+
+.vc-gate__input:focus-visible {
+  border-color: var(--vc-green);
+  outline: 2px solid var(--vc-green);
+}
+
+.vc-gate__button {
+  justify-self: start;
+  padding: 0.65rem 1.5rem;
+  font-family: var(--vc-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #02150d;
+  background: var(--vc-green);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.vc-gate__button:hover:not(:disabled) {
+  background: var(--vc-green-bright);
+}
+
+.vc-gate__button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vc-gate__error {
+  margin: 0.9rem 0 0;
+  font-family: var(--vc-mono);
+  font-size: 0.82rem;
+  color: #ff9b8d;
+  min-height: 1.2em;
+}
+
+.vc-gate code {
+  font-family: var(--vc-mono);
+  font-size: 0.85em;
+  color: var(--vc-cyan);
+}
+
+/* ---------- sign out ---------- */
+
+.vmap-signout {
+  margin: 1.25rem 0 0;
+  text-align: right;
+}
+
+.vmap-signout button {
+  font-family: var(--vc-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--vc-dim);
+  background: none;
+  border: 1px solid var(--vc-line);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+
+.vmap-signout button:hover {
+  color: var(--vc-text);
+  border-color: var(--vc-green);
+}
+
+/* ---------- referrer / page / device panels ---------- */
+
+.vmap__panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.vmap-panel {
+  border: 1px solid var(--vc-line);
+  border-radius: 12px;
+  padding: 0.95rem 1.05rem 1.1rem;
+  background: rgba(5, 19, 12, 0.55);
+  min-width: 0;
+}
+
+.vmap-panel__title {
+  margin: 0 0 0.75rem;
+  font-family: var(--vc-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--vc-green);
+  font-weight: 600;
+}
+
+.vmap-panel__empty {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--vc-dim);
+}
+
+/* These lists have no country-code column, so drop that track. */
+.vmap-panel .vmap__rank li {
+  grid-template-columns: minmax(0, 1fr) 4rem auto;
+}
+
+.vmap-panel .vmap__rank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .vmap__panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Reserves the gate's height while the form hydrates, so it does not jump. */
+.vc-gate--placeholder {
+  min-height: 18rem;
+}
