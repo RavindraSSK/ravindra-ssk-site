@@ -17,6 +17,8 @@ function needsAnalyticsAuth(request: NextRequest): boolean {
   if (pathname === "/analytics/login") return false;
   if (pathname === "/analytics" || pathname.startsWith("/analytics/")) return true;
   if (pathname === "/api/visit" || pathname === "/api/visit/") return request.method === "GET";
+  // Reader feedback: anyone may POST from the feedback box; reading it (comments, emails) is private.
+  if (pathname === "/api/feedback" || pathname === "/api/feedback/") return request.method === "GET";
   return false;
 }
 

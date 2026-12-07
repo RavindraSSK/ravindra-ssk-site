@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/json-ld";
 import { ContinueReading } from "@/components/reader/continue-reading";
+import { ReaderFeedback } from "@/components/reader/reader-feedback";
 import { ShareBar } from "@/components/reader/share-bar";
 import { StaticPage } from "@/components/static-page";
 import { getArticleNeighbours, getKeepReadingForArticle } from "@/lib/reader";
@@ -37,6 +38,7 @@ export default async function TechContentArticlePage({ params }: { params: Promi
         after={
           <section className="section section--tight reader-tail">
             <div className="container ssk-measure">
+              <ReaderFeedback path={`${TECH_CONTENT.path}/${article.slug}`} noun="guide" />
               <ShareBar path={`${TECH_CONTENT.path}/${article.slug}`} title={article.title} />
               <ContinueReading
                 seriesLabel="guide"
