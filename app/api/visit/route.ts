@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { isConfigured, readStats, recordVisit, type VisitContext } from "@/lib/visits";
+import { isConfigured, readStats, recordView, recordVisit, type VisitContext } from "@/lib/visits";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -118,6 +118,21 @@ function resolveDevice(request: Request): string {
   return "desktop";
 }
 
+/**
+ * ?ref= tag from the landing URL (share, linkedin-post, resume…). Only short slug-like
+ * values are kept, so nothing a visitor typed into a URL can land in the store.
+ */
+function resolveCampaign(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const tag = raw.trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(tag) ? tag : undefined;
+}
+
+/** Pages that should not count as reading (the private dashboard itself). */
+function isTrackable(path: string) {
+  return !path.startsWith("/analytics");
+}
+
 export async function POST(request: Request) {
   if (!isConfigured()) {
     return NextResponse.json(NOT_CONFIGURED, { status: 503 });
@@ -130,13 +145,26 @@ export async function POST(request: Request) {
     // Older beacons send no body; the header-derived fields still stand up.
   }
 
+  const country = resolveCountry(request);
+  const path = resolvePath(body.path);
+  const city = segment(request.headers.get("x-vercel-ip-city"), 64) || undefined;
+
+  // In-site navigation after the landing: count the page view only.
+  if (body.kind === "view") {
+    if (!isTrackable(path)) return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+    const viewed = await recordView(path, country, city);
+    if (!viewed) return NextResponse.json({ error: "Unable to record view." }, { status: 502 });
+    return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+  }
+
   const context: VisitContext = {
     referrer: resolveReferrer(body.ref, request),
-    path: resolvePath(body.path),
+    path,
     device: resolveDevice(request),
+    campaign: resolveCampaign(body.campaign),
   };
 
-  const country = resolveCountry(request);
+  if (isTrackable(path)) void recordView(path, country, city);
   const result = await recordVisit(
     country,
     resolveLocation(request, country),
