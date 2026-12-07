@@ -129,7 +129,8 @@ main {
   padding-bottom: var(--space-20);
 }
 
-.page-shell > .section:first-child {
+.page-shell > .section:first-child,
+.page-shell > .static-page__body > .section:first-child {
   padding-top: clamp(1.5rem, 4vw, var(--space-10));
 }
 

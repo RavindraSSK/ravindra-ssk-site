@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/json-ld";
+import { ContinueReading } from "@/components/reader/continue-reading";
+import { ShareBar } from "@/components/reader/share-bar";
 import { StaticPage } from "@/components/static-page";
+import { getArticleNeighbours, getKeepReadingForArticle } from "@/lib/reader";
 import { buildPageMetadata } from "@/lib/content";
 import { buildTechContentArticleJsonLd, getTechContentArticle, techContentArticles, TECH_CONTENT } from "@/lib/ssk-ai";
 import type { SiteContentKey } from "@/lib/site-content";
@@ -29,7 +32,21 @@ export default async function TechContentArticlePage({ params }: { params: Promi
   return (
     <>
       <JsonLd data={buildTechContentArticleJsonLd(article)} />
-      <StaticPage page={article.slug as SiteContentKey} />
+      <StaticPage
+        page={article.slug as SiteContentKey}
+        after={
+          <section className="section section--tight reader-tail">
+            <div className="container ssk-measure">
+              <ShareBar path={`${TECH_CONTENT.path}/${article.slug}`} title={article.title} />
+              <ContinueReading
+                seriesLabel="guide"
+                {...getArticleNeighbours(article)}
+                more={getKeepReadingForArticle(article)}
+              />
+            </div>
+          </section>
+        }
+      />
     </>
   );
 }

@@ -1,9 +1,10 @@
 import Link from "next/link";
 
+import { ShareBar } from "@/components/reader/share-bar";
 import { AmieVisual } from "@/components/ssk-ai/amie-visual";
 import { LinkedInSubscribe } from "@/components/ssk-ai/linkedin-subscribe";
 import { WhatWeCanBuild } from "@/components/ssk-ai/projects";
-import { canonicalizeInternalHref, getIssuePath, getIssuesByKind, getMonthKey, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
+import { canonicalizeInternalHref, getIssuePath, getIssuesByKind, getMonthKey, getMonthlyPath, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
 import { getMonthlyNeighbours } from "@/lib/ssk-ai/monthly/archive";
 import { MONTHLY_PATH } from "@/lib/ssk-ai/standalone-pages";
 import type { MonthlyCapsule, SskAiIssue } from "@/lib/ssk-ai/types";
@@ -376,6 +377,7 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
                 ) : null}
               </nav>
             ) : null}
+            <ShareBar path={getMonthlyPath(issue)} title={issue.title} />
             <LinkedInSubscribe />
             <p className="ssk-back">
               <Link className="inline-link" href={MONTHLY_PATH}>
