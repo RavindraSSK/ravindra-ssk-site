@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { exploreArticles, exploreCategories, staticPageDates } from "@/lib/content";
 import {
   getAllIssues,
+  getIssuePath,
   getLatestIssue,
   getTechContentArticlesByDate,
   SSK_AI_HUB,
@@ -75,12 +76,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   }));
 
+  // Canonical URLs only: weekly editions under Tech News, monthly reviews under
+  // /ssk-ai/monthly/YYYY-MM. Old monthly Tech News URLs are redirects and stay out.
   const sskAiIssueRoutes: MetadataRoute.Sitemap = getAllIssues().map((issue) => ({
-    url: `${siteUrl}${TECH_NEWS.path}/${issue.slug}`,
+    url: `${siteUrl}${getIssuePath(issue)}`,
     lastModified: issueModified(issue),
     changeFrequency: "monthly" as const,
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...categoryRoutes, ...articleRoutes, ...techContentRoutes, ...sskAiIssueRoutes];
+  const all = [...staticRoutes, ...categoryRoutes, ...articleRoutes, ...techContentRoutes, ...sskAiIssueRoutes];
+  const seen = new Set<string>();
+  return all.filter((entry) => (seen.has(entry.url) ? false : (seen.add(entry.url), true)));
 }

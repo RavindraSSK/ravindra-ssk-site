@@ -3,7 +3,9 @@ import Link from "next/link";
 import { AmieVisual } from "@/components/ssk-ai/amie-visual";
 import { LinkedInSubscribe } from "@/components/ssk-ai/linkedin-subscribe";
 import { WhatWeCanBuild } from "@/components/ssk-ai/projects";
-import { getIssuePath, getIssuesByKind, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
+import { canonicalizeInternalHref, getIssuePath, getIssuesByKind, getMonthKey, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
+import { getMonthlyNeighbours } from "@/lib/ssk-ai/monthly/archive";
+import { MONTHLY_PATH } from "@/lib/ssk-ai/standalone-pages";
 import type { MonthlyCapsule, SskAiIssue } from "@/lib/ssk-ai/types";
 
 /**
@@ -23,9 +25,7 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
   const weeklies = getIssuesByKind("weekly")
     .filter((weekly) => weekly.edition.periodStart.slice(0, 7) === month)
     .sort((a, b) => a.edition.number - b.edition.number);
-  const previousMonthly = getIssuesByKind("monthly").find(
-    (other) => other.edition.periodEnd < issue.edition.periodStart,
-  );
+  const { newer, older } = getMonthlyNeighbours(getMonthKey(issue));
   const thisMonth = monthName(issue.edition.periodStart);
   const nextMonth = monthName(issue.edition.periodStart, 1);
 
@@ -34,13 +34,13 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
       <article>
         <header className="section section--tight">
           <div className="container ssk-issue-hero">
-            <p className="ssk-kicker">
+            <nav aria-label="Breadcrumb" className="ssk-kicker">
               <Link href={SSK_AI_HUB.path}>{SSK_AI_HUB.name}</Link>
               <span aria-hidden="true"> · </span>
-              <Link href={TECH_NEWS.path}>{TECH_NEWS.name}</Link>
+              <Link href={MONTHLY_PATH}>Monthly Reviews</Link>
               <span aria-hidden="true"> · </span>
               <time dateTime={issue.datePublished}>{issue.dateLabel}</time>
-            </p>
+            </nav>
             <h1 className="page-title ssk-issue-h1">{issue.title}</h1>
             <p className="ssk-edition-rule">
               <span>Vol. {issue.edition.volume}</span>
@@ -167,7 +167,7 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
                   ) : null}
                   <p className="ssk-mdev__read">
                     {dev.read.href.startsWith("/") ? (
-                      <Link className="inline-link" href={dev.read.href}>
+                      <Link className="inline-link" href={canonicalizeInternalHref(dev.read.href)}>
                         {dev.read.label} <span aria-hidden="true">→</span>
                       </Link>
                     ) : (
@@ -362,17 +362,28 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
                 </article>
               ))}
             </div>
-            {previousMonthly ? (
-              <p className="ssk-back">
-                <Link className="inline-link" href={getIssuePath(previousMonthly)}>
-                  Previous month in review: {previousMonthly.cardTitle} <span aria-hidden="true">→</span>
-                </Link>
-              </p>
+            {older || newer ? (
+              <nav className="ssk-month-pager" aria-label="More monthly reviews">
+                {older ? (
+                  <Link className="inline-link" href={older.path}>
+                    <span aria-hidden="true">←</span> Previous month in review: {older.title}
+                  </Link>
+                ) : null}
+                {newer ? (
+                  <Link className="inline-link" href={newer.path}>
+                    Next month in review: {newer.title} <span aria-hidden="true">→</span>
+                  </Link>
+                ) : null}
+              </nav>
             ) : null}
             <LinkedInSubscribe />
             <p className="ssk-back">
+              <Link className="inline-link" href={MONTHLY_PATH}>
+                Back to all Monthly Reviews <span aria-hidden="true">→</span>
+              </Link>
+              <span aria-hidden="true"> · </span>
               <Link className="inline-link" href={TECH_NEWS.path}>
-                Back to the {TECH_NEWS.name} archive <span aria-hidden="true">→</span>
+                Weekly editions on {TECH_NEWS.name} <span aria-hidden="true">→</span>
               </Link>
             </p>
           </div>

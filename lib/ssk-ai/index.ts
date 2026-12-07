@@ -25,6 +25,7 @@ import { issueNovember15_2026 } from "./issue-2026-11-15";
 import { issueNovember22_2026 } from "./issue-2026-11-22";
 import { issueNovember29_2026 } from "./issue-2026-11-29";
 import { buildMonthPlan } from "./schedule";
+import { MONTHLY_PATH } from "./standalone-pages";
 import type { SskAiIssue, SskAiPublication, SskAiSection } from "./types";
 
 export type { SskAiIssue, SskAiPublication, SskAiStory, ProjectConcept, SskAiEdition } from "./types";
@@ -58,10 +59,10 @@ export const TECH_NEWS: SskAiSection = {
   path: "/ssk-ai/tech-news",
   tagline: "The week in AI, published like a newspaper",
   blurb:
-    "A dated edition rather than a rolling feed. Each week's developments are gathered while the week runs and published the morning after it closes, and every month closes with a single recap.",
+    "A dated edition rather than a rolling feed. Each week's developments are gathered while the week runs and published the morning after it closes. Month-end recaps live separately in Monthly Reviews.",
   seoTitle: "Tech News — Weekly AI Briefings from SSK AI Hub",
   seoDescription:
-    "Weekly and monthly AI news editions from SSK AI Hub: what changed technically, why it matters, real-world applications, and what developers can build with it.",
+    "Weekly AI news editions from SSK AI Hub: what changed technically, why it matters, real-world applications, and what developers can build with it.",
 };
 
 export const SSK_AI_SECTIONS = [TECH_CONTENT, TECH_NEWS] as const;
@@ -106,8 +107,46 @@ export function getIssueBySlug(slug: string): SskAiIssue | undefined {
   return ISSUES.find((issue) => issue.slug === slug);
 }
 
-export function getIssuePath(issue: Pick<SskAiIssue, "slug">) {
+/** "2026-08" — the month a monthly review covers, used as its URL segment. */
+export function getMonthKey(issue: Pick<SskAiIssue, "edition">) {
+  return issue.edition.periodEnd.slice(0, 7);
+}
+
+/** Canonical URL of a monthly review: /ssk-ai/monthly/YYYY-MM. */
+export function getMonthlyPath(issue: Pick<SskAiIssue, "edition">) {
+  return `${MONTHLY_PATH}/${getMonthKey(issue)}`;
+}
+
+/** Where a monthly review lived before it moved to Monthly Reviews (now a 308). */
+export function getLegacyTechNewsPath(issue: Pick<SskAiIssue, "slug">) {
   return `${TECH_NEWS.path}/${issue.slug}`;
+}
+
+/**
+ * Canonical path of any edition: weekly editions stay on Tech News, monthly reviews
+ * live under Monthly Reviews.
+ */
+export function getIssuePath(issue: Pick<SskAiIssue, "slug" | "edition">) {
+  return issue.edition.kind === "monthly" ? getMonthlyPath(issue) : getLegacyTechNewsPath(issue);
+}
+
+/** A monthly review by its YYYY-MM segment. */
+export function getMonthlyIssueByMonth(month: string): SskAiIssue | undefined {
+  return ISSUES.find((issue) => issue.edition.kind === "monthly" && getMonthKey(issue) === month);
+}
+
+/**
+ * Rewrites an internal link that still points at a monthly review's old Tech News URL
+ * to its canonical Monthly Reviews URL, keeping any #anchor. Historical edition data is
+ * left untouched; links are corrected where they render.
+ */
+export function canonicalizeInternalHref(href: string): string {
+  const [pathPart, hash] = href.split("#");
+  const moved = ISSUES.find(
+    (issue) => issue.edition.kind === "monthly" && getLegacyTechNewsPath(issue) === pathPart,
+  );
+  if (!moved) return href;
+  return hash ? `${getMonthlyPath(moved)}#${hash}` : getMonthlyPath(moved);
 }
 
 /**
@@ -116,13 +155,30 @@ export function getIssuePath(issue: Pick<SskAiIssue, "slug">) {
  * date, so the desk view is deterministic across builds.
  */
 export function getCurrentMonthPlan() {
-  const latest = getLatestIssue();
+  // Tech News is the weekly desk: the plan is laid out from weekly editions only, and
+  // the month-recap window is dropped (monthly reviews have their own archive).
+  const weekly = getWeeklyIssues();
+  const latest = weekly[0] ?? getLatestIssue();
   const [year, month] = latest.edition.periodEnd.split("-").map(Number);
-  return { year, month, windows: buildMonthPlan(year, month, getAllIssues()) };
+  return {
+    year,
+    month,
+    windows: buildMonthPlan(year, month, weekly).filter((window) => window.kind === "weekly"),
+  };
 }
 
 export function getIssuesByKind(kind: SskAiIssue["edition"]["kind"]) {
   return getAllIssues().filter((issue) => issue.edition.kind === kind);
+}
+
+/** Every weekly edition, newest first — everything the Tech News desk lists. */
+export function getWeeklyIssues() {
+  return getIssuesByKind("weekly");
+}
+
+/** Every monthly review that is an `SskAiIssue` (Aug–Oct 2026), newest first. */
+export function getMonthlyIssues() {
+  return getIssuesByKind("monthly");
 }
 
 export function isEditorialImageAvailable(src: string) {
@@ -252,7 +308,8 @@ export function buildSskAiLandingJsonLd() {
 }
 
 export function buildTechNewsJsonLd() {
-  const latest = getLatestIssue();
+  const weekly = getWeeklyIssues();
+  const latest = weekly[0];
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -262,7 +319,7 @@ export function buildTechNewsJsonLd() {
     isPartOf: { "@id": `${DEFAULT_SITE_URL}/#website` },
     mainEntity: {
       "@type": "ItemList",
-      itemListElement: getAllIssues().map((issue, index) => ({
+      itemListElement: weekly.map((issue, index) => ({
         "@type": "ListItem",
         position: index + 1,
         url: `${DEFAULT_SITE_URL}${getIssuePath(issue)}`,
@@ -322,6 +379,13 @@ export function buildTechContentArticleJsonLd(article: {
   };
 }
 
+/** The series an edition belongs to: Tech News for weeklies, Monthly Reviews for recaps. */
+function issueSeries(issue: SskAiIssue) {
+  return issue.edition.kind === "monthly"
+    ? { "@type": "CreativeWorkSeries", name: `${SSK_AI_HUB.name} — Monthly Reviews`, url: `${DEFAULT_SITE_URL}${MONTHLY_PATH}` }
+    : { "@type": "CreativeWorkSeries", name: `${SSK_AI_HUB.name} — ${TECH_NEWS.name}`, url: `${DEFAULT_SITE_URL}${TECH_NEWS.path}` };
+}
+
 function buildSskAiNewsArticleJsonLd(issue: SskAiIssue) {
   const url = `${DEFAULT_SITE_URL}${getIssuePath(issue)}`;
   const cover = issue.hero;
@@ -367,11 +431,7 @@ function buildSskAiNewsArticleJsonLd(issue: SskAiIssue) {
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     url,
     inLanguage: "en-US",
-    isPartOf: {
-      "@type": "CreativeWorkSeries",
-      name: `${SSK_AI_HUB.name} — ${TECH_NEWS.name}`,
-      url: `${DEFAULT_SITE_URL}${TECH_NEWS.path}`,
-    },
+    isPartOf: issueSeries(issue),
   };
 }
 
@@ -392,13 +452,9 @@ export function buildSskAiArticleJsonLd(issue: SskAiIssue) {
     author: { "@id": `${DEFAULT_SITE_URL}/#person` },
     mainEntityOfPage: url,
     url,
-    isPartOf: {
-      "@type": "CreativeWorkSeries",
-      name: `${SSK_AI_HUB.name} — ${TECH_NEWS.name}`,
-      url: `${DEFAULT_SITE_URL}${TECH_NEWS.path}`,
-    },
+    isPartOf: issueSeries(issue),
     image: issue.socialImage
       ? `${DEFAULT_SITE_URL}${issue.socialImage.src}`
-      : `${DEFAULT_SITE_URL}${getIssuePath(issue)}/opengraph-image`,
+      : `${url}/opengraph-image`,
   };
 }
