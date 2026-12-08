@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 /** Only same-origin paths are accepted, so ?from= cannot bounce you off-site. */
@@ -10,7 +10,6 @@ function safeReturnTo(raw: string | null): string {
 }
 
 export function AnalyticsLogin() {
-  const router = useRouter();
   const params = useSearchParams();
   const notConfigured = params.get("setup") === "1";
 
@@ -32,8 +31,16 @@ export function AnalyticsLogin() {
       });
 
       if (response.ok) {
-        // Replace, so Back does not return to the form after signing in.
-        router.replace(safeReturnTo(params.get("from")));
+        // A full page load, not router.replace. Two reasons, and both of them
+        // made a correct password fail intermittently:
+        //   1. A client-side navigation can fire its request before the browser
+        //      has committed the Set-Cookie from this response, so the proxy
+        //      sees no session cookie and bounces straight back here.
+        //   2. Next's client router caches the proxy's earlier redirect to this
+        //      page and can replay it without consulting the server at all.
+        // assign() leaves the login page in history, which is harmless: it
+        // redirects to the console once the cookie is set.
+        window.location.assign(safeReturnTo(params.get("from")));
         return;
       }
 
@@ -79,6 +86,9 @@ export function AnalyticsLogin() {
           type="password"
           name="password"
           autoComplete="current-password"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           autoFocus
           required
           value={password}
