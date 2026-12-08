@@ -68,8 +68,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign-in is unavailable right now." }, { status: 503 });
   }
   if ((Number(counted[0] ?? 0) || 0) >= MAX_ATTEMPTS) {
+    // Deliberately rejects the correct password too, or the lockout would be
+    // no lockout at all. Said plainly, so it is not mistaken for a wrong one.
     return NextResponse.json(
-      { error: "Too many attempts. Try again in fifteen minutes." },
+      { error: "Locked for 15 minutes after 5 wrong tries. The right password will not work until it clears." },
       { status: 429 },
     );
   }

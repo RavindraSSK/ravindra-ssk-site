@@ -62,7 +62,11 @@ async function sign(payload: string): Promise<string> {
 export async function checkPassword(candidate: string): Promise<boolean> {
   const expected = process.env.ANALYTICS_PASSWORD?.trim();
   if (!expected) return false;
-  return equals(candidate, expected);
+  // Both sides are trimmed. The stored value already was, so a password typed
+  // on a phone — where the keyboard appends a space after autocomplete — failed
+  // against a value that looked identical. Surrounding spaces in a password
+  // carry no security worth that failure mode.
+  return equals(candidate.trim(), expected);
 }
 
 /** Cookie value: "<expiry seconds>.<hmac of that expiry>". */
