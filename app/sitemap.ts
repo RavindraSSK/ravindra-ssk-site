@@ -39,6 +39,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.7,
     },
+    {
+      url: `${siteUrl}/portfolio/uqroute`,
+      lastModified: toDate(staticPageDates.uqroute),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
     { url: `${siteUrl}/explore`, lastModified: toDate(staticPageDates.explore), changeFrequency: "weekly", priority: 0.7 },
     { url: `${siteUrl}/contact`, lastModified: toDate(staticPageDates.contact), changeFrequency: "yearly", priority: 0.5 },
     { url: `${siteUrl}${SSK_AI_HUB.path}`, lastModified: issueModified(getLatestIssue()), changeFrequency: "weekly", priority: 0.8 },

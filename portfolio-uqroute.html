@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UQRoute | Ravindra SSK</title>
+    <meta
+      name="description"
+      content="UQRoute: uncertainty-gated routing and recovery for LLM tool calling. Held-out results on RobustBench-TC, ToolMisuseBench and BFCL multi-turn."
+    >
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="base.css">
+    <link rel="stylesheet" href="components.css">
+    <link rel="stylesheet" href="portfolio.css">
+    <link rel="stylesheet" href="explore.css">
+  </head>
+  <body data-page="portfolio" data-root=".">
+    <div data-site-header></div>
+
+    <main class="page-shell">
+      <section class="section">
+        <div class="container stack" style="gap: 1.25rem;">
+          <header class="ssks-detail-header animate-in" style="--delay: 0ms;">
+            <span class="eyebrow">M.S. AI capstone · Saint Louis University · Fall 2026</span>
+            <h1 class="page-title">UQRoute — Uncertainty-Gated Routing &amp; Recovery for LLM Tool Calling</h1>
+            <p class="page-copy">
+              After a tool call fails, a small model retries. Its own token-level uncertainty decides whether to send the retry to a bigger model.
+              Across 3 benchmarks the gate beat random escalation at the same budget (+2.4 to +2.9 pp, 95% CIs above zero) and used
+              21–79% fewer fallback calls than always escalating, with equal or higher success.
+            </p>
+            <p class="card-copy">
+              Every number on this page comes from the frozen held-out evidence in the public repo. None of them are targets.
+            </p>
+            <div class="ssks-detail-header__actions">
+              <a class="button button--secondary" href="/portfolio#projects">Back to portfolio projects</a>
+              <a class="button button--ghost" href="https://github.com/RavindraSSK/uqroute-tc" target="_blank" rel="noopener noreferrer">View code on GitHub</a>
+            </div>
+            <div class="meta-row">
+              <span class="tag">Python</span><span class="tag">vLLM</span><span class="tag">PyTorch</span><span class="tag">FastAPI</span><span class="tag">Docker</span><span class="tag">Cluster bootstrap</span>
+            </div>
+          </header>
+
+          <div class="ssks-learning-grid">
+            <article class="card animate-in stack" style="--delay: 60ms;">
+              <span class="eyebrow">The problem</span>
+              <h2 class="card-heading">Which tool calls actually need the larger model?</h2>
+              <p class="card-copy">
+                Small open models (1.5B–7B) are cheap enough to run every tool call, but they break when real-world conditions shift:
+                paraphrased instructions, renamed schema fields, rate limits, timeouts, malformed responses. Sending everything to a large
+                model fixes some failures and costs a lot more. The question is which calls actually need the larger model, and whether the
+                small model can tell from its own token probabilities.
+              </p>
+            </article>
+
+            <article class="card animate-in stack" style="--delay: 100ms;">
+              <span class="eyebrow">The approach</span>
+              <h2 class="card-heading">Two gating moments</h2>
+              <ol class="bullet-list">
+                <li>A <strong>small model</strong> (Qwen2.5-1.5B, Llama-3.2-3B or Qwen2.5-7B) proposes the tool call.</li>
+                <li>A <strong>format-agnostic parser</strong> normalizes it (Python / JSON / XML / ReAct → one canonical form).</li>
+                <li>An <strong>uncertainty engine</strong> scores it from per-token log-probabilities (mean token NLL).</li>
+                <li>A <strong>gate</strong> with a threshold frozen on development data accepts the call or escalates to <strong>Qwen2.5-14B-AWQ</strong>.</li>
+                <li>A <em>pre-execution</em> gate scores the first call. A <em>post-fault recovery</em> gate scores the retry after a tool error. A model can't predict a random server timeout from its first call, so recovery is gated separately.</li>
+              </ol>
+            </article>
+          </div>
+
+          <article class="card animate-in stack" style="--delay: 140ms;">
+            <span class="eyebrow">How it was evaluated</span>
+            <h2 class="card-heading">Pre-registered, held-out, leakage-controlled</h2>
+            <ul class="bullet-list">
+              <li><strong>3 benchmarks:</strong> RobustBench-TC (pinned official commit, 22 deployment perturbations), ToolMisuseBench (executable fault-injection sandbox) and BFCL multi-turn (executable simulator).</li>
+              <li><strong>Scale:</strong> 2,852 verified static responses across 4 models, plus 1,020 matched post-fault recovery episodes on RobustBench-TC. On BFCL, 304 exposed recoverable episodes per prompt arm.</li>
+              <li><strong>Leakage control:</strong> grouped split by base task, so all perturbed variants of one task stay on the same side. The held-out set was touched once, after thresholds were frozen.</li>
+              <li><strong>Pre-registered analysis:</strong> paired 95% intervals from 2,000 cluster-bootstrap draws over base tasks. The headline baseline is <strong>matched-random escalation</strong>: random referral at exactly the same fallback budget. If the gate can't beat that, the uncertainty signal adds nothing.</li>
+              <li><strong>Reproducibility:</strong> the benchmark was reproduced first (Llama 3B 102/199 vs the published 103/199, disclosed). An independent CPU replay reproduced the BFCL rows and summary exactly.</li>
+            </ul>
+          </article>
+
+          <article class="card animate-in stack" style="--delay: 180ms;">
+            <span class="eyebrow">Key results</span>
+            <h2 class="card-heading">Recovery gate vs random escalation at the same budget</h2>
+            <p class="card-copy">Positive favors the gate.</p>
+            <div class="blog-table-wrap" role="region" aria-label="Recovery gate vs matched-random escalation" tabindex="0">
+              <table class="blog-table">
+                <thead>
+                  <tr><th scope="col">Benchmark</th><th scope="col">Gain</th><th scope="col">95% CI</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>RobustBench-TC (Qwen 7B recovery)</td><td><strong>+2.91 pp</strong></td><td>[+1.08, +5.04]</td></tr>
+                  <tr><td>ToolMisuseBench</td><td><strong>+2.36 pp</strong></td><td>[+0.56, +4.74]</td></tr>
+                  <tr><td>BFCL multi-turn</td><td><strong>+2.75 pp</strong></td><td>[+0.51, +5.27]</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h2 class="card-heading" style="margin-top: 1rem;">Recovery gate vs always escalating to the 14B</h2>
+            <div class="blog-table-wrap" role="region" aria-label="Recovery gate vs always escalating" tabindex="0">
+              <table class="blog-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Benchmark</th><th scope="col">Gate successes</th><th scope="col">Always-14B successes</th>
+                    <th scope="col">Gate fallback calls</th><th scope="col">Always-14B calls</th><th scope="col">Calls saved</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>RobustBench-TC</td><td><strong>93</strong></td><td>85</td><td>203</td><td>258</td><td><strong>21%</strong></td></tr>
+                  <tr><td>ToolMisuseBench</td><td><strong>87</strong></td><td>80</td><td>30</td><td>96</td><td><strong>69%</strong></td></tr>
+                  <tr><td>BFCL</td><td><strong>235</strong></td><td>230</td><td>64</td><td>304</td><td><strong>79%</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="card-copy">
+              On RobustBench-TC the gate was more accurate <em>and</em> cheaper: +3.10 pp [+0.78, +5.43] with 55 fewer large-model calls.
+            </p>
+          </article>
+
+          <div class="ssks-learning-grid">
+            <article class="card animate-in stack" style="--delay: 220ms;">
+              <span class="eyebrow">Other findings</span>
+              <h2 class="card-heading">What else the data showed</h2>
+              <ul class="bullet-list">
+                <li>Static (pre-execution) routing lifted Qwen 1.5B by <strong>+8.49 pp</strong> over standalone [+1.73, +14.97] while escalating 25% of cases.</li>
+                <li>After faults, the Qwen 1.5B recovery gate improved on the small model alone by <strong>+29.5 pp</strong>.</li>
+                <li>A <strong>repair-first hybrid</strong> (deterministic fix, then model fallback) beat the gate on BFCL by +6.6 to +8.6 pp. Part of that gain comes from its extra tool attempt.</li>
+                <li><strong>Safety:</strong> all 152/152 authorization-denied episodes stopped with no retry and no state change.</li>
+                <li><strong>Structured error feedback hurt</strong> small-model retries (−15.8 pp on ToolMisuseBench, −6.9 pp on BFCL). That runs against the usual advice.</li>
+              </ul>
+            </article>
+
+            <article class="card animate-in stack" style="--delay: 260ms;">
+              <span class="eyebrow">What didn't work</span>
+              <h2 class="card-heading">Reported, not hidden</h2>
+              <ul class="bullet-list">
+                <li><strong>Static gates</strong> were no better than matched random. Their intervals included zero.</li>
+                <li>The frozen <strong>Llama 3B</strong> recovery rule escalated every episode, so it behaved exactly like always-14B.</li>
+                <li>The best held-out error-detection <strong>AUROC was 0.714</strong>, below the 0.75 target I set.</li>
+                <li>A promising BFCL development-set signal <strong>reversed</strong> on held-out data. That's why the held-out set stayed untouched until the end.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="ssks-learning-grid">
+            <article class="card animate-in stack" style="--delay: 300ms;">
+              <span class="eyebrow">Demo</span>
+              <h2 class="card-heading">Replay real held-out decisions</h2>
+              <p class="card-copy">
+                A CPU-only FastAPI app (<code>docker-compose up</code>) replays real held-out decisions step by step: tool error → 7B retry →
+                uncertainty cutoff → route → outcome. It shows a cost comparison and a policy table. A "Try a question" mode runs a weather
+                tool call with a simulated fault, and it can optionally run live against vLLM servers and the National Weather Service API.
+                The replay snapshot is SHA-256 verified against the committed evidence at startup.
+              </p>
+            </article>
+
+            <article class="card animate-in stack" style="--delay: 340ms;">
+              <span class="eyebrow">Stack &amp; role</span>
+              <h2 class="card-heading">Sole author</h2>
+              <p class="card-copy">
+                Research design, pre-registration, inference harness, canonical parser, uncertainty signals, routing policies, statistical
+                analysis, demo app and the report. M.S. AI capstone at Saint Louis University (AIRLab-SLU), Fall 2026.
+              </p>
+              <div class="meta-row">
+                <span class="tag">Python</span><span class="tag">vLLM (logprobs)</span><span class="tag">PyTorch</span><span class="tag">Hugging Face Transformers</span>
+                <span class="tag">FastAPI</span><span class="tag">Docker Compose</span><span class="tag">pandas / SciPy / scikit-learn</span><span class="tag">pytest + ruff</span>
+                <span class="tag">Kaggle T4×2 / Colab GPUs</span><span class="tag">Git tags for reproducibility</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div data-site-footer></div>
+  </body>
+</html>

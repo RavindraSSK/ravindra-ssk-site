@@ -9,6 +9,7 @@ const routeFiles = {
   about: "about.html",
   portfolio: "portfolio.html",
   "ssks-home-designs": "portfolio-ssks-home-designs.html",
+  uqroute: "portfolio-uqroute.html",
   contact: "contact.html",
   explore: "explore.html",
   photography: path.join("explore", "photography.html"),
@@ -34,6 +35,7 @@ function normalizeLinks(html: string) {
     .replaceAll('href="index.html"', 'href="/"')
     .replaceAll('href="portfolio.html', 'href="/portfolio')
     .replaceAll('href="portfolio-ssks-home-designs.html"', 'href="/portfolio/ssks-home-designs"')
+    .replaceAll('href="portfolio-uqroute.html"', 'href="/portfolio/uqroute"')
     .replaceAll('href="about.html"', 'href="/about"')
     .replaceAll('href="contact.html"', 'href="/contact"')
     .replaceAll('href="explore.html"', 'href="/explore"')

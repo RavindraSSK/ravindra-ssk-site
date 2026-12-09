@@ -233,6 +233,30 @@
             </div>
 
             <div class="project-grid">
+              <article class="card card--hover animate-in" style="--delay: 15ms;">
+                <div class="stack">
+                  <p class="card-heading">UQRoute — Uncertainty-Gated Routing &amp; Recovery for LLM Tool Calling</p>
+                  <p class="card-copy">Fall 2026 · M.S. AI Capstone · Saint Louis University</p>
+                  <p class="card-copy">
+                    After a tool call fails, a small model retries. Its own token-level uncertainty decides whether to send the retry to a bigger model. Across 3 benchmarks the gate beat random escalation at the same budget and used 21–79% fewer fallback calls than always escalating, with equal or higher success.
+                  </p>
+                  <ul class="project-feature-list">
+                    <li>Two-stage router: small open models (1.5B–7B) escalate to a Qwen2.5-14B fallback based on token-level NLL, with a separate post-fault recovery gate for timeouts, rate limits and schema drift</li>
+                    <li>Beat matched-random escalation on RobustBench-TC, ToolMisuseBench and BFCL (+2.4 to +2.9 pp, 95% CIs above zero)</li>
+                    <li>Pre-registered held-out evaluation: 2,852 static responses, 1,020 recovery episodes, grouped splits, 2,000-draw cluster bootstrap</li>
+                    <li>Negative results reported too: static gates no better than random; best error-detection AUROC 0.714</li>
+                    <li>Dockerized FastAPI demo that replays SHA-256-verified held-out routing decisions</li>
+                  </ul>
+                  <div class="meta-row">
+                    <span class="tag">Python</span><span class="tag">vLLM</span><span class="tag">PyTorch</span><span class="tag">FastAPI</span><span class="tag">Docker</span><span class="tag">Statistics</span>
+                  </div>
+                  <div class="project-card__links">
+                    <a class="inline-link" href="portfolio-uqroute.html">Full project page <span aria-hidden="true">&rarr;</span></a>
+                    <a class="inline-link" href="https://github.com/RavindraSSK/uqroute-tc" target="_blank" rel="noopener noreferrer">Code <span aria-hidden="true">&rarr;</span></a>
+                  </div>
+                </div>
+              </article>
+
               <article class="card card--hover animate-in" style="--delay: 30ms;">
                 <div class="stack">
                   <p class="card-heading">Neural Space — 3D Interactive Portfolio</p>
@@ -456,6 +480,7 @@
                   <p class="edu-degree">M.S. in Artificial Intelligence</p>
                   <p class="card-copy">Jan 2025 – Dec 2026 · St. Louis, MO · GPA: 3.83/4.0</p>
                   <p class="card-copy">Coursework: Artificial Intelligence, Machine Learning, Deep Learning, Computer Vision, NLP, Databases, Software Development, AI in Modern Software Development, OOP &amp; Data Structures.</p>
+                  <p class="card-copy">Capstone: <a class="inline-link" href="portfolio-uqroute.html">UQRoute — uncertainty-gated routing &amp; recovery for LLM tool calling</a> (AIRLab-SLU, Fall 2026).</p>
                   <div class="meta-row">
                     <span class="tag">Machine Learning</span><span class="tag">Deep Learning</span><span class="tag">Computer Vision</span><span class="tag">NLP</span><span class="tag">Software Development</span>
                   </div>
