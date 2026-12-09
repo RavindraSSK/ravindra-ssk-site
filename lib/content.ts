@@ -63,10 +63,11 @@ export const pageMetadata = {
 
 /** Fixed lastModified dates for static routes (ISO date strings). */
 export const staticPageDates = {
-  home: "2026-07-17",
+  home: "2026-12-09",
   about: "2026-06-01",
-  portfolio: "2026-07-17",
+  portfolio: "2026-12-09",
   "ssks-home-designs": "2026-05-01",
+  uqroute: "2026-12-09",
   explore: "2026-08-20",
   contact: "2026-05-01",
   photography: "2026-04-01",

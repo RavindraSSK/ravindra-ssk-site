@@ -120,8 +120,8 @@
             </article>
             <article class="card card--hover animate-in" style="--delay: 60ms;">
               <p class="quick-fact__label">Portfolio</p>
-              <p class="card-heading"><span data-count-up data-count-value="7" data-count-suffix="+">7+</span> Projects</p>
-              <p class="card-copy">Agentic AI, healthcare AI, object detection, recommenders, LLM evaluation, and deep learning</p>
+              <p class="card-heading"><span data-count-up data-count-value="8" data-count-suffix="+">8+</span> Projects</p>
+              <p class="card-copy">LLM tool-calling reliability, agentic AI, healthcare AI, object detection, recommenders, LLM evaluation, and deep learning</p>
             </article>
             <article class="card card--hover animate-in" style="--delay: 120ms;">
               <p class="quick-fact__label">Credential set</p>
@@ -148,6 +148,30 @@
           </div>
 
           <div class="project-grid project-grid--featured" style="margin-top: 2rem;">
+            <article class="card card--hover animate-in" style="--delay: 30ms;">
+              <div class="stack">
+                <p class="card-heading">UQRoute</p>
+                <p class="card-copy">
+                  Uncertainty-gated routing and recovery for LLM tool calling. A small model's own token-level uncertainty decides when a failed tool call needs a bigger model. M.S. AI capstone, Fall 2026.
+                </p>
+                <ul class="project-feature-list">
+                  <li>Beat matched-random escalation on 3 benchmarks (+2.4 to +2.9 pp, 95% CIs above zero)</li>
+                  <li>21–79% fewer fallback calls than always escalating, with equal or higher success</li>
+                  <li>Pre-registered held-out evaluation with cluster bootstrap; negative results reported</li>
+                </ul>
+                <div class="meta-row">
+                  <span class="tag">LLM Tool Calling</span>
+                  <span class="tag">Uncertainty</span>
+                  <span class="tag">vLLM</span>
+                  <span class="tag">FastAPI</span>
+                </div>
+                <div class="project-card__links">
+                  <a class="inline-link" href="https://github.com/RavindraSSK/uqroute-tc" target="_blank" rel="noopener noreferrer">Code <span aria-hidden="true">&rarr;</span></a>
+                  <a class="inline-link" href="portfolio-uqroute.html">Details <span aria-hidden="true">&rarr;</span></a>
+                </div>
+              </div>
+            </article>
+
             <article class="card card--hover animate-in" style="--delay: 60ms;">
               <div class="stack">
                 <p class="card-heading">Gundata: Agentic AI</p>

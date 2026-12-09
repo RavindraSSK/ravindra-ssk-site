@@ -634,14 +634,19 @@ html[data-theme="dark"] .home-interest-card {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  .home-projects-section .project-grid--featured > article:nth-child(1),
+  /* Flagship card (UQRoute capstone) spans the full row; the rest keep the 3 + 2 rhythm. */
+  .home-projects-section .project-grid--featured > article:nth-child(1) {
+    grid-column: 1 / -1;
+  }
+
   .home-projects-section .project-grid--featured > article:nth-child(2),
-  .home-projects-section .project-grid--featured > article:nth-child(3) {
+  .home-projects-section .project-grid--featured > article:nth-child(3),
+  .home-projects-section .project-grid--featured > article:nth-child(4) {
     grid-column: span 2;
   }
 
-  .home-projects-section .project-grid--featured > article:nth-child(4),
-  .home-projects-section .project-grid--featured > article:nth-child(5) {
+  .home-projects-section .project-grid--featured > article:nth-child(5),
+  .home-projects-section .project-grid--featured > article:nth-child(6) {
     grid-column: span 3;
   }
 
