@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { isConfigured, readStats, recordView, recordVisit, type VisitContext } from "@/lib/visits";
+import {
+  isConfigured,
+  readProbes,
+  readStats,
+  recordView,
+  recordVisit,
+  type VisitContext,
+} from "@/lib/visits";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -189,10 +196,15 @@ export async function GET() {
     return NextResponse.json(NOT_CONFIGURED, { status: 503 });
   }
 
-  const stats = await readStats();
+  // Both reads go out together: the probe log is a second namespace, not a
+  // second round trip the dashboard should wait on serially.
+  const [stats, probes] = await Promise.all([readStats(), readProbes()]);
   if (!stats) {
     return NextResponse.json({ error: "Unable to read visitor stats." }, { status: 502 });
   }
 
-  return NextResponse.json(stats, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json(
+    { ...stats, probes: probes ?? undefined },
+    { headers: { "cache-control": "no-store" } },
+  );
 }

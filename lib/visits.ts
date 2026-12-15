@@ -26,6 +26,25 @@ const LANDING_SOURCE_KEY = "visits:landing:source";
 const CAMPAIGN_KEY = "visits:campaigns";
 const LOG_MAX = 200;
 
+/**
+ * Automated probes, kept in their own namespace so they never reach the visit
+ * counters. Scanners sweeping for /wp-admin or /ru/sitemap.xml are not
+ * visitors, and counting them was inflating every number on the dashboard.
+ *
+ * These rows do keep the user agent, which ordinary visits deliberately never
+ * do. The trade is deliberate: a scanner announcing itself as "python-requests"
+ * or "GPTBot" is the only thing that answers "who is hitting my site", and a
+ * request for a path that exists nowhere on the site is not a person reading it.
+ */
+const PROBE_PATH_KEY = "probes:paths";
+const PROBE_AGENT_KEY = "probes:agents";
+const PROBE_COUNTRY_KEY = "probes:countries";
+const PROBE_LOG_KEY = "probes:log";
+const PROBE_TOTAL_KEY = "probes:total";
+const PROBE_LOG_MAX = 120;
+/** Long enough to identify a crawler, short enough that one row cannot bloat the store. */
+const AGENT_MAX = 180;
+
 type StoreConfig = { url: string; token: string };
 
 function getConfig(): StoreConfig | null {
@@ -316,5 +335,78 @@ export async function readSummary(): Promise<{ total: number; countries: number 
   return {
     total: Number(results[0] ?? 0) || 0,
     countries: Number(results[1] ?? 0) || 0,
+  };
+}
+
+/**
+ * Trims a user agent to something storable: control characters removed, the
+ * field separator removed so one row cannot forge extra columns, and capped.
+ * The string still arrives from the caller, so it is attacker-controlled and
+ * is only ever rendered as text.
+ */
+function cleanAgent(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const flat = raw.replace(/[\u0000-\u001f\u007f|]/g, " ").replace(/\s+/g, " ").trim();
+  return flat.length > AGENT_MAX ? `${flat.slice(0, AGENT_MAX)}…` : flat;
+}
+
+export type ProbeContext = {
+  path: string;
+  agent?: string | null;
+  country?: string;
+  city?: string;
+};
+
+/**
+ * One automated probe. Separate from recordVisit on purpose: nothing here
+ * touches visits:*, so the dashboard's totals stay a count of real page loads.
+ */
+export async function recordProbe({ path, agent, country, city }: ProbeContext) {
+  const ua = cleanAgent(agent) || "(no user agent)";
+  const where = [country ?? "", city ?? ""].filter(Boolean).join(" ");
+  return pipeline([
+    ["INCR", PROBE_TOTAL_KEY],
+    ["HINCRBY", PROBE_PATH_KEY, path, "1"],
+    ["HINCRBY", PROBE_AGENT_KEY, ua, "1"],
+    ...(country ? [["HINCRBY", PROBE_COUNTRY_KEY, country, "1"]] : []),
+    ["LPUSH", PROBE_LOG_KEY, `${Date.now()}|${path}|${ua}|${where}`],
+    ["LTRIM", PROBE_LOG_KEY, "0", String(PROBE_LOG_MAX - 1)],
+  ]);
+}
+
+export type ProbeEvent = { ts: number; path: string; agent: string; where: string };
+export type ProbeStats = {
+  total: number;
+  paths: Array<{ label: string; count: number }>;
+  agents: Array<{ label: string; count: number }>;
+  countries: Array<{ label: string; count: number }>;
+  events: ProbeEvent[];
+};
+
+export async function readProbes(): Promise<ProbeStats | null> {
+  const results = await pipeline([
+    ["GET", PROBE_TOTAL_KEY],
+    ["HGETALL", PROBE_PATH_KEY],
+    ["HGETALL", PROBE_AGENT_KEY],
+    ["HGETALL", PROBE_COUNTRY_KEY],
+    ["LRANGE", PROBE_LOG_KEY, "0", String(PROBE_LOG_MAX - 1)],
+  ]);
+  if (!results) return null;
+
+  const logRaw = Array.isArray(results[4]) ? (results[4] as unknown[]) : [];
+  const events: ProbeEvent[] = [];
+  for (const raw of logRaw) {
+    const [ts, path = "", agent = "", where = ""] = String(raw).split("|");
+    const time = Number(ts);
+    if (!Number.isFinite(time) || !path) continue;
+    events.push({ ts: time, path, agent, where });
+  }
+
+  return {
+    total: Number(results[0] ?? 0) || 0,
+    paths: toTallies(results[1]),
+    agents: toTallies(results[2]),
+    countries: toTallies(results[3]),
+    events,
   };
 }
