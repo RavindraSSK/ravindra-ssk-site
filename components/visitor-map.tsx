@@ -318,6 +318,27 @@ function placeLabels(nodes: MapNode[], fontSize: number, gap: number): PlacedLab
   return out;
 }
 
+/**
+ * Region codes the edge has changed mid-collection, old code to current one.
+ * Vercel began reporting Telangana as TS and later as TG, which split one state
+ * into two rows in the state list and two spellings in the inbound log.
+ */
+const REGION_ALIASES: Record<string, string> = {
+  "IN-TS": "IN-TG",
+};
+
+function canonicalRegion(country: string, region: string) {
+  if (!region) return region;
+  const aliased = REGION_ALIASES[`${country}-${region}`];
+  return aliased ? aliased.slice(country.length + 1) : region;
+}
+
+/** The state's proper name where known, else its raw code. */
+function regionName(country: string, region: string) {
+  const code = canonicalRegion(country, region);
+  return REGION_PINS[`${country}-${code}`]?.[2] ?? code;
+}
+
 /** Normalised for searching: case and accents folded, so "nandyal" finds "Nandyāl". */
 function foldForSearch(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -329,6 +350,12 @@ export function VisitorMap() {
   /** The dot being pointed at or tapped — drives the readout and its highlight. */
   const [active, setActive] = useState<MapNode | null>(null);
   const [query, setQuery] = useState("");
+  /**
+   * A city pinned by clicking its dot. Separate from `active`, which hovering
+   * sets: if the feed followed the pointer it would rewrite itself on every
+   * mouse move across the map.
+   */
+  const [focused, setFocused] = useState<MapNode | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   /**
@@ -343,6 +370,7 @@ export function VisitorMap() {
   const selectCountry = useCallback((code: string | null) => {
     setSelected(code);
     setActive(null);
+    setFocused(null);
     setQuery("");
   }, []);
 
@@ -414,7 +442,7 @@ export function VisitorMap() {
         const inCountry = locations.filter((l) => l.country === selected);
         const byRegion = new Map<string, { count: number; cities: Map<string, number> }>();
         for (const l of inCountry) {
-          const key = l.region || "??";
+          const key = canonicalRegion(selected, l.region) || "??";
           const entry = byRegion.get(key) ?? { count: 0, cities: new Map<string, number>() };
           entry.count += l.count;
           if (l.city) entry.cities.set(l.city, (entry.cities.get(l.city) ?? 0) + l.count);
@@ -451,14 +479,14 @@ export function VisitorMap() {
           const key = foldForSearch(name).replace(/[^a-z0-9]/g, "") || `${l.lat},${l.lon}`;
           const entry = merged.get(key);
           if (!entry) {
-            merged.set(key, { label: name, region: l.region, count: l.count, lat: l.lat, lon: l.lon, top: l.count });
+            merged.set(key, { label: name, region: canonicalRegion(selected, l.region), count: l.count, lat: l.lat, lon: l.lon, top: l.count });
             continue;
           }
           entry.count += l.count;
           if (l.count > entry.top) {
             entry.top = l.count;
             entry.label = name;
-            entry.region = l.region;
+            entry.region = canonicalRegion(selected, l.region);
             entry.lat = l.lat;
             entry.lon = l.lon;
           }
@@ -545,6 +573,22 @@ export function VisitorMap() {
   ];
   const labelledCount = fitted.length;
 
+  // The feed, narrowed to whatever the map is showing. Country when drilled in,
+  // and a single city once one of its dots is clicked.
+  const allEvents = state.stats.events ?? [];
+  const feedRows = (() => {
+    if (!selected) return allEvents;
+    const inCountry = allEvents.filter((e) => e.country === selected);
+    if (!focused) return inCountry;
+    // Match the dot's own folded name, so the two Hyderabad spellings that the
+    // map now merges into one dot also trace as one city here.
+    const want = foldForSearch(focused.label).replace(/[^a-z0-9]/g, "");
+    return inCountry.filter((e) => {
+      const name = e.city || e.region || "";
+      return foldForSearch(name).replace(/[^a-z0-9]/g, "") === want;
+    });
+  })();
+
   /**
    * Places the readout over its dot, as a percentage of the stage, by mapping
    * the node's position through the current viewBox. Flips to the other side
@@ -600,8 +644,12 @@ export function VisitorMap() {
         <svg
           className="vmap__canvas"
           onPointerDown={(e) => {
-            // A tap on empty map clears a readout that touch left pinned.
-            if (e.target === e.currentTarget) setActive(null);
+            // A tap on empty map clears a readout that touch left pinned,
+            // and releases whatever city the feed was filtered to.
+            if (e.target === e.currentTarget) {
+              setActive(null);
+              setFocused(null);
+            }
           }}
           viewBox={viewBox}
           role="img"
@@ -742,11 +790,16 @@ export function VisitorMap() {
               <g className="vmap__dots">
                 {drillNodes.map((node, i) => {
                   const dim = Boolean(trimmedQuery) && !matchedKeys.has(node.key);
-                  const lit = active?.key === node.key || (Boolean(trimmedQuery) && matchedKeys.has(node.key));
+                  const lit =
+                    active?.key === node.key ||
+                    focused?.key === node.key ||
+                    (Boolean(trimmedQuery) && matchedKeys.has(node.key));
                   return (
                     <g
                       key={node.key}
-                      className={`vmap__node${dim ? " vmap__node--dim" : ""}${lit ? " vmap__node--lit" : ""}`}
+                      className={`vmap__node${dim ? " vmap__node--dim" : ""}${lit ? " vmap__node--lit" : ""}${
+                        focused?.key === node.key ? " vmap__node--pinned" : ""
+                      }`}
                       tabIndex={0}
                       role="button"
                       aria-label={`${node.detail || node.label}: ${node.count.toLocaleString()} visit${node.count === 1 ? "" : "s"}`}
@@ -762,7 +815,10 @@ export function VisitorMap() {
                       }}
                       onFocus={() => setActive(node)}
                       onBlur={() => setActive((cur) => (cur?.key === node.key ? null : cur))}
-                      onClick={() => setActive(node)}
+                      onClick={() => {
+                        setActive(node);
+                        setFocused((cur) => (cur?.key === node.key ? null : node));
+                      }}
                     >
                       <circle
                         className="vmap__ping"
@@ -862,10 +918,42 @@ export function VisitorMap() {
       </div>
 
       <div className="vmap__bottom">
-        <div className="vmap__log" role="log" aria-label="Recent visits, most recent first, times shown in your timezone">
-          <p className="vmap__log-line vmap__log-line--dim">{`> ${clock} UTC ── uplink sync ok · ${total.toLocaleString()} visits total · times below are your local time`}</p>
-          {(state.stats.events ?? []).slice(0, 10).map(({ ts, country, region, city, referrer, path, device }) => {
-            const place = [city, region].filter(Boolean).join(", ") || displayName(country);
+        <div
+          className="vmap__log"
+          role="log"
+          aria-label={
+            focused
+              ? `Recent visits from ${focused.detail}, most recent first`
+              : selected
+                ? `Recent visits from ${displayName(selected)}, most recent first`
+                : "Recent visits, most recent first, times shown in your timezone"
+          }
+        >
+          <p className="vmap__log-line vmap__log-line--dim">
+            {`> ${clock} UTC ── uplink sync ok · ${total.toLocaleString()} visits total · times below are your local time`}
+          </p>
+
+          {selected ? (
+            <p className="vmap__log-line vmap__log-line--filter">
+              {`> trace ▸ ${(focused ? focused.detail : displayName(selected)).toUpperCase()} · ${feedRows.length} of ${allEvents.length} recorded`}
+              {focused ? (
+                <button type="button" className="vmap__log-clear" onClick={() => setFocused(null)}>
+                  [ clear city ]
+                </button>
+              ) : null}
+            </p>
+          ) : null}
+
+          {feedRows.slice(0, 14).map(({ ts, country, region, city, referrer, path, device }, i) => {
+            // Inside a country its own name is noise; the state is what matters.
+            // The state's name, so two rows of the same place do not read as
+            // two different ones just because the edge renamed its code.
+            const where = [city, region ? regionName(country, region) : ""]
+              .filter(Boolean)
+              .join(", ");
+            const place = selected
+              ? where || displayName(country)
+              : `${where || displayName(country)} · ${country}`;
             const how = [
               path,
               referrer && referrer !== "direct" ? `via ${referrerLabel(referrer)}` : referrer ? "direct" : "",
@@ -874,14 +962,26 @@ export function VisitorMap() {
               .filter(Boolean)
               .join(" · ");
             return (
-              <p key={`${ts}-${country}-${city}`} className="vmap__log-line">
-                {`> ${localStamp(ts, state.fetchedAt.getTime())} ── inbound ▸ ${place} · ${country}${how ? ` · ${how}` : ""} · ${relativeAgo(ts, state.fetchedAt.getTime())}`}
+              <p key={`${ts}-${country}-${city}-${i}`} className="vmap__log-line">
+                {`> ${localStamp(ts, state.fetchedAt.getTime())} ── inbound ▸ ${place}${how ? ` · ${how}` : ""} · ${relativeAgo(ts, state.fetchedAt.getTime())}`}
               </p>
             );
           })}
-          {(state.stats.events ?? []).length === 0 ? (
-            <p className="vmap__log-line">{"> awaiting first inbound connection…"}</p>
+
+          {feedRows.length === 0 ? (
+            <p className="vmap__log-line vmap__log-line--dim">
+              {focused
+                ? `> no arrivals from ${focused.detail} in the last ${allEvents.length} recorded visits`
+                : selected
+                  ? `> no arrivals from ${displayName(selected)} in the last ${allEvents.length} recorded visits`
+                  : "> awaiting first inbound connection…"}
+            </p>
           ) : null}
+
+          {selected && !focused && drillNodes.length > 0 ? (
+            <p className="vmap__log-line vmap__log-line--dim">{"> click a city on the map to trace it alone"}</p>
+          ) : null}
+
           <p className="vmap__log-line" aria-hidden="true">
             {"> "}
             <span className="vmap__cursor" />

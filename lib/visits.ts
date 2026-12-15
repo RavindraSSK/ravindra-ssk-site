@@ -219,7 +219,10 @@ export async function readStats(): Promise<VisitStats | null> {
     ["HGETALL", LOCATION_KEY],
     ["PFCOUNT", UNIQUE_KEY],
     ["HGETALL", GEO_KEY],
-    ["LRANGE", LOG_KEY, "0", "24"],
+    // The whole kept window, not the first 25: the console filters this feed
+    // down to one country, and often one city, so a short slice would show
+    // nothing for anywhere but the busiest few places.
+    ["LRANGE", LOG_KEY, "0", String(LOG_MAX - 1)],
     ["HGETALL", REFERRER_KEY],
     ["HGETALL", PATH_KEY],
     ["HGETALL", DEVICE_KEY],
