@@ -726,6 +726,65 @@ export function AgentGovernanceDiagram() {
   );
 }
 
+// December 8–14, 2026 (Weekly No. 18): conceptual workflows from the edition's
+// visual manifest. They describe how a reader might use or evaluate each release,
+// not any vendor's internal architecture.
+
+export function MediaInspectionDiagram() {
+  return <SequenceDiagram steps={["Screen recording or audio", "Inspection — locate the relevant segment", "Evidence — timestamp checked by a person"]} />;
+}
+
+export function ObjectEditCompareDiagram() {
+  return (
+    <SequenceDiagram
+      steps={["Source image", "Selected object (mask)", "Edit only that object", "Compare — count unintended changes outside the mask"]}
+    />
+  );
+}
+
+export function TaskRouterCheckDiagram() {
+  return (
+    <SequenceDiagram
+      steps={["Task", "Router", "Check — correct? retries? cost per correct result"]}
+      branch={{ afterIndex: 1, paths: ["Smaller model — routine tasks", "Larger model — escalated tasks"] }}
+    />
+  );
+}
+
+export function SpeechDualPathDiagram() {
+  return (
+    <SequenceDiagram
+      steps={["Audio + custom terms", "Text — measure WER, term recall, partial-result delay"]}
+      branch={{ afterIndex: 0, paths: ["Streaming — live captions", "Batch — recorded files"] }}
+    />
+  );
+}
+
+export function SemanticRankingDiagram() {
+  return (
+    <SequenceDiagram
+      steps={["Query", "Embedding", "Ranking by conceptual relevance", "Citations verified independently"]}
+    />
+  );
+}
+
+export function ConfidenceTiersDiagram() {
+  return (
+    <SequenceDiagram
+      steps={["Fictional candidate interactions", "Model ranks candidates with confidence", "Expert review and experiments decide"]}
+      branch={{ afterIndex: 1, paths: ["Higher-confidence tier — review first", "Middle tier — review later", "Lower tier — deprioritise"] }}
+    />
+  );
+}
+
+export function OfflineNetworkSimDiagram() {
+  return (
+    <SequenceDiagram
+      steps={["Fictional road network (traffic analogy)", "Simulated congestion scenario", "Proposed rerouting", "Evaluate feasibility and constraint violations — offline only"]}
+    />
+  );
+}
+
 const diagrams = {
   "qwen-moe": QwenMoeDiagram,
   "mai-thinking": MaiThinkingDiagram,
@@ -759,6 +818,13 @@ const diagrams = {
   "chip-design-loop": ChipDesignLoopDiagram,
   "working-system": WorkingSystemDiagram,
   "agent-governance": AgentGovernanceDiagram,
+  "media-inspection": MediaInspectionDiagram,
+  "object-edit-compare": ObjectEditCompareDiagram,
+  "task-router-check": TaskRouterCheckDiagram,
+  "speech-dual-path": SpeechDualPathDiagram,
+  "semantic-ranking": SemanticRankingDiagram,
+  "confidence-tiers": ConfidenceTiersDiagram,
+  "offline-network-sim": OfflineNetworkSimDiagram,
 } satisfies Record<CodedDiagramId, () => ReactElement>;
 
 export function CodedDiagram({ id, caption }: { id: CodedDiagramId; caption: string }) {

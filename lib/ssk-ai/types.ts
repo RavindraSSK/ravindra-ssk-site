@@ -46,7 +46,14 @@ export type CodedDiagramId =
   | "grounded-briefing"
   | "chip-design-loop"
   | "working-system"
-  | "agent-governance";
+  | "agent-governance"
+  | "media-inspection"
+  | "object-edit-compare"
+  | "task-router-check"
+  | "speech-dual-path"
+  | "semantic-ranking"
+  | "confidence-tiers"
+  | "offline-network-sim";
 
 export type StoryVisual =
   | {
@@ -191,6 +198,11 @@ export type SskAiStory = {
   /** Optional: a systems-heavy story with no illustration to add carries no visual block. */
   visual?: StoryVisual;
   /**
+   * Optional client-side interactive rendered directly after the story. Conceptual
+   * or synthetic only: no network calls, no storage, no vendor data.
+   */
+  interactive?: EditionInteractive;
+  /**
    * Optional full-width editorial image shown under the story header, in addition
    * to `visual` (which then sits beside the copy, e.g. a coded diagram).
    */
@@ -320,6 +332,89 @@ export type BuildLab = {
   checklist: { href: string; label: string; fileName: string };
 };
 
+/**
+ * Shared frame for an in-article interactive: an eyebrow, a heading and an
+ * optional note that says the content is conceptual or synthetic.
+ */
+type InteractiveFrame = {
+  id: string;
+  eyebrow: string;
+  heading: string;
+  intro?: string;
+  /** Plain-language disclosure shown under the interactive (e.g. "Synthetic arithmetic, not vendor data"). */
+  note?: string;
+};
+
+/** Pick a capability chip; the live region describes it and links to its story. */
+export type DiscoveryMapInteractive = InteractiveFrame & {
+  kind: "discovery-map";
+  prompt: string;
+  items: { label: string; storyId: string; detail: string }[];
+};
+
+/** Recolour one layer of a coded SVG scene; everything else stays fixed. */
+export type LayerEditorInteractive = InteractiveFrame & {
+  kind: "layer-editor";
+  swatches: { label: string; color: string }[];
+  initialStatus: string;
+  changedStatus: string;
+};
+
+/** A slider over the share of tasks escalated from a small model to a large one. */
+export type RouterSimulatorInteractive = InteractiveFrame & {
+  kind: "router-simulator";
+  tasks: number;
+  smallCost: number;
+  largeCost: number;
+  defaultEscalationPercent: number;
+};
+
+/** One decision with a correct answer and feedback for every choice. */
+export type DecisionCheckInteractive = InteractiveFrame & {
+  kind: "decision-check";
+  question: string;
+  options: { label: string; correct: boolean; feedback: string }[];
+};
+
+export type EditionInteractive =
+  | DiscoveryMapInteractive
+  | LayerEditorInteractive
+  | RouterSimulatorInteractive
+  | DecisionCheckInteractive;
+
+/** Multiple-choice quiz with per-question answer reveal, score and restart. */
+export type EditionQuiz = InteractiveFrame & {
+  questions: {
+    prompt: string;
+    options: string[];
+    /** Index into `options`. */
+    answer: number;
+    explanation: string;
+    /** Story the question is drawn from, linked in the reveal. */
+    storyId?: string;
+  }[];
+};
+
+/** A client-only checklist (no storage) with a live completed count and reset. */
+export type EditionChecklist = InteractiveFrame & {
+  items: { id: string; audience: string; text: string }[];
+};
+
+/**
+ * A Build-or-Skip experiment the reader runs themselves. The protocol is shown as
+ * written; the result fields start empty and the verdict uses only the reader's
+ * own numbers and threshold. Nothing here is a result SSK AI Hub has measured.
+ */
+export type EditionExperiment = InteractiveFrame & {
+  protocol: string[];
+  baselineLabel: string;
+  candidateLabel: string;
+  metricLabel: string;
+  defaultThreshold: number;
+  buildText: string;
+  skipText: string;
+};
+
 export type SskAiIssue = {
   slug: string;
   edition: SskAiEdition;
@@ -401,6 +496,14 @@ export type SskAiIssue = {
    */
   /** Optional interactive Build-or-Skip Lab rendered between the stories and the closing sections. */
   buildLab?: BuildLab;
+  /** Optional interactive rendered directly after the opening copy (e.g. a discovery map). */
+  openingInteractive?: EditionInteractive;
+  /** Optional reader-run Build-or-Skip experiment, rendered after the stories. */
+  experiment?: EditionExperiment;
+  /** Optional client-only checklist, rendered after the experiment. */
+  checklist?: EditionChecklist;
+  /** Optional interactive quiz with answer reveal, rendered after the checklist and before the closing sections. */
+  quiz?: EditionQuiz;
   closingSections?: {
     id: string;
     eyebrow?: string;
