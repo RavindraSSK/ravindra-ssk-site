@@ -413,9 +413,15 @@
 
 .vmap__log-line {
   margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /*
+   * Wraps rather than truncating. These lines carry the page, the source and
+   * the device, which is the whole point of the feed — cutting them at the
+   * column edge threw away the part worth reading. The hanging indent keeps
+   * the "> " prefixes lined up down the left.
+   */
+  overflow-wrap: anywhere;
+  padding-left: 1.1em;
+  text-indent: -1.1em;
   animation: vmap-rise 0.5s ease-out both;
 }
 
@@ -1013,4 +1019,42 @@
 /* While searching, a name that does not match recedes with its dot. */
 .vmap__region-label--dim {
   opacity: 0.22;
+}
+
+/* ---------- traced country / city in the inbound log ---------- */
+
+.vmap__log-line--filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--vc-green);
+  letter-spacing: 0.04em;
+}
+
+.vmap__log-clear {
+  font-family: var(--vc-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--vc-cyan);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.vmap__log-clear:hover {
+  color: var(--vc-green-bright);
+  text-decoration: underline;
+}
+
+/* The city the feed is currently tracing. */
+.vmap__node--pinned .vmap__node-core {
+  fill: var(--vc-cyan);
+  stroke: var(--vc-green-bright);
+  stroke-width: 1.5;
+}
+
+.vmap__node--pinned .vmap__ping {
+  stroke: var(--vc-cyan);
 }
