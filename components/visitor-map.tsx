@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FeedbackPanel } from "@/components/feedback-panel";
 import { countryLabel, lookupCountry } from "@/lib/country-centroids";
@@ -252,9 +252,99 @@ function relativeAgo(ts: number, now: number) {
   return `${Math.floor(s / 86400)}d ago`;
 }
 
+/** A dot on the drill map, before any label has been placed. */
+type MapNode = {
+  key: string;
+  label: string;
+  detail: string;
+  count: number;
+  x: number;
+  y: number;
+  r: number;
+};
+
+type PlacedLabel = MapNode & { lx: number; ly: number; anchor: "middle" | "start" | "end" };
+
+type Box = { x: number; y: number; w: number; h: number };
+
+function overlaps(a: Box, b: Box) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+/**
+ * Places as many labels as will fit without any two touching.
+ *
+ * Nodes arrive sorted by visits, so the busiest city claims its spot first and
+ * a one-visit town never covers it. Each node tries four positions — above,
+ * below, right, left — and is simply left unlabelled if none is free; its name
+ * is still reachable by pointing at it or searching. Drawing all of them, which
+ * is what this replaces, turned a busy country into unreadable stacked text.
+ *
+ * Width is estimated from the character count rather than measured: measuring
+ * needs the text in the document first, which would mean rendering every label
+ * to decide which to keep. The estimate runs slightly wide, so labels end up
+ * spaced a little more generously than strictly needed.
+ */
+function placeLabels(nodes: MapNode[], fontSize: number, gap: number): PlacedLabel[] {
+  const taken: Box[] = [];
+  const out: PlacedLabel[] = [];
+  const height = fontSize * 1.15;
+  const pad = fontSize * 0.25;
+
+  for (const node of nodes) {
+    const width = node.label.length * fontSize * 0.58 + fontSize * 0.5;
+    const candidates: Array<{ lx: number; ly: number; anchor: PlacedLabel["anchor"] }> = [
+      { lx: node.x, ly: node.y - node.r - gap, anchor: "middle" },
+      { lx: node.x, ly: node.y + node.r + gap + fontSize * 0.8, anchor: "middle" },
+      { lx: node.x + node.r + gap, ly: node.y + fontSize * 0.34, anchor: "start" },
+      { lx: node.x - node.r - gap, ly: node.y + fontSize * 0.34, anchor: "end" },
+    ];
+
+    for (const c of candidates) {
+      const left = c.anchor === "middle" ? c.lx - width / 2 : c.anchor === "start" ? c.lx : c.lx - width;
+      const box: Box = {
+        x: left - pad,
+        y: c.ly - height + pad,
+        w: width + pad * 2,
+        h: height + pad * 2,
+      };
+      if (taken.some((t) => overlaps(t, box))) continue;
+      taken.push(box);
+      out.push({ ...node, ...c });
+      break;
+    }
+  }
+
+  return out;
+}
+
+/** Normalised for searching: case and accents folded, so "nandyal" finds "Nandyāl". */
+function foldForSearch(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 export function VisitorMap() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
+  /** The dot being pointed at or tapped — drives the readout and its highlight. */
+  const [active, setActive] = useState<MapNode | null>(null);
+  const [query, setQuery] = useState("");
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  /**
+   * Changes country and clears what belonged to the last one.
+   *
+   * Done here rather than in an effect watching `selected`: setState inside an
+   * effect body triggers a second render pass for something already known at
+   * the moment of the click, and the lint rule react-hooks/set-state-in-effect
+   * rejects it. Declared after the setters it uses, which the
+   * react-hooks/immutability rule requires.
+   */
+  const selectCountry = useCallback((code: string | null) => {
+    setSelected(code);
+    setActive(null);
+    setQuery("");
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -277,11 +367,11 @@ export function VisitorMap() {
   useEffect(() => {
     if (!selected) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
+      if (e.key === "Escape") selectCountry(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected]);
+  }, [selected, selectCountry]);
 
   if (state.status === "loading") {
     return (
@@ -344,16 +434,43 @@ export function VisitorMap() {
 
         // Preferred: exact-coordinate points (every country). Fallback: state
         // centroid pins for regions whose rows predate coordinate capture.
-        const points = inCountry
-          .filter((l): l is Location & { lat: number; lon: number } => l.lat !== undefined && l.lon !== undefined)
-          .map((l) => ({
-            key: `${l.region}|${l.city}|${l.lat}|${l.lon}`,
-            label: l.city || l.region || "?",
-            detail: [l.city, REGION_PINS[`${selected}-${l.region}`]?.[2] ?? l.region].filter(Boolean).join(", "),
-            count: l.count,
-            lat: l.lat,
-            lon: l.lon,
-          }));
+        //
+        // One city can hold several stored rows: the edge has changed both its
+        // region code (Telangana arrived as TS, later as TG) and its spelling
+        // ("St Louis" and "St. Louis"), and each variant became its own row.
+        // Left alone they draw as two dots with the same name on top of each
+        // other. Fold on the city name with punctuation and case removed, keep
+        // the coordinates of the largest contributor, and add the counts.
+        const merged = new Map<
+          string,
+          { label: string; region: string; count: number; lat: number; lon: number; top: number }
+        >();
+        for (const l of inCountry) {
+          if (l.lat === undefined || l.lon === undefined) continue;
+          const name = l.city || l.region || "?";
+          const key = foldForSearch(name).replace(/[^a-z0-9]/g, "") || `${l.lat},${l.lon}`;
+          const entry = merged.get(key);
+          if (!entry) {
+            merged.set(key, { label: name, region: l.region, count: l.count, lat: l.lat, lon: l.lon, top: l.count });
+            continue;
+          }
+          entry.count += l.count;
+          if (l.count > entry.top) {
+            entry.top = l.count;
+            entry.label = name;
+            entry.region = l.region;
+            entry.lat = l.lat;
+            entry.lon = l.lon;
+          }
+        }
+        const points = [...merged.entries()].map(([key, m]) => ({
+          key,
+          label: m.label,
+          detail: [m.label, REGION_PINS[`${selected}-${m.region}`]?.[2] ?? m.region].filter(Boolean).join(", "),
+          count: m.count,
+          lat: m.lat,
+          lon: m.lon,
+        }));
         const geoRegions = new Set(
           inCountry.filter((l) => l.lat !== undefined).map((l) => l.region || "??"),
         );
@@ -372,6 +489,78 @@ export function VisitorMap() {
   const viewBox = selected ? zoomWindow(selected) : `0 0 ${MAP_W} ${MAP_H}`;
   // Keep marks legible at any zoom: scale by window width.
   const zoomScale = selected ? Number(viewBox.split(" ")[2]) / MAP_W : 1;
+
+  // Every mark on the drill map as one list, busiest first, so label placement
+  // can give the crowded spots to the cities that matter most.
+  const drillNodes: MapNode[] = (() => {
+    if (!drill || !selected) return [];
+    const cityPeak = drill.points[0] ? Math.max(...drill.points.map((pt) => pt.count)) : 1;
+    const cities: MapNode[] = drill.points.map(({ key, label, detail, count, lat, lon }) => {
+      const [x, y] = projectLatLon(lat, lon);
+      return {
+        key,
+        label,
+        detail: detail || label,
+        count,
+        x,
+        y,
+        r: (5 + Math.sqrt(count / cityPeak) * 9) * zoomScale,
+      };
+    });
+    const states: MapNode[] = drill.pinned.map(({ code, count, name, pin, topCity }) => {
+      const [x, y] = projectLatLon(pin![0], pin![1]);
+      return {
+        key: `region-${code}`,
+        label: code,
+        detail: `${name}${topCity ? ` · top city ${topCity}` : ""}`,
+        count,
+        x,
+        y,
+        r: (5 + Math.sqrt(count / regionPeak) * 9) * zoomScale,
+      };
+    });
+    return [...cities, ...states].sort((a, b) => b.count - a.count);
+  })();
+
+  const trimmedQuery = query.trim();
+  const matchedKeys = new Set(
+    trimmedQuery
+      ? drillNodes
+          .filter((n) => foldForSearch(`${n.label} ${n.detail}`).includes(foldForSearch(trimmedQuery)))
+          .map((n) => n.key)
+      : [],
+  );
+
+  const labelSize = 13 * zoomScale;
+  const fitted = placeLabels(drillNodes, labelSize, 5 * zoomScale);
+  // A node the person is pointing at, or searching for, is named even where no
+  // room was found for it — otherwise the crowded places stay unreadable.
+  const forced = drillNodes.filter((n) => n.key === active?.key || matchedKeys.has(n.key));
+  const fittedKeys = new Set(fitted.map((f) => f.key));
+  const shownLabels = [
+    ...fitted,
+    ...forced
+      .filter((n) => !fittedKeys.has(n.key))
+      .map((n) => ({ ...n, lx: n.x, ly: n.y - n.r - 5 * zoomScale, anchor: "middle" as const })),
+  ];
+  const labelledCount = fitted.length;
+
+  /**
+   * Places the readout over its dot, as a percentage of the stage, by mapping
+   * the node's position through the current viewBox. Flips to the other side
+   * near an edge so the card is never clipped.
+   */
+  const cardPosition = (node: MapNode): React.CSSProperties => {
+    const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
+    const left = ((node.x - vx) / vw) * 100;
+    const top = ((node.y - vy) / vh) * 100;
+    const flipDown = top < 18;
+    return {
+      left: `${Math.min(92, Math.max(8, left))}%`,
+      top: `${flipDown ? top + 4 : top - 4}%`,
+      transform: `translate(-50%, ${flipDown ? "0" : "-100%"})`,
+    };
+  };
 
   const visitorShapes = countries
     .map(({ code, count }) => ({ code, count, point: countryPoint(code) }))
@@ -410,6 +599,10 @@ export function VisitorMap() {
       <div className="vmap__stage">
         <svg
           className="vmap__canvas"
+          onPointerDown={(e) => {
+            // A tap on empty map clears a readout that touch left pinned.
+            if (e.target === e.currentTarget) setActive(null);
+          }}
           viewBox={viewBox}
           role="img"
           aria-label={
@@ -447,7 +640,7 @@ export function VisitorMap() {
             width={MAP_W * 3}
             height={MAP_H * 3}
             fill="url(#vmap-ocean)"
-            onClick={() => setSelected(null)}
+            onClick={() => selectCountry(null)}
           />
 
           {/* Country landmasses */}
@@ -475,7 +668,7 @@ export function VisitorMap() {
                     active
                       ? (e) => {
                           e.stopPropagation();
-                          setSelected(code);
+                          selectCountry(code);
                         }
                       : undefined
                   }
@@ -484,7 +677,7 @@ export function VisitorMap() {
                       ? (e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            setSelected(code);
+                            selectCountry(code);
                           }
                         }
                       : undefined
@@ -533,7 +726,7 @@ export function VisitorMap() {
                 {visitorShapes.map(({ code, count, point }, i) => {
                   const r = 4 + Math.sqrt(count / peak) * 8;
                   return (
-                    <g key={code} className="vmap__node">
+                    <g key={code} className="vmap__node vmap__node--static">
                       <circle className="vmap__ping" cx={point[0]} cy={point[1]} r={r} style={{ animationDelay: `${(i % 6) * 0.4}s` }} />
                       <circle className="vmap__node-core" cx={point[0]} cy={point[1]} r={r} filter="url(#vmap-glow)" />
                     </g>
@@ -546,35 +739,63 @@ export function VisitorMap() {
           {/* Drill view: state pins, plus an aggregate marker for visits without a pinned state */}
           {drill && selected ? (
             <g>
-              {drill.points.map(({ key, label, detail, count, lat, lon }, i) => {
-                const [x, y] = projectLatLon(lat, lon);
-                const pointPeak = drill.points[0] ? Math.max(...drill.points.map((pt) => pt.count)) : 1;
-                const r = (5 + Math.sqrt(count / pointPeak) * 9) * zoomScale;
-                return (
-                  <g key={key} className="vmap__node">
-                    <circle className="vmap__ping" cx={x} cy={y} r={r} style={{ animationDelay: `${(i % 6) * 0.4}s` }} />
-                    <circle className="vmap__node-core" cx={x} cy={y} r={r} filter="url(#vmap-glow)" />
-                    <text className="vmap__region-label" x={x} y={y - r - 5 * zoomScale} style={{ fontSize: `${13 * zoomScale}px` }}>
-                      {label}
-                    </text>
-                    <title>{`${detail || label}: ${count.toLocaleString()} visit${count === 1 ? "" : "s"}`}</title>
-                  </g>
-                );
-              })}
-              {drill.pinned.map(({ code, count, name, pin, topCity }, i) => {
-                const [x, y] = projectLatLon(pin![0], pin![1]);
-                const r = (5 + Math.sqrt(count / regionPeak) * 9) * zoomScale;
-                return (
-                  <g key={code} className="vmap__node">
-                    <circle className="vmap__ping" cx={x} cy={y} r={r} style={{ animationDelay: `${(i % 6) * 0.4}s` }} />
-                    <circle className="vmap__node-core" cx={x} cy={y} r={r} filter="url(#vmap-glow)" />
-                    <text className="vmap__region-label" x={x} y={y - r - 5 * zoomScale} style={{ fontSize: `${13 * zoomScale}px` }}>
-                      {code}
-                    </text>
-                    <title>{`${name}${topCity ? ` (top city: ${topCity})` : ""}: ${count.toLocaleString()} visit${count === 1 ? "" : "s"}`}</title>
-                  </g>
-                );
-              })}
+              <g className="vmap__dots">
+                {drillNodes.map((node, i) => {
+                  const dim = Boolean(trimmedQuery) && !matchedKeys.has(node.key);
+                  const lit = active?.key === node.key || (Boolean(trimmedQuery) && matchedKeys.has(node.key));
+                  return (
+                    <g
+                      key={node.key}
+                      className={`vmap__node${dim ? " vmap__node--dim" : ""}${lit ? " vmap__node--lit" : ""}`}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${node.detail || node.label}: ${node.count.toLocaleString()} visit${node.count === 1 ? "" : "s"}`}
+                      onPointerEnter={() => setActive(node)}
+                      onPointerLeave={(e) => {
+                        // Only a mouse leaving should dismiss the readout. On a
+                        // touchscreen the pointer is released the moment the
+                        // finger lifts, so clearing here made the name flash up
+                        // and vanish inside the same tap. A tapped name stays
+                        // until another dot, or the map itself, is tapped.
+                        if (e.pointerType !== "mouse") return;
+                        setActive((cur) => (cur?.key === node.key ? null : cur));
+                      }}
+                      onFocus={() => setActive(node)}
+                      onBlur={() => setActive((cur) => (cur?.key === node.key ? null : cur))}
+                      onClick={() => setActive(node)}
+                    >
+                      <circle
+                        className="vmap__ping"
+                        cx={node.x}
+                        cy={node.y}
+                        r={node.r}
+                        style={{ animationDelay: `${(i % 6) * 0.4}s` }}
+                      />
+                      <circle className="vmap__node-core" cx={node.x} cy={node.y} r={node.r} filter="url(#vmap-glow)" />
+                      {/* A finger needs a bigger target than a 5px dot. */}
+                      <circle className="vmap__node-hit" cx={node.x} cy={node.y} r={Math.max(node.r, 11 * zoomScale)} />
+                    </g>
+                  );
+                })}
+              </g>
+
+              {/* Only the labels that fit, plus whatever is being pointed at or searched for. */}
+              <g className="vmap__labels" aria-hidden="true">
+                {shownLabels.map((label) => (
+                  <text
+                    key={`label-${label.key}`}
+                    className={`vmap__region-label${
+                      active?.key === label.key || matchedKeys.has(label.key) ? " vmap__region-label--lit" : ""
+                    }${trimmedQuery && !matchedKeys.has(label.key) ? " vmap__region-label--dim" : ""}`}
+                    x={label.lx}
+                    y={label.ly}
+                    textAnchor={label.anchor}
+                    style={{ fontSize: `${labelSize}px` }}
+                  >
+                    {label.label}
+                  </text>
+                ))}
+              </g>
               {drill.points.length === 0 && drill.pinned.length === 0 && (drill.unpinnedCount > 0 || drill.unlocated > 0) ? (
                 (() => {
                   const point = countryPoint(selected);
@@ -594,9 +815,40 @@ export function VisitorMap() {
         </svg>
 
         {selected ? (
-          <button type="button" className="vmap__back" onClick={() => setSelected(null)}>
+          <button type="button" className="vmap__back" onClick={() => selectCountry(null)}>
             ◂ WORLD VIEW
           </button>
+        ) : null}
+
+        {selected && drillNodes.length > 0 ? (
+          <div className="vmap__finder">
+            <input
+              className="vmap__finder-input"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Find a city…"
+              aria-label={`Find a city in ${displayName(selected)}`}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <span className="vmap__finder-count" role="status">
+              {trimmedQuery
+                ? `${matchedKeys.size} of ${drillNodes.length}`
+                : `${labelledCount} of ${drillNodes.length} named`}
+            </span>
+          </div>
+        ) : null}
+
+        {/* The readout, not an SVG <title>: a tooltip never opens under a finger. */}
+        {selected && active ? (
+          <div className="vmap__readout-card" role="status" style={cardPosition(active)}>
+            <span className="vmap__readout-card-name">{active.detail || active.label}</span>
+            <span className="vmap__readout-card-count">
+              {active.count.toLocaleString()} visit{active.count === 1 ? "" : "s"}
+            </span>
+          </div>
         ) : null}
         {selected ? (
           <span className="vmap__stage-title">

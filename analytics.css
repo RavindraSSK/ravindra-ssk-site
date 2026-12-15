@@ -312,6 +312,45 @@
 }
 
 /* visitor nodes */
+
+/*
+ * The world view's dots, beams and hub sit above the country shapes. They are
+ * decoration, so they must not swallow a click meant for the country beneath —
+ * that made drilling into a country fail wherever a dot happened to cover it.
+ */
+.vmap__beams,
+.vmap__hubnode,
+.vmap__node--static {
+  pointer-events: none;
+}
+
+/* Drill-view dots ARE interactive: they carry the name readout. */
+.vmap__dots .vmap__node {
+  cursor: pointer;
+}
+
+.vmap__node-hit {
+  fill: transparent;
+}
+
+.vmap__dots .vmap__node:focus-visible {
+  outline: none;
+}
+
+.vmap__dots .vmap__node:focus-visible .vmap__node-core {
+  stroke: var(--vc-cyan);
+  stroke-width: 2;
+}
+
+/* Searching dims what does not match, so the matches read at a glance. */
+.vmap__node--dim {
+  opacity: 0.18;
+}
+
+.vmap__node--lit .vmap__node-core {
+  fill: var(--vc-green-bright);
+}
+
 .vmap__node-core {
   fill: var(--vc-green);
 }
@@ -598,12 +637,16 @@
 .vmap__region-label {
   letter-spacing: 0.06em;
   font-weight: 700;
-  text-anchor: middle;
   fill: rgba(185, 255, 224, 0.9);
   paint-order: stroke;
-  stroke: rgba(6, 13, 24, 0.8);
+  stroke: rgba(6, 13, 24, 0.85);
   stroke-width: 3px;
   pointer-events: none;
+}
+
+.vmap__region-label--lit {
+  fill: #ffffff;
+  stroke: rgba(6, 13, 24, 0.95);
 }
 
 .vmap__stage-title {
@@ -875,4 +918,99 @@
 
 .feedback-dash__email a {
   color: var(--vc-green);
+}
+
+
+/* ---------- find a city on the drill map ---------- */
+
+.vmap__finder {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.75rem;
+  border: 1px solid var(--vc-line);
+  border-radius: 999px;
+  background: rgba(3, 11, 8, 0.82);
+  backdrop-filter: blur(6px);
+  max-width: calc(100% - 2rem);
+}
+
+.vmap__finder-input {
+  width: 9.5rem;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--vc-text);
+  font-family: var(--vc-mono);
+  font-size: 0.78rem;
+  outline: none;
+}
+
+.vmap__finder-input::placeholder {
+  color: var(--vc-dim);
+}
+
+.vmap__finder-count {
+  flex: none;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(46, 242, 155, 0.12);
+  color: var(--vc-green);
+  font-family: var(--vc-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* ---------- name readout over a dot ---------- */
+
+.vmap__readout-card {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--vc-green);
+  border-radius: 10px;
+  background: rgba(3, 14, 10, 0.95);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+  font-family: var(--vc-mono);
+  white-space: nowrap;
+  max-width: min(18rem, 80%);
+}
+
+.vmap__readout-card-name {
+  font-size: 0.82rem;
+  color: var(--vc-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vmap__readout-card-count {
+  font-size: 0.7rem;
+  color: var(--vc-green);
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 560px) {
+  .vmap__finder {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    max-width: none;
+  }
+
+  .vmap__finder-input {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+}
+
+/* While searching, a name that does not match recedes with its dot. */
+.vmap__region-label--dim {
+  opacity: 0.22;
 }
