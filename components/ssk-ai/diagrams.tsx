@@ -755,7 +755,7 @@ export function SpeechDualPathDiagram() {
   return (
     <SequenceDiagram
       steps={["Audio + custom terms", "Text — measure WER, term recall, partial-result delay"]}
-      branch={{ afterIndex: 0, paths: ["Streaming — live captions", "Batch — recorded files"] }}
+      branch={{ afterIndex: 0, paths: ["Streaming — Gemini Transcribe Live 1", "Batch — Gemini Transcribe 1"] }}
     />
   );
 }

@@ -12,6 +12,12 @@ import type { SskAiIssue, SskAiStory } from "./types";
  *   an illustrative application, never a documented deployment) → realWorldExample,
  *   "Developer takeaway" and "What you can build" → developerTakeaway.
  * - Status/type badges are neutral classifications; no benchmark figures are added.
+ * - Primary sources re-verified December 14 on the official pages. Corrections to the
+ *   package: Astra now cites OpenAI's announcement + API guide (the package URL was a
+ *   generic release-notes index with no Astra entry) and no longer calls persistent
+ *   mode "beta"; Ember says Meta *positions* 1.1 as a subagent (Meta publishes no
+ *   subagent benchmark); Google's exact names "Gemini Transcribe 1" and "Gemini
+ *   Transcribe Live 1" are used throughout.
  * - Edition number 18 continues the weekly series (December 1–7 was No. 17).
  * - Visuals: the package cover (exact SSK AI Hub logo already composited) converted
  *   to WebP at native size; the PNG master stays in the package. Story visuals are the
@@ -19,8 +25,8 @@ import type { SskAiIssue, SskAiStory } from "./types";
  *   architecture.
  * - Interactives are ported from interactive-lab.html. All arithmetic is synthetic,
  *   every scenario fictional, and nothing calls the network or stores data. The
- *   package's three-question static quiz is replaced by the seven-question
- *   interactive quiz, which covers the same ground.
+ *   package's three-question static quiz is replaced by a seven-question
+ *   interactive quiz (one per story, four plausible options each).
  */
 
 const IMG = "/ssk-ai/2026-12-15";
@@ -41,7 +47,7 @@ const stories: SskAiStory[] = [
     type: "Multimodal reasoning",
     audienceTags: ["Developers"],
     whatHappened: [
-      "**OpenAI | December 11.** Direct audio input and a video inspection tool extend reasoning beyond text; persistent reasoning is a beta API feature.",
+      "**OpenAI | December 11.** Direct audio input and agentic video inspection extend reasoning beyond text; a new persistent mode in Codex and the Responses API lets the model keep working on a single task for longer.",
     ],
     realWorldExample:
       "A developer reviewing a screen recording can locate a UI regression and check the relevant segment. This is an illustrative application, not a claim that the workflow has already been deployed.",
@@ -56,8 +62,11 @@ const stories: SskAiStory[] = [
     },
     source: {
       heading: "Story 1 — GPT-6.3 Astra",
-      body: "Primary source: OpenAI release notes, as cited in the fact pack. Persistent reasoning is a **beta** API feature.",
-      links: [{ label: "OpenAI release notes", href: "https://openai.com/products/release-notes/?full=20261016" }],
+      body: "Primary sources: OpenAI's announcement and its API guide for gpt-6.3-astra, which describes native audio understanding, agentic video inspection and persistent mode. The announcement page carries no on-page date; December 11 matches OpenAI's own launch post and its developer-community announcement that day. Neither page labels persistent mode as beta.",
+      links: [
+        { label: "OpenAI announcement", href: "https://openai.com/index/introducing-gpt-6-3-astra/" },
+        { label: "OpenAI API guide (gpt-6.3-astra)", href: "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra" },
+      ],
     },
   },
   {
@@ -101,7 +110,7 @@ const stories: SskAiStory[] = [
     },
     source: {
       heading: "Story 2 — Nano Banana 3",
-      body: "Primary source: Google's announcement. Availability **varies**, and some products are adults-only.",
+      body: "Primary source: Google's announcement. Google says availability and features **vary by product**, and some products are limited to users 18+.",
       links: [
         {
           label: "Google announcement",
@@ -120,7 +129,7 @@ const stories: SskAiStory[] = [
     type: "Efficient models / agents",
     audienceTags: ["Developers", "Agents"],
     whatHappened: [
-      "**Meta | December 8.** Meta reports improved subagent performance and lower long-context serving costs, with a one-million-token context window.",
+      "**Meta | December 8.** Meta positions Muse Ember 1.1 as a subagent that handles high-volume work for a larger planner, and reports lower long-context serving costs, with a one-million-token context window.",
     ],
     realWorldExample:
       "A research workflow can delegate routine document classification to a smaller model. This is an illustrative application, not a claim that the workflow has already been deployed.",
@@ -148,7 +157,7 @@ const stories: SskAiStory[] = [
     },
     source: {
       heading: "Story 3 — Muse Ember 1.1",
-      body: "Primary source: Meta's research blog. Subagent and serving-cost improvements are **Meta-reported**.",
+      body: "Primary source: Meta's research blog. The serving-cost reduction is **Meta-reported**; Meta describes the subagent role but publishes no subagent-specific benchmark.",
       links: [{ label: "Meta research blog", href: "https://research.meta.ai/blog/muse-ember-1-1" }],
     },
   },
@@ -156,13 +165,13 @@ const stories: SskAiStory[] = [
     rank: 4,
     id: "gemini-transcribe-1",
     date: "2026-12-10",
-    headline: "Gemini Transcribe 1 and Live 1",
-    posterHeadline: "Gemini Transcribe: batch and streaming speech",
+    headline: "Gemini Transcribe 1 and Gemini Transcribe Live 1",
+    posterHeadline: "Gemini Transcribe 1 & Gemini Transcribe Live 1: batch and live speech",
     status: "Announced",
     type: "Speech recognition",
     audienceTags: ["Developers", "Voice"],
     whatHappened: [
-      "**Google | December 10.** Separate batch and streaming speech recognition models support specialized vocabulary, with up to 1,000 custom terms.",
+      "**Google | December 10.** Separate batch (Gemini Transcribe 1) and streaming (Gemini Transcribe Live 1) speech recognition models support specialized vocabulary, with up to 1,000 custom terms.",
     ],
     realWorldExample:
       "A lecture captioning system can recognize technical terminology more accurately. This is an illustrative application, not a claim that the workflow has already been deployed.",
@@ -173,10 +182,10 @@ const stories: SskAiStory[] = [
     visual: {
       kind: "coded-diagram",
       diagram: "speech-dual-path",
-      caption: "Conceptual workflow: audio → streaming or batch → text. Not Google's internal architecture.",
+      caption: "Conceptual workflow: audio → streaming (Gemini Transcribe Live 1) or batch (Gemini Transcribe 1) → text. Not Google's internal architecture.",
     },
     source: {
-      heading: "Story 4 — Gemini Transcribe 1 and Live 1",
+      heading: "Story 4 — Gemini Transcribe 1 and Gemini Transcribe Live 1",
       body: "Primary source: Google's announcement. The 1,000-term custom vocabulary limit is **Google-stated**.",
       links: [
         {
@@ -244,6 +253,16 @@ const stories: SskAiStory[] = [
       eyebrow: "Evidence detective",
       heading: "Prediction or proof?",
       question: "A computational model ranks a fictional biological interaction highly. What can you conclude?",
+      evidence: {
+        title: "Case file · fictional example",
+        rows: [
+          { label: "Kinase", value: "KX-17 (fictional)" },
+          { label: "Target site", value: "Protein Q · serine 204 (fictional)" },
+          { label: "Model rank", value: "1 of 40 candidates" },
+          { label: "Interaction probability", value: "0.91 — model output" },
+          { label: "Lab experiment", value: "Not yet run" },
+        ],
+      },
       options: [
         {
           label: "It is experimentally confirmed",
@@ -368,20 +387,20 @@ export const issueDecember15_2026: SskAiIssue = {
     intro: "Seven developments, five interactive experiences. Pick a capability to see what to test, then jump to its story.",
     prompt: "Choose a capability to explore.",
     items: [
-      { label: "See & reason", storyId: "gpt-6-3-astra", detail: "Astra: inspect media and verify timestamps." },
-      { label: "Edit precisely", storyId: "nano-banana-3", detail: "Nano Banana 3: compare selected edits with unchanged regions." },
-      { label: "Delegate", storyId: "muse-ember-1-1", detail: "Ember: route routine tasks and measure retries." },
-      { label: "Listen", storyId: "gemini-transcribe-1", detail: "Transcribe: compare term recall and delay." },
-      { label: "Discover", storyId: "specter3", detail: "SPECTER3: rank papers by conceptual relevance." },
-      { label: "Investigate", storyId: "alphafold-kinome", detail: "Kinome: distinguish predictions from experimental evidence." },
-      { label: "Simulate", storyId: "canos-pst-switch", detail: "CANOS: evaluate constraints in offline simulations." },
+      { label: "See & reason", icon: "eye", storyId: "gpt-6-3-astra", detail: "Astra: inspect media and verify timestamps." },
+      { label: "Edit precisely", icon: "layers", storyId: "nano-banana-3", detail: "Nano Banana 3: compare selected edits with unchanged regions." },
+      { label: "Delegate", icon: "route", storyId: "muse-ember-1-1", detail: "Ember: route routine tasks and measure retries." },
+      { label: "Listen", icon: "audio", storyId: "gemini-transcribe-1", detail: "Gemini Transcribe 1 and Gemini Transcribe Live 1: compare term recall and delay." },
+      { label: "Discover", icon: "search", storyId: "specter3", detail: "SPECTER3: rank papers by conceptual relevance." },
+      { label: "Investigate", icon: "microscope", storyId: "alphafold-kinome", detail: "Kinome: distinguish predictions from experimental evidence." },
+      { label: "Simulate", icon: "network", storyId: "canos-pst-switch", detail: "CANOS: evaluate constraints in offline simulations." },
     ],
   },
   readingList: [
     { storyId: "gpt-6-3-astra", development: "GPT-6.3 Astra", announced: "December 11", question: "Reasoning over audio and video" },
     { storyId: "nano-banana-3", development: "Nano Banana 3", announced: "December 8", question: "Controllable, layer-level image edits" },
     { storyId: "muse-ember-1-1", development: "Muse Ember 1.1", announced: "December 8", question: "Cheaper delegation to subagents" },
-    { storyId: "gemini-transcribe-1", development: "Gemini Transcribe 1 and Live 1", announced: "December 10", question: "Batch and streaming speech with custom terms" },
+    { storyId: "gemini-transcribe-1", development: "Gemini Transcribe 1 and Gemini Transcribe Live 1", announced: "December 10", question: "Batch and streaming speech with custom terms" },
     { storyId: "specter3", development: "SPECTER3", announced: "December 8", question: "Scientific retrieval by meaning" },
     { storyId: "alphafold-kinome", development: "AlphaFold Kinome", announced: "December 10", question: "Ranked kinase hypotheses with confidence" },
     { storyId: "canos-pst-switch", development: "CANOS-PST and CANOS-Switch", announced: "December 11", question: "Grid congestion in simulated networks" },
@@ -421,56 +440,96 @@ export const issueDecember15_2026: SskAiIssue = {
     id: "reader-quiz",
     eyebrow: "Knowledge quest",
     heading: "Seven stories, seven questions",
-    intro: "Pick an answer to reveal the explanation, then move on. Restart any time.",
+    intro: "One question per story, with plausible wrong answers. Pick one to reveal the explanation and a link back to the story.",
     note: "Answers are checked in your browser; nothing is recorded.",
     questions: [
       {
-        prompt: "What should you verify in a screen-recording bug report?",
-        options: ["Timestamp accuracy", "File name length", "Screen brightness"],
-        answer: 0,
-        explanation: "Evidence must point to the correct segment.",
+        prompt:
+          "An assistant reports that a UI regression appears at 2:14 in a screen recording. What should you verify before filing the bug?",
+        options: [
+          "That the bug report's wording sounds confident and specific",
+          "That the recording's narration transcript mentions the bug",
+          "That the clip at 2:14 actually shows the regression, checked against a hand-annotated reference",
+          "That the video was below the model's maximum upload size",
+        ],
+        answer: 2,
+        explanation:
+          "A timestamp is evidence only if it points to the right segment. Fluent wording and transcripts can both be wrong about what the video shows; compare against clips a person has annotated.",
         storyId: "gpt-6-3-astra",
       },
       {
-        prompt: "What is the goal of object-level editing?",
-        options: ["Replace the entire scene", "Preserve unrelated regions", "Increase file size"],
-        answer: 1,
-        explanation: "Unintended changes are a useful quality metric.",
+        prompt: "You recolour one object with a layer-aware image editor. Which measurement best shows that the edit stayed contained?",
+        options: [
+          "How many pixels changed outside the object's mask",
+          "How closely the new colour matches the prompt",
+          "How long the edit took to generate",
+          "The resolution of the exported image",
+        ],
+        answer: 0,
+        explanation:
+          "Matching the requested colour shows the edit happened; counting changes outside a manually defined mask shows nothing else was touched — the point of object-level editing.",
         storyId: "nano-banana-3",
       },
       {
-        prompt: "What should routing optimize?",
-        options: ["Model size", "Token price alone", "Cost per correct task"],
+        prompt:
+          "In this page's synthetic router (1 unit per small attempt, 5 per large, every task tries the small model first), above which escalation rate does routing cost more than always using the large model?",
+        options: ["20%", "50%", "80%", "95%"],
         answer: 2,
-        explanation: "Include retries and corrections.",
+        explanation:
+          "100 × 1 + 100 × 5 × r equals 100 × 5 when r = 80%. Even below that, the real test is cost per correct result once retries and errors are counted — cheap but wrong is not cheaper.",
         storyId: "muse-ember-1-1",
       },
       {
-        prompt: "What measures specialized speech vocabulary?",
-        options: ["Term recall", "Image resolution", "Context length"],
-        answer: 0,
-        explanation: "Measure term recall alongside delay and word error rate.",
+        prompt:
+          "Lecture captions keep misspelling “electrophoresis”, yet overall word error rate looks low. Which metric isolates the problem?",
+        options: [
+          "Overall word error rate on a larger test set",
+          "Recall of the terms on your custom-vocabulary list",
+          "Partial-result delay in streaming mode",
+          "Speaker attribution accuracy",
+        ],
+        answer: 1,
+        explanation:
+          "Word error rate averages over every word, so a handful of rare technical terms barely move it. Term recall measures exactly the vocabulary you care about; track delay and WER separately.",
         storyId: "gemini-transcribe-1",
       },
       {
-        prompt: "Which approach finds conceptually related papers?",
-        options: ["Random sorting", "Semantic embeddings", "File compression"],
-        answer: 1,
-        explanation: "Compare retrieval against keyword search.",
+        prompt: "You want to compare keyword search with embedding search fairly. What must stay identical between the two runs?",
+        options: [
+          "The number of documents each method retrieves per second",
+          "The tokenizer used to split the documents",
+          "The ranking function used to sort results",
+          "The queries, the document set and the relevance labels",
+        ],
+        answer: 3,
+        explanation:
+          "Recall@k is only comparable when both methods face the same queries, corpus and judgments. Tokenizers and ranking functions are exactly what is allowed to differ.",
         storyId: "specter3",
       },
       {
-        prompt: "Does high confidence prove a biological prediction?",
-        options: ["Yes", "Only on weekends", "No"],
-        answer: 2,
-        explanation: "Experimental confirmation is separate.",
+        prompt: "A structure-based model gives a kinase–site pair a high interaction probability. What is the strongest claim you can make?",
+        options: [
+          "It is a prioritised hypothesis worth testing experimentally",
+          "The phosphorylation is confirmed in living cells",
+          "Every lower-ranked kinase for that site can be ruled out",
+          "The probability equals the chance an experiment will confirm it",
+        ],
+        answer: 0,
+        explanation:
+          "Confidence ranks hypotheses for expert review. It is not experimental confirmation, does not eliminate lower-ranked candidates, and is not a guaranteed hit rate in the lab.",
         storyId: "alphafold-kinome",
       },
       {
-        prompt: "What matters in an offline energy simulation?",
-        options: ["Feasibility and constraints", "Speed alone", "Number of colors"],
-        answer: 0,
-        explanation: "A fast infeasible result is not useful.",
+        prompt: "In an offline simulation, an ML model proposes grid-switching actions in milliseconds. Which finding should worry you most?",
+        options: [
+          "Its actions differ from those of a traditional optimizer",
+          "Some proposed actions violate line or voltage limits",
+          "Its runtime varies by a few milliseconds between runs",
+          "It uses fewer parameters than a competing model",
+        ],
+        answer: 1,
+        explanation:
+          "A different action can still be valid; an infeasible one cannot. Check constraint violations before speed — and remember a simulation result is not a live-grid deployment.",
         storyId: "canos-pst-switch",
       },
     ],

@@ -118,6 +118,17 @@ desk page renders identically on every build.
      it is not a voting form.
    - The edition hero now loads eagerly; later images stay lazy.
 
+   `lib/ssk-ai/issue-2026-12-15.ts` (December 8–14, 2026) is the first interactive
+   edition. `components/ssk-ai/interactives.tsx` renders data-driven blocks, each with
+   its own visual treatment:
+   - `openingInteractive` (after the opening) and `story.interactive` (after a story)
+     take an `EditionInteractive`: `discovery-map`, `layer-editor`,
+     `router-simulator` or `decision-check` (with an optional fictional `evidence` card).
+   - `experiment` (reader-run Build-or-Skip notebook; fields start empty),
+     `checklist` and `quiz` (answer reveal, per-question dots, restart) render after
+     the stories and before `closingSections`.
+   - Everything is client-only: no network calls, no storage, synthetic numbers only.
+
 2. **Fill in the `edition` block.** This is what places the edition on the calendar:
 
    ```ts

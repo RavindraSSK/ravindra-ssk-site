@@ -349,7 +349,12 @@ type InteractiveFrame = {
 export type DiscoveryMapInteractive = InteractiveFrame & {
   kind: "discovery-map";
   prompt: string;
-  items: { label: string; storyId: string; detail: string }[];
+  items: {
+    label: string;
+    storyId: string;
+    detail: string;
+    icon: "eye" | "layers" | "route" | "audio" | "search" | "microscope" | "network";
+  }[];
 };
 
 /** Recolour one layer of a coded SVG scene; everything else stays fixed. */
@@ -373,6 +378,8 @@ export type RouterSimulatorInteractive = InteractiveFrame & {
 export type DecisionCheckInteractive = InteractiveFrame & {
   kind: "decision-check";
   question: string;
+  /** Optional fictional evidence card shown above the question ("case file"). */
+  evidence?: { title: string; rows: { label: string; value: string }[] };
   options: { label: string; correct: boolean; feedback: string }[];
 };
 
