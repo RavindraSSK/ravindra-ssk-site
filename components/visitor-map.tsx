@@ -139,6 +139,217 @@ function ReadershipPanel({ rows }: { rows: NonNullable<Stats["reading"]> }) {
   );
 }
 
+type SortKey = "ts" | "place" | "country" | "path" | "source" | "device";
+
+type TableRow = {
+  key: string;
+  ts: number;
+  country: string;
+  place: string;
+  path: string;
+  source: string;
+  device: string;
+};
+
+const COLUMNS: Array<{ key: SortKey; label: string; numeric?: boolean }> = [
+  { key: "ts", label: "Time", numeric: true },
+  { key: "place", label: "City / state" },
+  { key: "country", label: "Country" },
+  { key: "path", label: "Page" },
+  { key: "source", label: "Source" },
+  { key: "device", label: "Device" },
+];
+
+const PAGE_SIZE = 25;
+
+/**
+ * Every recorded visit as a sortable, filterable table.
+ *
+ * The inbound log above it reads chronologically and shows a handful of lines,
+ * which answers "who just arrived" but not "which page do Singapore visitors
+ * open" or "show me every mobile visit". Sorting and filtering happen here, on
+ * rows already in the browser, so neither costs a request.
+ *
+ * Its own component, with its own state, for two reasons: the map's early
+ * returns sit above any hook that would hold sort or filter state, and the
+ * fifteen-second poll replaces the parent's state object — holding the sort
+ * here means a refresh never throws away the column the person chose.
+ */
+function VisitTable({
+  events,
+  now,
+  selected,
+  onPickCountry,
+}: {
+  events: VisitEvent[];
+  now: number;
+  selected: string | null;
+  onPickCountry: (code: string) => void;
+}) {
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "ts", dir: "desc" });
+  const [filter, setFilter] = useState("");
+  const [shown, setShown] = useState(PAGE_SIZE);
+
+  const rows: TableRow[] = events.map((e, i) => ({
+    key: `${e.ts}-${e.country}-${e.city}-${i}`,
+    ts: e.ts,
+    country: e.country,
+    place: [e.city, e.region ? regionName(e.country, e.region) : ""].filter(Boolean).join(", "),
+    path: e.path ?? "",
+    source: e.referrer ? referrerLabel(e.referrer) : "",
+    device: e.device ?? "",
+  }));
+
+  // One folded haystack per row, so "hyd", "mobile" and "linkedin" all hit.
+  const needle = foldForSearch(filter.trim());
+  const matched = needle
+    ? rows.filter((r) =>
+        foldForSearch([r.place, r.country, displayName(r.country), r.path, r.source, r.device].join(" ")).includes(
+          needle,
+        ),
+      )
+    : rows;
+
+  const sorted = [...matched].sort((a, b) => {
+    const dir = sort.dir === "asc" ? 1 : -1;
+    if (sort.key === "ts") return (a.ts - b.ts) * dir;
+    const av = sort.key === "country" ? displayName(a.country) : a[sort.key];
+    const bv = sort.key === "country" ? displayName(b.country) : b[sort.key];
+    // Blanks sort last whichever way the column points: a column of "—" at the
+    // top is never what someone sorting by source or device is looking for.
+    if (!av && bv) return 1;
+    if (av && !bv) return -1;
+    return av.localeCompare(bv) * dir || (b.ts - a.ts);
+  });
+
+  const page = sorted.slice(0, shown);
+  const arrow = sort.dir === "asc" ? "▲" : "▼";
+
+  const toggle = (key: SortKey) => {
+    setSort((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : // Time starts newest-first; text columns start A→Z.
+          { key, dir: key === "ts" ? "desc" : "asc" },
+    );
+    setShown(PAGE_SIZE);
+  };
+
+  return (
+    <section className="vmap-table" aria-labelledby="vmap-table-title">
+      <header className="vmap-table__head">
+        <h2 className="vmap-panel__title" id="vmap-table-title">
+          Visit log · query
+        </h2>
+        <label className="vmap-table__filter">
+          <span className="vmap-table__prompt" aria-hidden="true">
+            grep&nbsp;
+          </span>
+          <input
+            type="search"
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              setShown(PAGE_SIZE);
+            }}
+            placeholder="city, country, page, source, device…"
+            aria-label="Filter the visit log"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+        </label>
+      </header>
+
+      <div className="vmap-table__scroll">
+        <table className="vmap-table__grid">
+          <caption className="vmap-table__caption">
+            Every recorded visit, newest first by default. Click a column to sort, or a country code to open it on the
+            map.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" className="vmap-table__idx" aria-label="Row number">
+                #
+              </th>
+              {COLUMNS.map(({ key, label, numeric }) => (
+                <th
+                  scope="col"
+                  key={key}
+                  className={numeric ? "vmap-table__num" : undefined}
+                  aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+                >
+                  <button type="button" onClick={() => toggle(key)}>
+                    {label}
+                    <span className="vmap-table__arrow" aria-hidden="true">
+                      {sort.key === key ? arrow : "·"}
+                    </span>
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {page.map((row, i) => (
+              <tr key={row.key} className={selected && row.country === selected ? "vmap-table__row--lit" : undefined}>
+                <td className="vmap-table__idx">{String(i + 1).padStart(3, "0")}</td>
+                <td className="vmap-table__num" title={new Date(row.ts).toISOString()}>
+                  {localStamp(row.ts, now)}
+                  <span className="vmap-table__ago">{relativeAgo(row.ts, now)}</span>
+                </td>
+                <td>{row.place || <span className="vmap-table__blank">not recorded</span>}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="vmap-table__cc"
+                    onClick={() => onPickCountry(row.country)}
+                    title={`Show ${displayName(row.country)} on the map`}
+                  >
+                    {row.country}
+                  </button>
+                  <span className="vmap-table__ccname">{displayName(row.country)}</span>
+                </td>
+                <td className="vmap-table__path" title={row.path || undefined}>
+                  {row.path || <span className="vmap-table__blank">—</span>}
+                </td>
+                <td>{row.source || <span className="vmap-table__blank">—</span>}</td>
+                <td>{row.device || <span className="vmap-table__blank">—</span>}</td>
+              </tr>
+            ))}
+            {page.length === 0 ? (
+              <tr>
+                <td colSpan={COLUMNS.length + 1} className="vmap-table__blank">
+                  {rows.length === 0
+                    ? "> no visits recorded yet — this table fills as people arrive"
+                    : `> no rows match "${filter.trim()}"`}
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+
+      <footer className="vmap-table__foot">
+        <p className="vmap__log-line vmap__log-line--dim">
+          {`> ${page.length.toLocaleString()} of ${sorted.length.toLocaleString()} rows${
+            needle ? ` matching "${filter.trim()}"` : ""
+          } · sorted by ${COLUMNS.find((c) => c.key === sort.key)?.label.toLowerCase()} ${arrow}`}
+        </p>
+        {shown < sorted.length ? (
+          <button type="button" className="vmap-table__more" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+            [ load {Math.min(PAGE_SIZE, sorted.length - shown)} more ]
+          </button>
+        ) : null}
+        {needle ? (
+          <button type="button" className="vmap-table__more" onClick={() => setFilter("")}>
+            [ clear filter ]
+          </button>
+        ) : null}
+      </footer>
+    </section>
+  );
+}
+
 /** Pure I/O: resolves to the next view state, never touches React state itself. */
 async function fetchState(): Promise<State> {
   try {
@@ -1074,6 +1285,14 @@ export function VisitorMap() {
         />
         <ReadershipPanel rows={state.stats.reading ?? []} />
       </div>
+
+      <VisitTable
+        events={allEvents}
+        now={state.fetchedAt.getTime()}
+        selected={selected}
+        onPickCountry={selectCountry}
+      />
+
       <FeedbackPanel />
 
       <p className="vmap-signout">
