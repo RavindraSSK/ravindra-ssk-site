@@ -1353,3 +1353,21 @@
   max-height: 22rem;
   overflow-y: auto;
 }
+
+/* Bot-probe readout: present but visibly not a visitor number. */
+.vmap__readout-value--muted {
+  color: var(--vc-dim);
+  display: flex;
+  flex-direction: column;
+  /* Without this the column centres itself and the number drifts out of line
+     with the other tiles, which are plain left-aligned text. */
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.vmap__readout-note {
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: rgba(160, 235, 197, 0.4);
+  text-transform: none;
+}

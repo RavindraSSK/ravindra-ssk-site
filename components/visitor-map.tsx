@@ -979,6 +979,20 @@ export function VisitorMap() {
           <span className="vmap__readout-label">Countries</span>
           <span className="vmap__readout-value">{countries.length.toLocaleString()}</span>
         </div>
+        {/* Shown beside the visit counts, never added to them: the point is to
+            see how much of the traffic is machines without that number
+            quietly inflating "total visits". */}
+        <div className="vmap__readout">
+          <span className="vmap__readout-label">Bot probes</span>
+          <span className="vmap__readout-value vmap__readout-value--muted">
+            {(state.stats.probes?.total ?? 0).toLocaleString()}
+            {total > 0 && state.stats.probes?.total ? (
+              <span className="vmap__readout-note">
+                {Math.round((state.stats.probes.total / (total + state.stats.probes.total)) * 100)}% of all requests
+              </span>
+            ) : null}
+          </span>
+        </div>
         <div className="vmap__readout">
           <span className="vmap__readout-label">{selected ? "Viewing" : "Top node"}</span>
           <span className="vmap__readout-value">
