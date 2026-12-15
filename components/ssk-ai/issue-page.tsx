@@ -7,6 +7,12 @@ import { MonthlyCapsulePage } from "@/components/ssk-ai/monthly-capsule";
 import { SskAiPoster } from "@/components/ssk-ai/poster";
 import { WhatWeCanBuild } from "@/components/ssk-ai/projects";
 import { BuildOrSkipLab } from "@/components/ssk-ai/build-lab";
+import {
+  EditionChecklistBlock,
+  EditionExperimentBlock,
+  EditionQuizBlock,
+  InteractiveBlock,
+} from "@/components/ssk-ai/interactives";
 import { RichText, richText } from "@/components/ssk-ai/rich-text";
 import { SourceLinks, StorySection } from "@/components/ssk-ai/story";
 import { ContinueReading } from "@/components/reader/continue-reading";
@@ -154,6 +160,14 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
           </div>
         </section>
 
+        {issue.openingInteractive ? (
+          <div className="section section--tight">
+            <div className="container ssk-measure">
+              <InteractiveBlock block={issue.openingInteractive} level={2} />
+            </div>
+          </div>
+        ) : null}
+
         {readingList.length > 0 ? <ReadingList rows={readingList} stories={stories} briefs={briefs} labels={issue.readingListLabels} /> : null}
 
         {stories.map((story) => (
@@ -163,6 +177,11 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
                 <h2 className="section-title ssk-story-group">{story.sectionHeading}</h2>
               ) : null}
               <StorySection story={story} labels={issue.storyLabels} visualPlacement={issue.visualPlacement} />
+              {story.interactive ? (
+                <div className="ssk-measure ssk-ix-slot">
+                  <InteractiveBlock block={story.interactive} level={3} />
+                </div>
+              ) : null}
             </div>
           </div>
         ))}
@@ -198,6 +217,30 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
               <BuildOrSkipLab lab={issue.buildLab} />
             </div>
           </section>
+        ) : null}
+
+        {issue.experiment ? (
+          <div className="section section--tight">
+            <div className="container ssk-measure">
+              <EditionExperimentBlock experiment={issue.experiment} />
+            </div>
+          </div>
+        ) : null}
+
+        {issue.checklist ? (
+          <div className="section section--tight">
+            <div className="container ssk-measure">
+              <EditionChecklistBlock checklist={issue.checklist} />
+            </div>
+          </div>
+        ) : null}
+
+        {issue.quiz ? (
+          <div className="section section--tight">
+            <div className="container ssk-measure">
+              <EditionQuizBlock quiz={issue.quiz} />
+            </div>
+          </div>
         ) : null}
 
         {(issue.closingSections ?? []).map((section) => (
