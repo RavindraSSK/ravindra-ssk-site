@@ -1371,3 +1371,151 @@
   color: rgba(160, 235, 197, 0.4);
   text-transform: none;
 }
+
+/* ---------- traffic over time ---------- */
+
+.vmap-trend {
+  margin: 1.25rem 0;
+  padding: 0.95rem 1.05rem 0.8rem;
+  border: 1px solid var(--vc-line);
+  border-radius: 12px;
+  background: rgba(5, 19, 12, 0.55);
+}
+
+.vmap-trend__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.vmap-trend__head .vmap-panel__title {
+  margin: 0;
+}
+
+.vmap-trend__ranges {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.vmap-trend__ranges button {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--vc-line);
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  color: var(--vc-dim);
+  font-family: var(--vc-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+.vmap-trend__ranges button:hover {
+  color: var(--vc-green-bright);
+  border-color: var(--vc-green);
+}
+
+.vmap-trend__ranges button.is-active {
+  background: rgba(46, 242, 155, 0.14);
+  border-color: var(--vc-green);
+  color: var(--vc-green-bright);
+}
+
+.vmap-trend__summary {
+  margin: 0.5rem 0 0.6rem;
+  font-family: var(--vc-mono);
+  font-size: 0.74rem;
+  color: var(--vc-dim);
+}
+
+/* Fixed height, stretched width: the shape is the message, not the scale. */
+.vmap-trend__svg {
+  display: block;
+  width: 100%;
+  height: 150px;
+  overflow: visible;
+}
+
+.vmap-trend__bar {
+  fill: var(--vc-green);
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.vmap-trend__bar:hover {
+  opacity: 1;
+}
+
+.vmap-trend__line {
+  fill: none;
+  stroke: var(--vc-cyan);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px var(--vc-cyan));
+}
+
+.vmap-trend__axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.45rem 0 0;
+  font-family: var(--vc-mono);
+  font-size: 0.66rem;
+  color: var(--vc-dim);
+}
+
+.vmap-trend__legend {
+  color: rgba(160, 235, 197, 0.45);
+}
+
+/* ---------- core web vitals ---------- */
+
+.vmap-vitals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.85rem;
+}
+
+.vmap-vital {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--vc-line-soft);
+  border-radius: 8px;
+}
+
+.vmap-vital__name {
+  font-family: var(--vc-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  color: var(--vc-dim);
+}
+
+.vmap-vital__value {
+  font-family: var(--vc-mono);
+  font-size: 1.15rem;
+  color: var(--vc-green-bright);
+}
+
+.vmap-vital--warn .vmap-vital__value { color: #ffd479; }
+.vmap-vital--poor .vmap-vital__value { color: #ff7a7a; }
+
+.vmap-vital__bar {
+  display: flex;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--vc-line-soft);
+}
+
+.vmap-vital__seg--ok { background: var(--vc-green); }
+.vmap-vital__seg--warn { background: #ffd479; }
+.vmap-vital__seg--poor { background: #ff7a7a; }
+
+.vmap-vital__note {
+  font-family: var(--vc-mono);
+  font-size: 0.62rem;
+  color: var(--vc-dim);
+}

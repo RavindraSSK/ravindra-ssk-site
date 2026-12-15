@@ -42,7 +42,171 @@ type Stats = {
     countries: Tally[];
     events: Array<{ ts: number; path: string; agent: string; where: string }>;
   };
+  trends?: {
+    days: Array<{ day: string; visits: number; views: number; uniques: number; engaged: number }>;
+    browsers: Tally[];
+    os: Tally[];
+    vitals: Array<{
+      name: string;
+      p75: number;
+      samples: number;
+      good: number;
+      needsWork: number;
+      poor: number;
+      unit: "ms" | "score";
+    }>;
+  };
 };
+
+const RANGES = [
+  { label: "7d", days: 7 },
+  { label: "30d", days: 30 },
+  { label: "90d", days: 90 },
+] as const;
+
+/**
+ * Visits, views and uniques per day, with a range picker.
+ *
+ * The one thing a cumulative counter cannot answer — is this growing, did that
+ * post land — needs a shape, not a number, so this is drawn rather than
+ * tallied. Bars are visits; the line is unique visitors over the same days.
+ */
+function TrendChart({ days }: { days: NonNullable<Stats["trends"]>["days"] }) {
+  const [range, setRange] = useState<number>(30);
+  const window = days.slice(-range);
+  // Visits alone set the scale, and uniques share it. Two things follow: the
+  // bars use the full height instead of being squashed by a page-view peak
+  // they do not draw, and the uniques line can never ride above the bars —
+  // which it did on its own axis, implying more unique people than visits.
+  const peak = window.reduce((max, d) => Math.max(max, d.visits), 0);
+  const totalVisits = window.reduce((sum, d) => sum + d.visits, 0);
+  const totalViews = window.reduce((sum, d) => sum + d.views, 0);
+  const peakUnique = peak || 1;
+  const totalEngaged = window.reduce((sum, d) => sum + d.engaged, 0);
+  // Both read over the same window as the bars, from buckets that started on
+  // the same day, so neither can be skewed by counters of different ages.
+  const bounce = totalVisits ? Math.round(100 - Math.min(100, (totalEngaged / totalVisits) * 100)) : null;
+  const perSession = totalVisits ? (totalViews / totalVisits).toFixed(1) : null;
+
+  // A day with no visits is a real zero, not missing data, so an empty window
+  // means nothing has been bucketed yet rather than a quiet week.
+  const anyData = window.some((d) => d.visits || d.views || d.uniques);
+
+  const w = 720;
+  const h = 150;
+  const step = w / Math.max(window.length, 1);
+  const barW = Math.max(1, step * 0.62);
+  const line = window
+    .map((d, i) => `${(i * step + step / 2).toFixed(1)},${(h - (d.uniques / peakUnique) * h * 0.85).toFixed(1)}`)
+    .join(" ");
+
+  return (
+    <section className="vmap-trend">
+      <header className="vmap-trend__head">
+        <h2 className="vmap-panel__title">Traffic over time</h2>
+        <div className="vmap-trend__ranges" role="group" aria-label="Date range">
+          {RANGES.map(({ label, days: n }) => (
+            <button
+              key={label}
+              type="button"
+              className={n === range ? "is-active" : undefined}
+              aria-pressed={n === range}
+              onClick={() => setRange(n)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {anyData ? (
+        <>
+          <p className="vmap-trend__summary">
+            {`> ${totalVisits.toLocaleString()} visits · ${totalViews.toLocaleString()} page views`}
+            {bounce !== null ? ` · ${bounce}% bounce · ${perSession} pages per session` : ""}
+            {` · last ${range} days`}
+          </p>
+          <svg
+            className="vmap-trend__svg"
+            viewBox={`0 0 ${w} ${h}`}
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`Visits per day over the last ${range} days, peaking at ${peak}`}
+          >
+            {window.map((d, i) => (
+              <rect
+                key={d.day}
+                className="vmap-trend__bar"
+                x={i * step + (step - barW) / 2}
+                y={h - (peak ? (d.visits / peak) * h * 0.85 : 0)}
+                width={barW}
+                height={peak ? (d.visits / peak) * h * 0.85 : 0}
+              >
+                <title>{`${d.day} — ${d.visits} visits, ${d.views} views, ${d.uniques} unique`}</title>
+              </rect>
+            ))}
+            {peak > 0 ? <polyline className="vmap-trend__line" points={line} /> : null}
+          </svg>
+          <p className="vmap-trend__axis">
+            <span>{window[0]?.day}</span>
+            <span className="vmap-trend__legend">▇ visits · ╱ unique visitors</span>
+            <span>{window[window.length - 1]?.day}</span>
+          </p>
+        </>
+      ) : (
+        <p className="vmap-panel__empty">
+          No daily history yet. Days are bucketed from the moment this ships, so the chart fills in from today — the
+          totals above are all-time and were never stored with a date.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Formats a vital the way its unit reads: 1.8 s, 120 ms, or a bare CLS score. */
+function vitalValue(v: NonNullable<Stats["trends"]>["vitals"][number]): string {
+  if (v.unit === "score") return v.p75.toFixed(2);
+  return v.p75 >= 1000 ? `${(v.p75 / 1000).toFixed(1)} s` : `${Math.round(v.p75)} ms`;
+}
+
+function VitalsPanel({ vitals }: { vitals: NonNullable<Stats["trends"]>["vitals"] }) {
+  if (vitals.length === 0) {
+    return (
+      <section className="vmap-panel vmap-panel--wide">
+        <h2 className="vmap-panel__title">Speed · Core Web Vitals</h2>
+        <p className="vmap-panel__empty">
+          No measurements yet. These are taken in real visitors&rsquo; browsers, so the panel fills as people arrive.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="vmap-panel vmap-panel--wide">
+      <h2 className="vmap-panel__title">Speed · Core Web Vitals (75th percentile)</h2>
+      <div className="vmap-vitals">
+        {vitals.map((v) => {
+          const verdict = v.poor > v.samples * 0.25 ? "poor" : v.needsWork + v.poor > v.samples * 0.25 ? "warn" : "ok";
+          return (
+            <div className={`vmap-vital vmap-vital--${verdict}`} key={v.name}>
+              <span className="vmap-vital__name">{v.name}</span>
+              <span className="vmap-vital__value">{vitalValue(v)}</span>
+              <span className="vmap-vital__bar" aria-hidden="true">
+                <span className="vmap-vital__seg vmap-vital__seg--ok" style={{ flexGrow: v.good || 0 }} />
+                <span className="vmap-vital__seg vmap-vital__seg--warn" style={{ flexGrow: v.needsWork || 0 }} />
+                <span className="vmap-vital__seg vmap-vital__seg--poor" style={{ flexGrow: v.poor || 0 }} />
+              </span>
+              <span className="vmap-vital__note">
+                {v.samples.toLocaleString()} samples ·{" "}
+                {v.samples ? Math.round((v.good / v.samples) * 100) : 0}% good
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 type State =
   | { status: "loading" }
   | { status: "unconfigured"; message?: string }
@@ -1008,6 +1172,8 @@ export function VisitorMap() {
         </div>
       </div>
 
+      {state.stats.trends ? <TrendChart days={state.stats.trends.days} /> : null}
+
       <div className="vmap__stage">
         <svg
           className="vmap__canvas"
@@ -1440,7 +1606,18 @@ export function VisitorMap() {
           rows={state.stats.campaigns ?? []}
           empty="No tagged links yet. Add ?ref=linkedin-post or ?ref=resume to links you share; shared articles use ?ref=share."
         />
+        <TallyPanel
+          title="Browsers"
+          rows={state.stats.trends?.browsers ?? []}
+          empty="No browser data yet — this fills from the next visit onwards."
+        />
+        <TallyPanel
+          title="Operating systems"
+          rows={state.stats.trends?.os ?? []}
+          empty="No OS data yet — this fills from the next visit onwards."
+        />
         <ReadershipPanel rows={state.stats.reading ?? []} />
+        {state.stats.trends ? <VitalsPanel vitals={state.stats.trends.vitals} /> : null}
         {state.stats.probes ? (
           <ProbePanel probes={state.stats.probes} now={state.fetchedAt.getTime()} />
         ) : null}
