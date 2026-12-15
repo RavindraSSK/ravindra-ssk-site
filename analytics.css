@@ -1058,3 +1058,251 @@
 .vmap__node--pinned .vmap__ping {
   stroke: var(--vc-cyan);
 }
+
+/* ---------- visit log table ---------- */
+
+.vmap-table {
+  margin-top: 1.25rem;
+  border: 1px solid var(--vc-line);
+  border-radius: 12px;
+  background: rgba(5, 19, 12, 0.55);
+  overflow: hidden;
+}
+
+.vmap-table__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.95rem 1.05rem 0.8rem;
+  border-bottom: 1px solid var(--vc-line-soft);
+}
+
+.vmap-table__head .vmap-panel__title {
+  margin: 0;
+}
+
+.vmap-table__filter {
+  display: flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--vc-line);
+  border-radius: 999px;
+  background: rgba(3, 11, 8, 0.75);
+}
+
+.vmap-table__filter:focus-within {
+  border-color: var(--vc-green);
+}
+
+.vmap-table__prompt {
+  color: var(--vc-green);
+  font-family: var(--vc-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.vmap-table__filter input {
+  width: 14rem;
+  max-width: 50vw;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--vc-text);
+  font-family: var(--vc-mono);
+  font-size: 0.78rem;
+}
+
+.vmap-table__filter input::placeholder {
+  color: var(--vc-dim);
+}
+
+/* The grid scrolls sideways on a narrow screen rather than crushing columns. */
+.vmap-table__scroll {
+  overflow-x: auto;
+}
+
+.vmap-table__grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--vc-mono);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.vmap-table__caption {
+  padding: 0 1.05rem 0.7rem;
+  text-align: left;
+  color: var(--vc-dim);
+  font-family: var(--vc-mono);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.vmap-table__grid th {
+  padding: 0;
+  border-bottom: 1px solid var(--vc-line);
+  background: rgba(46, 242, 155, 0.05);
+  text-align: left;
+  font-weight: 600;
+}
+
+.vmap-table__grid th button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.5rem 0.8rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--vc-green);
+  font-family: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.vmap-table__grid th button:hover {
+  color: var(--vc-green-bright);
+  background: rgba(46, 242, 155, 0.08);
+}
+
+.vmap-table__arrow {
+  color: var(--vc-cyan);
+}
+
+.vmap-table__grid td {
+  padding: 0.45rem 0.8rem;
+  border-bottom: 1px solid var(--vc-line-soft);
+  color: var(--vc-text);
+  vertical-align: top;
+}
+
+.vmap-table__grid tbody tr:nth-child(even) {
+  background: rgba(46, 242, 155, 0.025);
+}
+
+.vmap-table__grid tbody tr:hover {
+  background: rgba(46, 242, 155, 0.09);
+  box-shadow: inset 2px 0 0 var(--vc-cyan);
+}
+
+/* Rows from the country currently drilled into on the map. */
+.vmap-table__row--lit td {
+  color: var(--vc-green-bright);
+}
+
+.vmap-table__row--lit {
+  box-shadow: inset 2px 0 0 var(--vc-green);
+}
+
+.vmap-table__idx {
+  width: 1%;
+  padding-right: 0.4rem !important;
+  color: var(--vc-dim) !important;
+  text-align: right;
+}
+
+.vmap-table__num {
+  font-variant-numeric: tabular-nums;
+}
+
+.vmap-table__ago {
+  margin-left: 0.55rem;
+  color: var(--vc-dim);
+  font-size: 0.7rem;
+}
+
+.vmap-table__cc {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--vc-line);
+  border-radius: 4px;
+  background: rgba(46, 242, 155, 0.08);
+  color: var(--vc-green);
+  font-family: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.vmap-table__cc:hover {
+  border-color: var(--vc-cyan);
+  color: var(--vc-cyan);
+}
+
+.vmap-table__ccname {
+  margin-left: 0.55rem;
+  color: var(--vc-dim);
+}
+
+.vmap-table__path {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vmap-table__blank {
+  color: var(--vc-dim);
+}
+
+.vmap-table__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 1.05rem 0.85rem;
+}
+
+.vmap-table__foot .vmap__log-line {
+  margin: 0;
+}
+
+.vmap-table__more {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--vc-cyan);
+  font-family: var(--vc-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+}
+
+.vmap-table__more:hover {
+  color: var(--vc-green-bright);
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .vmap-table__filter input {
+    width: 100%;
+  }
+
+  .vmap-table__filter {
+    flex: 1 1 100%;
+  }
+
+  /* A phone has roughly 390px to spend, and the table scrolls sideways past
+     that. The row number, the country's full name and the "3h ago" beside an
+     exact timestamp all repeat something already on the row, so they go first
+     and the page, source and device columns move into view instead. */
+  .vmap-table__ccname,
+  .vmap-table__ago,
+  .vmap-table__idx {
+    display: none;
+  }
+
+  .vmap-table__grid th button,
+  .vmap-table__grid td {
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
+  }
+
+  .vmap-table__path {
+    max-width: 10rem;
+  }
+}
