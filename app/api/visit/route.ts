@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import {
   isConfigured,
   readProbes,
+  readTrends,
+  recordVital,
   readStats,
   recordView,
   recordVisit,
@@ -126,6 +128,39 @@ function resolveDevice(request: Request): string {
 }
 
 /**
+ * Browser family from the agent. Order matters: every Chromium browser also
+ * says "Chrome", and every one of them also says "Safari", so the specific
+ * names have to be ruled out first. Only the family name is ever stored.
+ */
+function resolveBrowser(request: Request): string {
+  const ua = request.headers.get("user-agent") ?? "";
+  if (/Edg\//i.test(ua)) return "Edge";
+  if (/OPR\/|Opera/i.test(ua)) return "Opera";
+  if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+  if (/Firefox\/|FxiOS/i.test(ua)) return "Firefox";
+  if (/CriOS/i.test(ua)) return "Chrome";
+  if (/Chrome\//i.test(ua)) return "Chrome";
+  if (/Safari\//i.test(ua)) return "Safari";
+  return "Other";
+}
+
+/** Operating-system family, same rules: a label, never the agent itself. */
+function resolveOs(request: Request): string {
+  const ua = request.headers.get("user-agent") ?? "";
+  // iPadOS 13+ reports itself as a Mac, and is told apart by the touch points
+  // the browser exposes, which a server never sees — so an iPad counts as Mac
+  // here unless its agent still says iPad.
+  if (/iPhone|iPod/i.test(ua)) return "iOS";
+  if (/iPad/i.test(ua)) return "iPadOS";
+  if (/Android/i.test(ua)) return "Android";
+  if (/Windows NT/i.test(ua)) return "Windows";
+  if (/Mac OS X|Macintosh/i.test(ua)) return "macOS";
+  if (/CrOS/i.test(ua)) return "ChromeOS";
+  if (/Linux/i.test(ua)) return "Linux";
+  return "Other";
+}
+
+/**
  * ?ref= tag from the landing URL (share, linkedin-post, resume…). Only short slug-like
  * values are kept, so nothing a visitor typed into a URL can land in the store.
  */
@@ -156,10 +191,25 @@ export async function POST(request: Request) {
   const path = resolvePath(body.path);
   const city = segment(request.headers.get("x-vercel-ip-city"), 64) || undefined;
 
+  // A Core Web Vital measured in a real visitor's browser.
+  if (body.kind === "vital") {
+    const name = typeof body.name === "string" ? body.name.toUpperCase() : "";
+    const value = Number(body.value);
+    if (!isTrackable(path)) {
+      return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+    }
+    // An unknown metric or a nonsense value is dropped by recordVital, so a
+    // forged body can add noise to one bucket at most and never a new key.
+    await recordVital(name, value, path);
+    return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+  }
+
   // In-site navigation after the landing: count the page view only.
   if (body.kind === "view") {
     if (!isTrackable(path)) return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
-    const viewed = await recordView(path, country, city);
+    // The beacon sets this once, on the second page of a session: the share of
+    // sessions that never send it is the bounce rate.
+    const viewed = await recordView(path, country, city, body.engaged === true);
     if (!viewed) return NextResponse.json({ error: "Unable to record view." }, { status: 502 });
     return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
   }
@@ -168,6 +218,8 @@ export async function POST(request: Request) {
     referrer: resolveReferrer(body.ref, request),
     path,
     device: resolveDevice(request),
+    browser: resolveBrowser(request),
+    os: resolveOs(request),
     campaign: resolveCampaign(body.campaign),
   };
 
@@ -198,13 +250,13 @@ export async function GET() {
 
   // Both reads go out together: the probe log is a second namespace, not a
   // second round trip the dashboard should wait on serially.
-  const [stats, probes] = await Promise.all([readStats(), readProbes()]);
+  const [stats, probes, trends] = await Promise.all([readStats(), readProbes(), readTrends()]);
   if (!stats) {
     return NextResponse.json({ error: "Unable to read visitor stats." }, { status: 502 });
   }
 
   return NextResponse.json(
-    { ...stats, probes: probes ?? undefined },
+    { ...stats, probes: probes ?? undefined, trends: trends ?? undefined },
     { headers: { "cache-control": "no-store" } },
   );
 }

@@ -36,6 +36,47 @@ const LOG_MAX = 200;
  * or "GPTBot" is the only thing that answers "who is hitting my site", and a
  * request for a path that exists nowhere on the site is not a person reading it.
  */
+/**
+ * Per-day buckets, the thing cumulative counters cannot give: a trend.
+ *
+ * Fields are plain UTC "YYYY-MM-DD", so a range is a slice of sorted keys and
+ * never a scan. Uniques need one HyperLogLog per day rather than a hash field,
+ * because two visits by one person on one day must collapse to one — these
+ * expire, since a 90-day window is all the dashboard offers.
+ */
+const DAY_VISITS_KEY = "visits:byday";
+const DAY_VIEWS_KEY = "visits:byday:views";
+const dayUniqueKey = (day: string) => `visits:byday:uniq:${day}`;
+const DAY_UNIQUE_TTL = 60 * 60 * 24 * 120;
+
+/**
+ * Sessions that went past their landing page, bucketed by day like the rest.
+ *
+ * Daily rather than a single counter so the bounce rate can be read over the
+ * same window as the chart. A lifetime counter could not: visits:total has
+ * counted since launch while this has counted only since engagement shipped,
+ * and dividing one by the other would quietly understate the bounce rate
+ * forever.
+ */
+const DAY_ENGAGED_KEY = "visits:byday:engaged";
+
+/** Browser and OS families, derived from the agent and stored as a label only. */
+const BROWSER_KEY = "visits:browsers";
+const OS_KEY = "visits:os";
+
+/**
+ * Core Web Vitals as fixed-width histograms: "<metric>|<bucket>" → count, where
+ * bucket is the lower edge in metric units. A histogram rather than a running
+ * mean because the number worth reading is p75, which a mean cannot recover and
+ * which one slow outlier would otherwise hide.
+ */
+const VITALS_KEY = "visits:vitals";
+const VITALS_PATH_KEY = "visits:vitals:paths";
+
+export function utcDay(ts = Date.now()): string {
+  return new Date(ts).toISOString().slice(0, 10);
+}
+
 const PROBE_PATH_KEY = "probes:paths";
 const PROBE_AGENT_KEY = "probes:agents";
 const PROBE_COUNTRY_KEY = "probes:countries";
@@ -87,6 +128,10 @@ export type VisitContext = {
   path?: string;
   /** "mobile" | "tablet" | "desktop" — the user agent is never stored. */
   device?: string;
+  /** "Chrome", "Safari", … — a family name derived from the agent, never the agent. */
+  browser?: string;
+  /** "Windows", "iOS", … — likewise a family name only. */
+  os?: string;
   /** Sanitised ?ref= tag from the landing URL, if any. */
   campaign?: string;
 };
@@ -105,13 +150,17 @@ export async function recordVisit(
   geo?: string,
   context?: VisitContext,
 ) {
+  const today = utcDay();
   const commands = [
     ["INCR", TOTAL_KEY],
     ["HINCRBY", COUNTRY_KEY, country, "1"],
+    ["HINCRBY", DAY_VISITS_KEY, today, "1"],
   ];
   if (context?.referrer) commands.push(["HINCRBY", REFERRER_KEY, context.referrer, "1"]);
   if (context?.path) commands.push(["HINCRBY", PATH_KEY, context.path, "1"]);
   if (context?.device) commands.push(["HINCRBY", DEVICE_KEY, context.device, "1"]);
+  if (context?.browser) commands.push(["HINCRBY", BROWSER_KEY, context.browser, "1"]);
+  if (context?.os) commands.push(["HINCRBY", OS_KEY, context.os, "1"]);
   if (context?.path && context.referrer) {
     commands.push(["HINCRBY", LANDING_SOURCE_KEY, `${context.path}|${context.referrer}`, "1"]);
   }
@@ -125,6 +174,9 @@ export async function recordVisit(
   }
   if (visitorHash) {
     commands.push(["PFADD", UNIQUE_KEY, visitorHash]);
+    // Same visitor, same day, counted once — which is what a daily unique means.
+    commands.push(["PFADD", dayUniqueKey(today), visitorHash]);
+    commands.push(["EXPIRE", dayUniqueKey(today), String(DAY_UNIQUE_TTL)]);
   }
   // Rolling event log: when, where and how they arrived — never who.
   // "ts|country|region|city|referrer|path|device"; older 4-field rows still parse.
@@ -139,12 +191,44 @@ export async function recordVisit(
  * One page view: which page, from which country and city. Three counters, no event row,
  * so per-article reading costs the store almost nothing.
  */
-export async function recordView(path: string, country: string, city?: string) {
+export async function recordView(path: string, country: string, city?: string, engaged = false) {
   const commands = [
     ["HINCRBY", VIEWS_KEY, path, "1"],
     ["HINCRBY", VIEW_COUNTRY_KEY, `${path}|${country}`, "1"],
+    ["HINCRBY", DAY_VIEWS_KEY, utcDay(), "1"],
   ];
   if (city) commands.push(["HINCRBY", VIEW_CITY_KEY, `${path}|${country}|${city}`, "1"]);
+  // Counted once per session, on the second page: the share of sessions that
+  // never get here is the bounce rate.
+  if (engaged) commands.push(["HINCRBY", DAY_ENGAGED_KEY, utcDay(), "1"]);
+  return pipeline(commands);
+}
+
+/** Thresholds Google uses for "good / needs improvement / poor", in metric units. */
+export const VITAL_LIMITS: Record<string, { good: number; poor: number; unit: "ms" | "score" }> = {
+  LCP: { good: 2500, poor: 4000, unit: "ms" },
+  INP: { good: 200, poor: 500, unit: "ms" },
+  CLS: { good: 0.1, poor: 0.25, unit: "score" },
+  FCP: { good: 1800, poor: 3000, unit: "ms" },
+  TTFB: { good: 800, poor: 1800, unit: "ms" },
+};
+
+/**
+ * Bucket width per metric, chosen so p75 lands within a bucket of the truth:
+ * 100ms for the millisecond metrics, 0.01 for the unitless CLS score.
+ */
+function vitalBucket(name: string, value: number): number {
+  const width = VITAL_LIMITS[name]?.unit === "score" ? 0.01 : 100;
+  const capped = Math.min(value, width * 150);
+  return Math.max(0, Math.floor(capped / width) * width);
+}
+
+export async function recordVital(name: string, value: number, path?: string) {
+  if (!VITAL_LIMITS[name] || !Number.isFinite(value) || value < 0) return null;
+  const bucket = vitalBucket(name, value);
+  const key = VITAL_LIMITS[name].unit === "score" ? bucket.toFixed(2) : String(bucket);
+  const commands = [["HINCRBY", VITALS_KEY, `${name}|${key}`, "1"]];
+  if (path) commands.push(["HINCRBY", VITALS_PATH_KEY, `${name}|${path}`, "1"]);
   return pipeline(commands);
 }
 
@@ -372,6 +456,125 @@ export async function recordProbe({ path, agent, country, city }: ProbeContext) 
     ["LPUSH", PROBE_LOG_KEY, `${Date.now()}|${path}|${ua}|${where}`],
     ["LTRIM", PROBE_LOG_KEY, "0", String(PROBE_LOG_MAX - 1)],
   ]);
+}
+
+export type DayPoint = { day: string; visits: number; views: number; uniques: number; engaged: number };
+export type VitalSummary = {
+  name: string;
+  p75: number;
+  samples: number;
+  good: number;
+  needsWork: number;
+  poor: number;
+  unit: "ms" | "score";
+};
+export type TrendStats = {
+  days: DayPoint[];
+  browsers: VisitTally[];
+  os: VisitTally[];
+  vitals: VitalSummary[];
+};
+
+/** The last n UTC days, oldest first, including today. */
+function recentDays(n: number): string[] {
+  const out: string[] = [];
+  const today = Date.now();
+  for (let i = n - 1; i >= 0; i--) out.push(utcDay(today - i * 86_400_000));
+  return out;
+}
+
+/**
+ * The 75th percentile from a bucketed histogram: walk the buckets in order
+ * until three quarters of the samples are behind you. Resolution is one bucket
+ * width, which is the trade a histogram makes for not storing every sample.
+ */
+function percentile75(buckets: Array<[number, number]>): number {
+  const total = buckets.reduce((sum, [, count]) => sum + count, 0);
+  if (total === 0) return 0;
+  const target = total * 0.75;
+  let seen = 0;
+  for (const [edge, count] of buckets.sort((a, b) => a[0] - b[0])) {
+    seen += count;
+    if (seen >= target) return edge;
+  }
+  return buckets[buckets.length - 1]?.[0] ?? 0;
+}
+
+function summariseVitals(raw: unknown): VitalSummary[] {
+  const byMetric = new Map<string, Array<[number, number]>>();
+  for (const { label, count } of toTallies(raw)) {
+    const [name, edge] = label.split("|");
+    if (!name || !VITAL_LIMITS[name] || edge === undefined) continue;
+    const value = Number(edge);
+    if (!Number.isFinite(value)) continue;
+    if (!byMetric.has(name)) byMetric.set(name, []);
+    byMetric.get(name)!.push([value, count]);
+  }
+
+  const out: VitalSummary[] = [];
+  for (const [name, buckets] of byMetric) {
+    const { good, poor, unit } = VITAL_LIMITS[name];
+    let g = 0, n = 0, p = 0;
+    for (const [edge, count] of buckets) {
+      if (edge < good) g += count;
+      else if (edge < poor) n += count;
+      else p += count;
+    }
+    out.push({
+      name,
+      p75: percentile75(buckets),
+      samples: g + n + p,
+      good: g,
+      needsWork: n,
+      poor: p,
+      unit,
+    });
+  }
+  // Report in the order a reader scans them, not whichever arrived first.
+  const order = Object.keys(VITAL_LIMITS);
+  return out.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+}
+
+/**
+ * Everything that is per-day or newly derived, read in one round trip.
+ * Separate from readStats so the cumulative panels keep working untouched
+ * when this returns nothing.
+ */
+export async function readTrends(days = 90): Promise<TrendStats | null> {
+  const wanted = recentDays(Math.min(Math.max(days, 1), 180));
+  const results = await pipeline([
+    ["HGETALL", DAY_VISITS_KEY],
+    ["HGETALL", DAY_VIEWS_KEY],
+    ["HGETALL", DAY_ENGAGED_KEY],
+    ["HGETALL", BROWSER_KEY],
+    ["HGETALL", OS_KEY],
+    ["HGETALL", VITALS_KEY],
+    ...wanted.map((day) => ["PFCOUNT", dayUniqueKey(day)]),
+  ]);
+  if (!results) return null;
+
+  const asMap = (raw: unknown) => {
+    const flat = Array.isArray(raw) ? (raw as unknown[]) : [];
+    const map = new Map<string, number>();
+    for (let i = 0; i < flat.length - 1; i += 2) map.set(String(flat[i]), Number(flat[i + 1]) || 0);
+    return map;
+  };
+  const visitsByDay = asMap(results[0]);
+  const viewsByDay = asMap(results[1]);
+  const engagedByDay = asMap(results[2]);
+
+  return {
+    days: wanted.map((day, i) => ({
+      day,
+      visits: visitsByDay.get(day) ?? 0,
+      views: viewsByDay.get(day) ?? 0,
+      uniques: Number(results[6 + i] ?? 0) || 0,
+      engaged: engagedByDay.get(day) ?? 0,
+    })),
+    browsers: toTallies(results[3]),
+    os: toTallies(results[4]),
+    vitals: summariseVitals(results[5]),
+  };
 }
 
 export type ProbeEvent = { ts: number; path: string; agent: string; where: string };
