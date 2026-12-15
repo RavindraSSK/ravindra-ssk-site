@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FeedbackPanel } from "@/components/feedback-panel";
 import { countryLabel, lookupCountry } from "@/lib/country-centroids";
@@ -331,6 +331,21 @@ export function VisitorMap() {
   const [query, setQuery] = useState("");
   const svgRef = useRef<SVGSVGElement | null>(null);
 
+  /**
+   * Changes country and clears what belonged to the last one.
+   *
+   * Done here rather than in an effect watching `selected`: setState inside an
+   * effect body triggers a second render pass for something already known at
+   * the moment of the click, and the lint rule react-hooks/set-state-in-effect
+   * rejects it. Declared after the setters it uses, which the
+   * react-hooks/immutability rule requires.
+   */
+  const selectCountry = useCallback((code: string | null) => {
+    setSelected(code);
+    setActive(null);
+    setQuery("");
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -348,21 +363,15 @@ export function VisitorMap() {
     };
   }, []);
 
-  // A dot from the previous country must not linger in the readout.
-  useEffect(() => {
-    setActive(null);
-    setQuery("");
-  }, [selected]);
-
   // Esc leaves the country drill-down from anywhere on the page.
   useEffect(() => {
     if (!selected) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
+      if (e.key === "Escape") selectCountry(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected]);
+  }, [selected, selectCountry]);
 
   if (state.status === "loading") {
     return (
@@ -631,7 +640,7 @@ export function VisitorMap() {
             width={MAP_W * 3}
             height={MAP_H * 3}
             fill="url(#vmap-ocean)"
-            onClick={() => setSelected(null)}
+            onClick={() => selectCountry(null)}
           />
 
           {/* Country landmasses */}
@@ -659,7 +668,7 @@ export function VisitorMap() {
                     active
                       ? (e) => {
                           e.stopPropagation();
-                          setSelected(code);
+                          selectCountry(code);
                         }
                       : undefined
                   }
@@ -668,7 +677,7 @@ export function VisitorMap() {
                       ? (e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            setSelected(code);
+                            selectCountry(code);
                           }
                         }
                       : undefined
@@ -806,7 +815,7 @@ export function VisitorMap() {
         </svg>
 
         {selected ? (
-          <button type="button" className="vmap__back" onClick={() => setSelected(null)}>
+          <button type="button" className="vmap__back" onClick={() => selectCountry(null)}>
             ◂ WORLD VIEW
           </button>
         ) : null}
