@@ -1306,3 +1306,50 @@
     max-width: 10rem;
   }
 }
+
+/* ---------- automated probes ---------- */
+
+.vmap-probe__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.vmap-probe__sub {
+  margin: 0 0 0.5rem;
+  font-family: var(--vc-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--vc-dim);
+  font-weight: 600;
+}
+
+.vmap-probe .vmap__rank-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.vmap-probe__who {
+  color: var(--vc-cyan);
+  font-weight: 600;
+}
+
+/* The raw agent string, kept readable but visibly secondary to the name. */
+.vmap-probe__ua {
+  color: var(--vc-dim);
+  font-size: 0.68rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 22rem;
+}
+
+.vmap-probe__log {
+  margin-top: 0.75rem;
+  max-height: 22rem;
+  overflow-y: auto;
+}

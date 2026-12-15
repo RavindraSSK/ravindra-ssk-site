@@ -35,6 +35,13 @@ type Stats = {
   devices?: Tally[];
   reading?: Array<{ path: string; views: number; countries: Tally[]; cities: Tally[]; sources: Tally[] }>;
   campaigns?: Tally[];
+  probes?: {
+    total: number;
+    paths: Tally[];
+    agents: Tally[];
+    countries: Tally[];
+    events: Array<{ ts: number; path: string; agent: string; where: string }>;
+  };
 };
 type State =
   | { status: "loading" }
@@ -135,6 +142,142 @@ function ReadershipPanel({ rows }: { rows: NonNullable<Stats["reading"]> }) {
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/**
+ * Who is behind a user agent, where the string says so plainly.
+ *
+ * Ordered most specific first: "Bytespider" must be checked before the generic
+ * "bot", and Chrome appears inside almost every headless string, so it is last.
+ * Anything unmatched is shown raw — an unrecognised agent is the interesting
+ * case, and relabelling it "Unknown bot" would hide the one clue there is.
+ */
+const AGENT_SIGNATURES: Array<[RegExp, string]> = [
+  [/GPTBot|OAI-SearchBot|ChatGPT-User/i, "OpenAI"],
+  [/ClaudeBot|Claude-Web|anthropic-ai/i, "Anthropic"],
+  [/Google-Extended|Googlebot|APIs-Google|AdsBot-Google/i, "Google"],
+  [/bingbot|BingPreview|msnbot/i, "Microsoft Bing"],
+  [/PerplexityBot/i, "Perplexity"],
+  [/Applebot/i, "Apple"],
+  [/YandexBot/i, "Yandex"],
+  [/Baiduspider/i, "Baidu"],
+  [/Bytespider|ByteDance/i, "ByteDance / TikTok"],
+  [/PetalBot/i, "Huawei Petal"],
+  [/AhrefsBot/i, "Ahrefs (SEO crawler)"],
+  [/SemrushBot/i, "Semrush (SEO crawler)"],
+  [/DotBot|MJ12bot|DataForSeoBot|BLEXBot|Barkrowler/i, "SEO / link crawler"],
+  [/facebookexternalhit|meta-externalagent/i, "Meta"],
+  [/Twitterbot/i, "X / Twitter"],
+  [/LinkedInBot/i, "LinkedIn"],
+  [/Slackbot/i, "Slack"],
+  [/censys|zgrab|masscan|Nuclei|Nmap|sqlmap|WPScan|Expanse|InternetMeasurement/i, "Security scanner"],
+  [/python-requests|aiohttp|httpx|urllib|Scrapy/i, "Python script"],
+  [/curl|Wget|Go-http-client|libwww|Java\/|okhttp|axios|node-fetch/i, "Script / HTTP client"],
+  [/HeadlessChrome|Puppeteer|Playwright|PhantomJS|Selenium/i, "Headless browser"],
+  [/bot|crawler|spider|scrape/i, "Unnamed crawler"],
+];
+
+function identifyAgent(agent: string): string | null {
+  for (const [re, who] of AGENT_SIGNATURES) {
+    if (re.test(agent)) return who;
+  }
+  return null;
+}
+
+/**
+ * Automated traffic: what swept the site, from where, and calling itself what.
+ *
+ * These requests never reach the visit counters, so nothing here is counted as
+ * a reader. The point of the panel is the one question the visit log cannot
+ * answer — who is hitting the site — which is why these rows, alone, keep the
+ * user agent.
+ */
+function ProbePanel({ probes, now }: { probes: NonNullable<Stats["probes"]>; now: number }) {
+  const [open, setOpen] = useState(false);
+  const { total, paths, agents, events } = probes;
+
+  if (total === 0) {
+    return (
+      <section className="vmap-panel vmap-panel--wide">
+        <h2 className="vmap-panel__title">Automated probes</h2>
+        <p className="vmap-panel__empty">
+          Nothing yet. Scanner sweeps — /wp-admin, /.env, /ru/sitemap.xml and the like — are logged here with the
+          name the scanner gives itself, and are never counted as visits.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="vmap-panel vmap-panel--wide vmap-probe">
+      <h2 className="vmap-panel__title">
+        Automated probes · {total.toLocaleString()} blocked from your counts
+      </h2>
+
+      <div className="vmap-probe__cols">
+        <div>
+          <h3 className="vmap-probe__sub">Who</h3>
+          <ol className="vmap__rank">
+            {agents.slice(0, 6).map(({ label, count }) => {
+              const who = identifyAgent(label);
+              const peak = agents[0]?.count || 1;
+              return (
+                <li key={label}>
+                  <span className="vmap__rank-name" title={label}>
+                    {who ? <strong className="vmap-probe__who">{who}</strong> : null}
+                    <span className="vmap-probe__ua">{label}</span>
+                  </span>
+                  <span
+                    className="vmap__rank-bar"
+                    style={{ "--share": `${(count / peak) * 100}%` } as React.CSSProperties}
+                  />
+                  <span className="vmap__rank-count">{count.toLocaleString()}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        <div>
+          <h3 className="vmap-probe__sub">What they asked for</h3>
+          <ol className="vmap__rank">
+            {paths.slice(0, 6).map(({ label, count }) => {
+              const peak = paths[0]?.count || 1;
+              return (
+                <li key={label}>
+                  <span className="vmap__rank-name" title={label}>
+                    {label}
+                  </span>
+                  <span
+                    className="vmap__rank-bar"
+                    style={{ "--share": `${(count / peak) * 100}%` } as React.CSSProperties}
+                  />
+                  <span className="vmap__rank-count">{count.toLocaleString()}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+
+      <button type="button" className="vmap-table__more" onClick={() => setOpen((v) => !v)}>
+        {open ? "[ hide the raw log ]" : `[ show the last ${Math.min(events.length, 40)} probes ]`}
+      </button>
+
+      {open ? (
+        <div className="vmap__log vmap-probe__log" role="log" aria-label="Recent automated probes">
+          {events.slice(0, 40).map(({ ts, path, agent, where }, i) => {
+            const who = identifyAgent(agent);
+            return (
+              <p key={`${ts}-${path}-${i}`} className="vmap__log-line">
+                {`> ${localStamp(ts, now)} ── probe ▸ ${path}${where ? ` · ${where}` : ""} · ${who ?? "unidentified"} · ${agent}`}
+              </p>
+            );
+          })}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -1284,6 +1427,9 @@ export function VisitorMap() {
           empty="No tagged links yet. Add ?ref=linkedin-post or ?ref=resume to links you share; shared articles use ?ref=share."
         />
         <ReadershipPanel rows={state.stats.reading ?? []} />
+        {state.stats.probes ? (
+          <ProbePanel probes={state.stats.probes} now={state.fetchedAt.getTime()} />
+        ) : null}
       </div>
 
       <VisitTable
