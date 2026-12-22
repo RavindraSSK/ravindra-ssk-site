@@ -13,6 +13,7 @@ import {
   EditionQuizBlock,
   InteractiveBlock,
 } from "@/components/ssk-ai/interactives";
+import { MissionLab } from "@/components/ssk-ai/mission-lab";
 import { RichText, richText } from "@/components/ssk-ai/rich-text";
 import { SourceLinks, StorySection } from "@/components/ssk-ai/story";
 import { ContinueReading } from "@/components/reader/continue-reading";
@@ -164,6 +165,14 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
           <div className="section section--tight">
             <div className="container ssk-measure">
               <InteractiveBlock block={issue.openingInteractive} level={2} />
+            </div>
+          </div>
+        ) : null}
+
+        {issue.missionLab ? (
+          <div className="section section--tight">
+            <div className="container">
+              <MissionLab lab={issue.missionLab} />
             </div>
           </div>
         ) : null}

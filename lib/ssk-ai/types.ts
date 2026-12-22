@@ -53,7 +53,15 @@ export type CodedDiagramId =
   | "speech-dual-path"
   | "semantic-ranking"
   | "confidence-tiers"
-  | "offline-network-sim";
+  | "offline-network-sim"
+  | "voyager-eval"
+  | "duplex-overlap"
+  | "lyria-edit-loop"
+  | "mhs-authorize"
+  | "conjecture-evidence"
+  | "open-weight-fit"
+  | "cost-per-success"
+  | "motion-control-loop";
 
 export type StoryVisual =
   | {
@@ -207,6 +215,11 @@ export type SskAiStory = {
    * to `visual` (which then sits beside the copy, e.g. a coded diagram).
    */
   leadImage?: EditorialImageVisual;
+  /**
+   * Optional extra editorial image under the lead (for example an artistic
+   * metaphor). Distinct from `visual`, which is usually a coded diagram.
+   */
+  supportingImage?: EditorialImageVisual;
   source: StorySource;
 };
 
@@ -319,6 +332,18 @@ export type BuildLabPath = {
   /** Exactly three implementation steps. */
   steps: [string, string, string];
   metric: string;
+};
+
+/**
+ * Optional seven-mission lab rendered after the opening. Conceptual only:
+ * no network calls, no storage, no vendor measurements.
+ */
+export type MissionLab = {
+  id: string;
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  note?: string;
 };
 
 /** Optional client-side "pick your path" project selector rendered after the stories. */
@@ -505,6 +530,8 @@ export type SskAiIssue = {
   buildLab?: BuildLab;
   /** Optional interactive rendered directly after the opening copy (e.g. a discovery map). */
   openingInteractive?: EditionInteractive;
+  /** Optional seven-mission lab rendered after the opening interactive. */
+  missionLab?: MissionLab;
   /** Optional reader-run Build-or-Skip experiment, rendered after the stories. */
   experiment?: EditionExperiment;
   /** Optional client-only checklist, rendered after the experiment. */

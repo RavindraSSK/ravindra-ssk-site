@@ -2965,3 +2965,444 @@ html[data-theme="dark"] .ssk-ix {
     transition: none !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   Mission Lab (Weekly No. 19, December 15–21, 2026).
+   Editorial ivory, ink navy, warm red and slate. Scoped so earlier
+   editions keep their own interactive palette.
+   ------------------------------------------------------------------ */
+.ssk-mlab {
+  --ml-ink: #15263f;
+  --ml-muted: #566478;
+  --ml-paper: #f4efe6;
+  --ml-card: #fffdf9;
+  --ml-line: #dcd5c9;
+  --ml-red: #a43e30;
+  --ml-blue: #294c83;
+  --ml-green: #245b47;
+  --ml-pale: #e8eff8;
+  margin: 0.5rem 0 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--ml-line);
+  border-radius: 20px;
+  background: var(--ml-paper);
+  color: var(--ml-ink);
+  min-width: 0;
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .ssk-mlab {
+  --ml-ink: #e8eef6;
+  --ml-muted: #b7c2d0;
+  --ml-paper: #152033;
+  --ml-card: #1c2b42;
+  --ml-line: #33445c;
+  --ml-red: #e08b7c;
+  --ml-blue: #9bb6dc;
+  --ml-green: #8fc4a9;
+  --ml-pale: #24344c;
+}
+
+.ssk-mlab__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.ssk-mlab__brand img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.ssk-mlab__eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 750;
+  color: var(--ml-red);
+}
+
+.ssk-mlab__heading,
+.ssk-mlab__mission-title {
+  margin: 0 0 0.6rem;
+  line-height: 1.15;
+}
+
+.ssk-mlab__intro,
+.ssk-mlab__note,
+.ssk-mlab__muted,
+.ssk-mlab p {
+  color: var(--ml-ink);
+}
+
+.ssk-mlab__note,
+.ssk-mlab__muted {
+  color: var(--ml-muted);
+  font-size: 0.92rem;
+}
+
+.ssk-mlab__progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.65rem;
+  align-items: center;
+  margin: 1rem 0;
+  padding: 0.9rem 1rem;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-line);
+  border-radius: 14px;
+}
+
+.ssk-mlab__track {
+  grid-column: 1 / -1;
+  height: 10px;
+  background: #e5ded2;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .ssk-mlab__track {
+  background: #2a3b54;
+}
+
+.ssk-mlab__track span {
+  display: block;
+  height: 100%;
+  background: var(--ml-green);
+}
+
+.ssk-mlab__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.ssk-mlab__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ssk-mlab button,
+.ssk-mlab select,
+.ssk-mlab input {
+  font: inherit;
+}
+
+.ssk-mlab button {
+  cursor: pointer;
+  min-height: 44px;
+  border: 1px solid var(--ml-line);
+  border-radius: 10px;
+  background: var(--ml-card);
+  color: var(--ml-ink);
+  padding: 0.65rem 0.9rem;
+  font-weight: 650;
+  text-align: left;
+}
+
+.ssk-mlab button:hover {
+  border-color: var(--ml-blue);
+  background: var(--ml-pale);
+}
+
+.ssk-mlab button:focus-visible,
+.ssk-mlab select:focus-visible,
+.ssk-mlab input:focus-visible,
+.ssk-mlab a:focus-visible,
+.ssk-mlab__mission-title:focus-visible {
+  outline: 3px solid #b94c36;
+  outline-offset: 3px;
+}
+
+.ssk-mlab button[aria-current="true"],
+.ssk-mlab__primary {
+  background: #15263f;
+  color: #fff;
+  border-color: #15263f;
+}
+
+html[data-theme="dark"] .ssk-mlab button[aria-current="true"],
+html[data-theme="dark"] .ssk-mlab__primary {
+  background: #d7e3f4;
+  color: #15263f;
+  border-color: #d7e3f4;
+}
+
+.ssk-mlab button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.ssk-mlab button[aria-pressed="true"] {
+  background: var(--ml-pale);
+  border-color: var(--ml-blue);
+}
+
+.ssk-mlab__navbtn {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.ssk-mlab__navbtn strong,
+.ssk-mlab__navbtn span {
+  min-width: 0;
+}
+
+.ssk-mlab__done {
+  color: var(--ml-green);
+}
+
+.ssk-mlab__navbtn[aria-current="true"] .ssk-mlab__done {
+  color: inherit;
+}
+
+.ssk-mlab__stage {
+  min-width: 0;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-line);
+  border-radius: 18px;
+  padding: clamp(1rem, 3vw, 1.6rem);
+}
+
+.ssk-mlab__options,
+.ssk-mlab__cards {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.ssk-mlab__options button,
+.ssk-mlab__card button {
+  width: 100%;
+}
+
+.ssk-mlab__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.6rem 0;
+}
+
+.ssk-mlab__toolbar button {
+  width: auto;
+}
+
+.ssk-mlab__panel,
+.ssk-mlab__card,
+.ssk-mlab__metric {
+  padding: 0.85rem;
+  background: color-mix(in srgb, var(--ml-paper) 80%, white);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.ssk-mlab__card {
+  border: 1px solid var(--ml-line);
+  margin: 0.6rem 0;
+}
+
+.ssk-mlab__timeline,
+.ssk-mlab__seq {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ssk-mlab__trow,
+.ssk-mlab__srow {
+  display: grid;
+  grid-template-columns: 5.6rem repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+
+.ssk-mlab__srow {
+  grid-template-columns: 4.4rem repeat(8, minmax(0, 1fr));
+}
+
+.ssk-mlab__lane,
+.ssk-mlab__srow span:first-child {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ssk-mlab__cell,
+.ssk-mlab__beat {
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  background: #e4dfd7;
+}
+
+html[data-theme="dark"] .ssk-mlab__cell,
+html[data-theme="dark"] .ssk-mlab__beat {
+  background: #2a3b54;
+}
+
+.ssk-mlab__cell--axis {
+  background: transparent;
+  min-height: 22px;
+}
+
+.ssk-mlab__cell.is-human {
+  background: #d2e0f4;
+  color: #15263f;
+}
+
+.ssk-mlab__cell.is-model {
+  background: #d9e7d9;
+  color: #15263f;
+}
+
+.ssk-mlab__cell.is-active,
+.ssk-mlab__beat.is-active {
+  box-shadow: inset 0 0 0 3px var(--ml-red);
+}
+
+.ssk-mlab__beat {
+  min-height: 22px;
+}
+
+.ssk-mlab__beat.is-on {
+  background: var(--ml-blue);
+}
+
+.ssk-mlab__beat--bass.is-on {
+  background: var(--ml-red);
+}
+
+.ssk-mlab__beat--drum.is-on {
+  background: var(--ml-green);
+}
+
+.ssk-mlab__beat.is-muted {
+  opacity: 0.28;
+}
+
+.ssk-mlab__field {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.7rem 0;
+}
+
+.ssk-mlab select {
+  min-height: 44px;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--ml-line);
+  border-radius: 8px;
+  background: var(--ml-card);
+  color: var(--ml-ink);
+}
+
+.ssk-mlab input[type="range"] {
+  width: 100%;
+  accent-color: var(--ml-blue);
+}
+
+.ssk-mlab__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.ssk-mlab__metric strong {
+  display: block;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  line-height: 1.2;
+}
+
+.ssk-mlab__meter {
+  height: 12px;
+  border-radius: 10px;
+  background: #e1dbd3;
+  overflow: hidden;
+  margin: 0.45rem 0;
+}
+
+.ssk-mlab__meter span {
+  display: block;
+  height: 100%;
+  background: var(--ml-blue);
+}
+
+.ssk-mlab__feedback {
+  min-height: 3.4rem;
+  margin-top: 1rem;
+  padding: 0.8rem 0.95rem;
+  border-left: 4px solid var(--ml-blue);
+  background: var(--ml-pale);
+  border-radius: 0 8px 8px 0;
+}
+
+.ssk-mlab__feedback.is-ok {
+  border-color: var(--ml-green);
+}
+
+.ssk-mlab__feedback.is-warn {
+  border-color: var(--ml-red);
+}
+
+.ssk-mlab__pass {
+  font-weight: 700;
+  color: var(--ml-green);
+}
+
+.ssk-mlab__next,
+.ssk-mlab__footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.ssk-mlab__footer {
+  padding-top: 1rem;
+  border-top: 1px solid var(--ml-line);
+}
+
+@media (max-width: 790px) {
+  .ssk-mlab__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ssk-mlab__nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 400px) {
+  .ssk-mlab__trow {
+    grid-template-columns: 4.1rem repeat(6, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .ssk-mlab__srow {
+    grid-template-columns: 3.4rem repeat(8, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .ssk-mlab__metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssk-mlab *,
+  .ssk-mlab *::before,
+  .ssk-mlab *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
