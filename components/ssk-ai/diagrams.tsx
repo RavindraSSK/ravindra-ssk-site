@@ -785,6 +785,115 @@ export function OfflineNetworkSimDiagram() {
   );
 }
 
+export function VoyagerEvalDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Access program — partner collaboration, not a public API",
+        "Agreed task",
+        "Candidate result",
+        "Tests and review",
+        "Documented evidence",
+      ]}
+    />
+  );
+}
+
+export function DuplexOverlapDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Fictional conversation step (not measured latency)",
+        "Turn-based: user finishes, then the assistant replies",
+        "Simultaneous: assistant can listen while speaking",
+        "Late user correction observed",
+        "Model may still misunderstand the correction",
+      ]}
+    />
+  );
+}
+
+export function LyriaEditLoopDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Timestamped musical outline",
+        "Render sound",
+        "Change one instrument layer or section",
+        "Keep the regions that should stay the same",
+        "Listen and compare — continuity is not guaranteed",
+      ]}
+    />
+  );
+}
+
+export function MhsAuthorizeDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Authorization card — proposed action",
+        "Policy check",
+        "Device constraints and interlocks",
+        "Mock result — illustrative only, no real device",
+      ]}
+    />
+  );
+}
+
+export function ConjectureEvidenceDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Fictional classroom claim",
+        "Observation",
+        "Candidate explanation",
+        "Independently replicated result",
+        "Match the claim to the strength of the evidence",
+      ]}
+    />
+  );
+}
+
+export function OpenWeightFitDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Read total parameters, not only active parameters",
+        "Raw weights = total B × bits ÷ 8, in decimal GB",
+        "Compare with the device budget",
+        "Treat the result as a lower bound — KV cache, encoders and buffers still apply",
+      ]}
+    />
+  );
+}
+
+export function CostPerSuccessDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Fictional batch cost (numerator)",
+        "Verified successful tasks (denominator)",
+        "Cost per successful task = total batch cost ÷ verified successes",
+        "Judge useful completed work, not token count alone",
+      ]}
+    />
+  );
+}
+
+export function MotionControlLoopDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Observe",
+        "Plan",
+        "Act within constraints",
+        "Check evidence",
+        "Revise or escalate",
+      ]}
+    />
+  );
+}
+
 const diagrams = {
   "qwen-moe": QwenMoeDiagram,
   "mai-thinking": MaiThinkingDiagram,
@@ -825,6 +934,14 @@ const diagrams = {
   "semantic-ranking": SemanticRankingDiagram,
   "confidence-tiers": ConfidenceTiersDiagram,
   "offline-network-sim": OfflineNetworkSimDiagram,
+  "voyager-eval": VoyagerEvalDiagram,
+  "duplex-overlap": DuplexOverlapDiagram,
+  "lyria-edit-loop": LyriaEditLoopDiagram,
+  "mhs-authorize": MhsAuthorizeDiagram,
+  "conjecture-evidence": ConjectureEvidenceDiagram,
+  "open-weight-fit": OpenWeightFitDiagram,
+  "cost-per-success": CostPerSuccessDiagram,
+  "motion-control-loop": MotionControlLoopDiagram,
 } satisfies Record<CodedDiagramId, () => ReactElement>;
 
 export function CodedDiagram({ id, caption }: { id: CodedDiagramId; caption: string }) {
