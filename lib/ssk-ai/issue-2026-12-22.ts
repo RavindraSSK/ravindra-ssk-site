@@ -10,8 +10,8 @@ import type { SskAiIssue, SskAiStory } from "./types";
  * Mapping notes:
  * - Story copy follows 02-final-publication.md. Reported examples stay distinct
  *   from illustrative applications. Availability and limitations stay with the claim.
- * - Primary sources were opened on December 21 evening CT. December 21 had not
- *   closed at draft time, so a final date-boundary check is still a release gate.
+ * - Primary sources were checked on December 21 evening CT. Ravi approved an
+ *   early edition; a post-window check may identify subsequent updates.
  * - Visuals: package cover and 1200×630 social cover converted to WebP at native
  *   size; story PNGs likewise. The SSK AI Hub logo is the package original, copied
  *   unchanged. Artwork is conceptual, not documentary.
@@ -401,8 +401,8 @@ export const issueDecember22_2026: SskAiIssue = {
     periodEnd: "2026-12-21",
     periodLabel: "December 15–21, 2026",
   },
-  datePublished: "2026-12-22",
-  dateLabel: "December 22, 2026",
+  datePublished: "2026-12-21",
+  dateLabel: "December 21, 2026",
   cardTitle: "SSK AI: AI in Motion",
   title: "AI Technology Updates: December 15–21, 2026 — AI in Motion",
   heading: "AI in Motion: When AI Stops Waiting for the Next Prompt",
@@ -577,5 +577,5 @@ export const issueDecember22_2026: SskAiIssue = {
   linkedInPost:
     "AI news should be something you can explore, not just scroll past. This week at SSK AI Hub, eleven announcements become seven interactive missions. The theme: AI in Motion — See. Create. Act. Discover.",
   generalSourceNote:
-    "Coverage: December 15–21, 2026; dates are announcement or release dates. Research snapshot: December 21 evening Central Time. December 21 had not closed when this draft was prepared, so a final date-boundary check is still required before publication. Every story links its primary source. Figures and capabilities are as reported by the named organisations; no benchmarks were rerun and none are claimed. Alternates that overlapped a selected theme, or that were not primary-verified, are excluded. Reported examples and illustrative applications are labelled separately. Mission Lab timings, audio and costs are educational examples. The Mission Lab itself does not call the network or store your inputs. Artwork is original conceptual illustration; diagrams are conceptual workflows, not vendor architecture.",
+    "Coverage window: December 15–21, 2026; dates are announcement or release dates. Early edition: research checked on December 21 evening Central Time, before the reporting window closed; later eligible announcements may be added after the final check. Every story links its primary source. Figures and capabilities are as reported by the named organisations; no benchmarks were rerun and none are claimed. Alternates that overlapped a selected theme, or that were not primary-verified, are excluded. Reported examples and illustrative applications are labelled separately. Mission Lab timings, audio and costs are educational examples. The Mission Lab itself does not call the network or store your inputs. Artwork is original conceptual illustration; diagrams are conceptual workflows, not vendor architecture.",
 };

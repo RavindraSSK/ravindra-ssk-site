@@ -67,7 +67,7 @@ fs.mkdirSync(OUT, { recursive: true });
   check(logoSrc && logoSrc.includes("ssk-logo.png"), "logo src");
 
   const html = await page.content();
-  check(html.includes('"datePublished":"2026-12-22"'), "datePublished remains December 22");
+  check(html.includes('"datePublished":"2026-12-21"'), "datePublished reflects the approved early release on December 21");
   check(html.includes("The Mission Lab itself does not call the network or store your inputs"), "privacy statement scoped to Mission Lab");
   check(!html.includes("nothing on this page calls the network"), "page does not claim the whole page makes no network calls");
 
