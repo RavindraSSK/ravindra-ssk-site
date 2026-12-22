@@ -16,7 +16,8 @@ import type { SskAiIssue, SskAiStory } from "./types";
  *   size; story PNGs likewise. The SSK AI Hub logo is the package original, copied
  *   unchanged. Artwork is conceptual, not documentary.
  * - Mission Lab is a React port of interactive-lab.html. All timings, audio and
- *   costs are educational examples. Nothing calls the network or stores data.
+ *   costs are educational examples. The Mission Lab itself does not call the
+ *   network or store visitor inputs.
  */
 
 const IMG = "/ssk-ai/2026-12-22";
@@ -524,7 +525,7 @@ export const issueDecember22_2026: SskAiIssue = {
       heading: "Earn a completed mission record",
       body: [
         "Open the SSK AI Mission Lab on this page. Explore the conversation simulation, mix a synthetic track, review mock device requests, classify evidence, estimate model weight storage and decide which fictional workflow costs less. Complete the missions to earn a seven-mission report you can download.",
-        "No accounts, AI API calls, tracking or external hardware are required. All demo timing, audio and costs are educational examples.",
+        "The Mission Lab needs no account, AI API call, or external hardware. It does not track you or store your inputs. All demo timing, audio and costs are educational examples.",
       ],
     },
     {
@@ -576,5 +577,5 @@ export const issueDecember22_2026: SskAiIssue = {
   linkedInPost:
     "AI news should be something you can explore, not just scroll past. This week at SSK AI Hub, eleven announcements become seven interactive missions. The theme: AI in Motion — See. Create. Act. Discover.",
   generalSourceNote:
-    "Coverage: December 15–21, 2026; dates are announcement or release dates. Research snapshot: December 21 evening Central Time. December 21 had not closed when this draft was prepared, so a final date-boundary check is still required before publication. Every story links its primary source. Figures and capabilities are as reported by the named organisations; no benchmarks were rerun and none are claimed. Alternates that overlapped a selected theme, or that were not primary-verified, are excluded. Reported examples and illustrative applications are labelled separately. Mission Lab timings, audio and costs are educational examples; nothing on this page calls the network or stores your inputs. Artwork is original conceptual illustration; diagrams are conceptual workflows, not vendor architecture.",
+    "Coverage: December 15–21, 2026; dates are announcement or release dates. Research snapshot: December 21 evening Central Time. December 21 had not closed when this draft was prepared, so a final date-boundary check is still required before publication. Every story links its primary source. Figures and capabilities are as reported by the named organisations; no benchmarks were rerun and none are claimed. Alternates that overlapped a selected theme, or that were not primary-verified, are excluded. Reported examples and illustrative applications are labelled separately. Mission Lab timings, audio and costs are educational examples. The Mission Lab itself does not call the network or store your inputs. Artwork is original conceptual illustration; diagrams are conceptual workflows, not vendor architecture.",
 };

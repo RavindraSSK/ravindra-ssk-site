@@ -9,10 +9,11 @@ import type { MissionLab as MissionLabData } from "@/lib/ssk-ai/types";
  * Seven-mission lab for Weekly No. 19 (December 15–21, 2026), ported from the
  * package's standalone interactive-lab.html.
  *
- * Ground rules:
- * - Fully client-side. No network, storage, camera, microphone, or model calls.
+ * Ground rules for this Mission Lab only:
+ * - The lab itself makes no network, storage, camera, microphone, or model calls.
  * - Audio starts only from an explicit Play and stops on navigation, stop, or unmount.
  * - Every timing, weight, and cost figure is fictional or an idealized lower bound.
+ * - Tone generation and timer cleanup stay outside React state updaters.
  */
 
 const MISSIONS = [
@@ -234,31 +235,26 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
   const currentRef = useRef(0);
   const bassRef = useRef(true);
   const drumsRef = useRef(true);
-
-  useEffect(() => {
-    currentRef.current = current;
-  }, [current]);
-  useEffect(() => {
-    bassRef.current = bassOn;
-  }, [bassOn]);
-  useEffect(() => {
-    drumsRef.current = drumsOn;
-  }, [drumsOn]);
+  const stepRef = useRef(-1);
+  const beatRef = useRef(-1);
+  const musicPlayingRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const completed = passed.filter(Boolean).length;
   const mission = MISSIONS[current];
   const weights = MODELS[modelIndex].totalB * (bits / 8);
 
-  function stopTimeline() {
+  function stopTimeline(updateUi = true) {
     if (timelineTimer.current !== null) {
       window.clearInterval(timelineTimer.current);
       timelineTimer.current = null;
     }
-    setPlayingTimeline(false);
+    if (updateUi && mountedRef.current) setPlayingTimeline(false);
   }
 
-  function stopMusic() {
+  function stopMusic(updateUi = true) {
     playToken.current += 1;
+    musicPlayingRef.current = false;
     if (musicTimer.current !== null) {
       window.clearInterval(musicTimer.current);
       musicTimer.current = null;
@@ -274,21 +270,29 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
     if (audioCtx.current?.state === "running") {
       void audioCtx.current.suspend().catch(() => undefined);
     }
-    setMusicPlaying(false);
-    setBeat(-1);
+    beatRef.current = -1;
+    if (updateUi && mountedRef.current) {
+      setMusicPlaying(false);
+      setBeat(-1);
+    }
   }
 
-  function stopAll() {
-    stopTimeline();
-    stopMusic();
+  function stopAll(updateUi = true) {
+    stopTimeline(updateUi);
+    stopMusic(updateUi);
   }
 
   useEffect(() => {
+    mountedRef.current = true;
     const onHide = () => stopAll();
     window.addEventListener("pagehide", onHide);
     return () => {
+      mountedRef.current = false;
       window.removeEventListener("pagehide", onHide);
-      stopAll();
+      stopAll(false);
+      const ctx = audioCtx.current;
+      audioCtx.current = null;
+      if (ctx && ctx.state !== "closed") void ctx.close().catch(() => undefined);
     };
     // Stop playback if the lab unmounts or the page is hidden.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -296,6 +300,11 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
 
   function show(index: number, focus = false) {
     stopAll();
+    currentRef.current = index;
+    bassRef.current = true;
+    drumsRef.current = true;
+    stepRef.current = -1;
+    beatRef.current = -1;
     setCurrent(index);
     setMode(0);
     setStep(-1);
@@ -351,6 +360,11 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
 
   function resetAll() {
     stopAll();
+    currentRef.current = 0;
+    bassRef.current = true;
+    drumsRef.current = true;
+    stepRef.current = -1;
+    beatRef.current = -1;
     setPassed(Array(MISSIONS.length).fill(false));
     setDetail(Array(MISSIONS.length).fill(""));
     setCurrent(0);
@@ -368,18 +382,15 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
     window.requestAnimationFrame(() => titleRef.current?.focus());
   }
 
+  function setTimelineStep(next: number) {
+    stepRef.current = next;
+    setStep(next);
+  }
+
   function drawTimelineAdvance() {
-    setStep((prev) => {
-      const next = Math.min(prev + 1, 5);
-      if (next === 5) {
-        if (timelineTimer.current !== null) {
-          window.clearInterval(timelineTimer.current);
-          timelineTimer.current = null;
-        }
-        setPlayingTimeline(false);
-      }
-      return next;
-    });
+    const next = Math.min(stepRef.current + 1, 5);
+    setTimelineStep(next);
+    if (next === 5) stopTimeline();
   }
 
   function tone(freq: number, type: OscillatorType, vol: number, duration: number) {
@@ -402,34 +413,38 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
   }
 
   function tickMusic() {
-    setBeat((prev) => {
-      const next = (prev + 1) % 8;
-      tone(LEAD[next], "sine", 0.085, 0.19);
-      if (bassRef.current) tone(BASS[next], "triangle", 0.055, 0.17);
-      if (drumsRef.current && DRUMS[next]) tone(70, "sine", 0.08, 0.08);
-      return next;
-    });
+    if (!musicPlayingRef.current) return;
+    const next = (beatRef.current + 1) % 8;
+    beatRef.current = next;
+    setBeat(next);
+    tone(LEAD[next], "sine", 0.085, 0.19);
+    if (bassRef.current) tone(BASS[next], "triangle", 0.055, 0.17);
+    if (drumsRef.current && DRUMS[next]) tone(70, "sine", 0.08, 0.08);
+  }
+
+  function startMusicLoop(status: string) {
+    if (!musicPlayingRef.current || currentRef.current !== 2) return;
+    setAudioStatus(status);
+    tickMusic();
+    musicTimer.current = window.setInterval(tickMusic, 250);
   }
 
   async function playMusic() {
-    if (musicTimer.current !== null) return;
+    if (musicPlayingRef.current || musicTimer.current !== null) return;
     const token = ++playToken.current;
+    musicPlayingRef.current = true;
     setMusicPlaying(true);
     try {
       const Ctor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (Ctor) {
-        audioCtx.current = audioCtx.current ?? new Ctor();
+        if (!audioCtx.current || audioCtx.current.state === "closed") audioCtx.current = new Ctor();
         await audioCtx.current.resume();
       }
-      if (token !== playToken.current || currentRef.current !== 2) return;
-      setAudioStatus(Ctor ? "Playing original synthetic loop." : "Visual playback only: audio unsupported.");
-      tickMusic();
-      musicTimer.current = window.setInterval(tickMusic, 250);
+      if (token !== playToken.current || currentRef.current !== 2 || !musicPlayingRef.current) return;
+      startMusicLoop(Ctor ? "Playing original synthetic loop." : "Visual playback only: audio unsupported.");
     } catch {
-      if (token === playToken.current && currentRef.current === 2) {
-        setAudioStatus("Visual playback only: audio unavailable.");
-        tickMusic();
-        musicTimer.current = window.setInterval(tickMusic, 250);
+      if (token === playToken.current && currentRef.current === 2 && musicPlayingRef.current) {
+        startMusicLoop("Visual playback only: audio unavailable.");
       }
     }
   }
@@ -540,7 +555,7 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
                   onClick={() => {
                     stopTimeline();
                     setMode(0);
-                    setStep(-1);
+                    setTimelineStep(-1);
                   }}
                 >
                   Turn-based
@@ -551,7 +566,7 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
                   onClick={() => {
                     stopTimeline();
                     setMode(1);
-                    setStep(-1);
+                    setTimelineStep(-1);
                   }}
                 >
                   Full-duplex
@@ -587,15 +602,17 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
                   className="ssk-mlab__primary"
                   disabled={playingTimeline}
                   onClick={() => {
-                    if (step === 5) setStep(-1);
+                    if (stepRef.current === 5) setTimelineStep(-1);
                     setPlayingTimeline(true);
                     drawTimelineAdvance();
-                    timelineTimer.current = window.setInterval(drawTimelineAdvance, 850);
+                    if (stepRef.current < 5) {
+                      timelineTimer.current = window.setInterval(drawTimelineAdvance, 850);
+                    }
                   }}
                 >
                   Play timeline
                 </button>
-                <button type="button" disabled={!playingTimeline} onClick={stopTimeline}>
+                <button type="button" disabled={!playingTimeline} onClick={() => stopTimeline()}>
                   Pause
                 </button>
                 <button
@@ -611,7 +628,7 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
                   type="button"
                   onClick={() => {
                     stopTimeline();
-                    setStep(-1);
+                    setTimelineStep(-1);
                   }}
                 >
                   Reset timeline
@@ -665,7 +682,9 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
                   type="button"
                   aria-pressed={bassOn}
                   onClick={() => {
-                    setBassOn((value) => !value);
+                    const next = !bassRef.current;
+                    bassRef.current = next;
+                    setBassOn(next);
                     setChanged(true);
                     setAudioStatus("Accompaniment changed. Lead pattern unchanged.");
                   }}
@@ -676,7 +695,9 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
                   type="button"
                   aria-pressed={drumsOn}
                   onClick={() => {
-                    setDrumsOn((value) => !value);
+                    const next = !drumsRef.current;
+                    drumsRef.current = next;
+                    setDrumsOn(next);
                     setChanged(true);
                     setAudioStatus("Accompaniment changed. Lead pattern unchanged.");
                   }}
