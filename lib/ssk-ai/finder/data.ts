@@ -59,7 +59,7 @@ export const TEXT_MODELS: readonly TextModel[] = [
     score: { low: 59, high: 65 },
     taskCost: { low: 1.44, high: 11.54 },
     brief: "The highest score in this list, for work where a mistake costs more than the bill.",
-    goodAt: "Long coding jobs, agents that run for many steps, and demanding knowledge work. Anthropic suggests it as the default for most workloads.",
+    goodAt: "Long coding jobs, agents that run for many steps, and demanding knowledge work.",
     watch: "Its top score needs the heaviest thinking setting, which cost about eight times as much per test task as the lightest one.",
     supportedUntil: "December 21, 2027",
     source: CLAUDE_PRICING,
@@ -123,7 +123,7 @@ export const TEXT_MODELS: readonly TextModel[] = [
     taskCost: { low: 0.56, high: 7.96 },
     brief: "Close to the top scores at half the token price of Opus 5.6.",
     goodAt: "Everyday coding, analysis and agents, where you want a strong answer without the top price.",
-    watch: "At its heaviest thinking setting a test task cost nearly as much as on Neon, so the saving depends on the setting.",
+    watch: "At its heaviest thinking setting a test task cost slightly more than on Neon, so the lower token price does not always mean a lower bill.",
     supportedUntil: "December 21, 2027",
     source: CLAUDE_PRICING,
   },
@@ -138,7 +138,7 @@ export const TEXT_MODELS: readonly TextModel[] = [
     score: { low: 21, high: 55 },
     taskCost: { low: 0.15, high: 3.8 },
     free: true,
-    brief: "The cheapest model here with a score above 50, and you can start for free.",
+    brief: "The lowest token price here for a score above 50, and you can start for free.",
     goodAt: "Everyday apps, agents with many steps, and learning, because the free tier covers input and output.",
     watch: "The gap between its light and heavy settings is wide: 21 against 55. On the free tier, Google may use your content to improve its products.",
     source: GEMINI_PRICING,
@@ -200,7 +200,7 @@ export const TEXT_MODELS: readonly TextModel[] = [
     output: 0.35,
     score: { low: 34, high: 37 },
     taskCost: { low: 0.066, high: 0.0932 },
-    brief: "The lowest token price in this list, with a mid-range score.",
+    brief: "The lowest input price in this list, with a mid-range score.",
     goodAt: "High-volume jobs: sorting, extracting, tagging, and small steps handed over by a stronger model.",
     watch: "Do not give it your hardest reasoning. Check Meta's region and account rules before you build on it.",
     source: { label: "Muse Ember 1.1 on OpenRouter", href: "https://openrouter.ai/meta/muse-ember-1.1" },
@@ -432,10 +432,15 @@ export type MediaJob = {
   units: { small: number; medium: number; large: number };
   /** Model ids, best first, for each priority. */
   order: { cost: readonly string[]; balanced: readonly string[]; quality: readonly string[] };
-  /** Why the order is what it is. */
-  basis: string;
+  /** Why the first model of each order comes first. */
+  basis: { cost: string; balanced: string; quality: string };
+  /** "None of the ___ models here has a free API tier." */
+  noun: string;
   test: string;
 };
+
+const VIDEO_BASIS =
+  "It is the only video model whose price we could check on the maker's own page, so there is no real comparison yet. Kling v4.5, in preview on Alibaba Model Studio, makes longer clips of up to 45 seconds.";
 
 export const JOBS: readonly (TextJob | MediaJob)[] = [
   {
@@ -444,7 +449,7 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
     label: "Coding",
     hint: "Write, fix and review code",
     tokens: { input: 8_000, output: 2_000 },
-    bar: { min: 34, strong: 55 },
+    bar: { min: 30, strong: 50 },
     test: "Take three bugs you have already fixed. Give each model the code from before the fix, run your tests on its answer, and count how many pass the first time.",
   },
   {
@@ -453,7 +458,7 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
     label: "Agents",
     hint: "Many steps, tools and files",
     tokens: { input: 30_000, output: 4_000 },
-    bar: { min: 37, strong: 55 },
+    bar: { min: 35, strong: 50 },
     test: "Give each model the same five-step task with one step that must fail. See whether it notices, stops or recovers, and add up the cost of every call, not only the last one.",
   },
   {
@@ -462,7 +467,7 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
     label: "Research and long documents",
     hint: "Read, compare and summarize",
     tokens: { input: 60_000, output: 3_000 },
-    bar: { min: 34, strong: 54 },
+    bar: { min: 30, strong: 50 },
     test: "Use one long document you know well. Ask five questions with answers on different pages, and check every page reference yourself.",
   },
   {
@@ -471,7 +476,7 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
     label: "Chat assistant",
     hint: "Answer customers or students",
     tokens: { input: 1_500, output: 400 },
-    bar: { min: 24, strong: 37 },
+    bar: { min: 20, strong: 35 },
     test: "Collect twenty real questions, including three it should refuse or hand over. Read the answers side by side without looking at the model names.",
   },
   {
@@ -480,7 +485,7 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
     label: "Writing and study",
     hint: "Drafts, notes and explanations",
     tokens: { input: 3_000, output: 1_000 },
-    bar: { min: 34, strong: 54 },
+    bar: { min: 30, strong: 50 },
     test: "Give each model the same rough notes. Compare how much you have to change before you would put your name on the result.",
   },
   {
@@ -489,7 +494,7 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
     label: "High-volume simple tasks",
     hint: "Sort, tag and extract",
     tokens: { input: 800, output: 100 },
-    bar: { min: 24, strong: 34 },
+    bar: { min: 20, strong: 30 },
     test: "Label 100 items by hand first. Run every model on the same 100 and compare the error rate next to the price.",
   },
   {
@@ -504,7 +509,12 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
       balanced: ["nano-banana-3", "gpt-image-2-6"],
       quality: ["gpt-image-2-6", "nano-banana-3"],
     },
-    basis: "For best quality, GPT Image 2.6 comes first because it ranked higher in Artificial Analysis blind votes in December 2026. Otherwise the lower price per image comes first.",
+    basis: {
+      cost: "Nano Banana 3 has the lower price for an image of about the same size.",
+      balanced: "Nano Banana 3 has a fixed, lower price for each image, and good control over small edits.",
+      quality: "GPT Image 2.6 ranked higher in Artificial Analysis blind votes in December 2026.",
+    },
+    noun: "image",
     test: "Use one brief with a product, a person and some text in the picture. Ask for the same small edit twice, and check what else changed.",
   },
   {
@@ -515,7 +525,12 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
     unit: "second",
     units: { small: 60, medium: 1_200, large: 12_000 },
     order: { cost: ["gemini-omni-1-2-flash"], balanced: ["gemini-omni-1-2-flash"], quality: ["gemini-omni-1-2-flash"] },
-    basis: "Only one video model here has a price we could check on the maker's own page. Kling v4.5, in preview on Alibaba Model Studio, makes longer clips of up to 45 seconds.",
+    basis: {
+      cost: VIDEO_BASIS,
+      balanced: VIDEO_BASIS,
+      quality: VIDEO_BASIS,
+    },
+    noun: "video",
     test: "Make the same eight-second scene three times. Look at hands, text and whether objects stay the same from start to end.",
   },
   {
@@ -530,7 +545,12 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
       balanced: ["gpt-live-1-2", "gemini-live-1", "gemini-live-duplex-1"],
       quality: ["gpt-live-1-2", "gemini-live-duplex-1", "gemini-live-1"],
     },
-    basis: "We found no neutral score that covers all three, so the order follows price, and whether the model can listen while it speaks.",
+    basis: {
+      cost: "Gemini Live 1 has the lowest price per minute for a short conversation. We found no neutral score that covers all three voice models.",
+      balanced: "GPT-Live-1.2 is the cheaper of the two that can listen while they speak. We found no neutral score that covers all three voice models.",
+      quality: "It can listen while it speaks, which makes a conversation feel natural. We found no neutral score that covers all three, so try the others by ear.",
+    },
+    noun: "voice",
     test: "Call it from a noisy room, interrupt it twice and change your mind once. Time how long it takes to react.",
   },
   {
@@ -545,7 +565,12 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
       balanced: ["voxtral-mini-3-1", "gemini-transcribe-1", "voxtral-small-3-1"],
       quality: ["voxtral-small-3-1", "voxtral-mini-3-1", "gemini-transcribe-1"],
     },
-    basis: "Lowest cost follows the price per minute. For quality, Mistral names Voxtral Small as its most accurate model; that is the maker's claim.",
+    basis: {
+      cost: "Gemini Transcribe 1 has the lowest price per minute here.",
+      balanced: "Voxtral Mini labels who is speaking, in 54 languages, for almost the lowest price.",
+      quality: "Mistral names Voxtral Small as its most accurate model. That is the maker's claim, not an independent result.",
+    },
+    noun: "transcription",
     test: "Use ten minutes of your own audio with names, numbers and two speakers. Count the wrong words, and check who said what.",
   },
 ];
@@ -555,7 +580,8 @@ export const JOBS: readonly (TextJob | MediaJob)[] = [
 export type Change = {
   date: string;
   name: string;
-  kind: "shutdown" | "price" | "reroute";
+  /** "earliest" is a first possible date, which the maker may still move. */
+  kind: "shutdown" | "earliest" | "price" | "reroute";
   what: string;
   action: string;
   /** Words people may search for: API ids and short names. */
@@ -653,8 +679,8 @@ export const CHANGES: readonly Change[] = [
   {
     date: "2027-03-15",
     name: "Gemini 2.5 Flash Image, the first Nano Banana",
-    kind: "shutdown",
-    what: "The earliest date Google gives for shutting it down.",
+    kind: "earliest",
+    what: "This is the earliest date Google gives, and it can still move.",
     action: "Google names Gemini 3.1 Flash-Lite Image. For newer features, look at Nano Banana 3.",
     ids: "gemini-2.5-flash-image nano banana google images",
     source: GEMINI_CHANGES,
@@ -671,8 +697,8 @@ export const CHANGES: readonly Change[] = [
   {
     date: "2027-05-07",
     name: "Gemini 3.1 Flash-Lite",
-    kind: "shutdown",
-    what: "The earliest date Google gives for shutting it down.",
+    kind: "earliest",
+    what: "This is the earliest date Google gives, and it can still move.",
     action: "Google names Gemini 3.5 Flash-Lite as the replacement.",
     ids: "gemini-3.1-flash-lite google",
     source: GEMINI_CHANGES,

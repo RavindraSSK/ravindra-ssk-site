@@ -89,10 +89,6 @@ html body:has(.hub-frame > .hub-page)::after {
   padding-top: 0;
 }
 
-.hub-frame > .page-shell > .ssk-experience__intro {
-  padding-top: var(--space-6);
-}
-
 .hub-nav__inner {
   display: flex;
   align-items: stretch;
@@ -2485,14 +2481,4 @@ html[data-hub-results] .hub-topic__count {
   .hub-panel {
     border: 1px solid CanvasText;
   }
-}
-
-/* The Model Finder: a line above the embedded tool, and a link below it. */
-.ssk-experience__intro {
-  padding-bottom: var(--space-6);
-}
-
-.ssk-experience__intro p {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-muted);
 }

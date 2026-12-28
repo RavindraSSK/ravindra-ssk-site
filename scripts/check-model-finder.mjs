@@ -77,14 +77,17 @@ for (const { id: job } of JOBS)
             if (priority === "balanced") {
               const strong = fits.filter(({ score }) => score.high >= bar.strong);
               check(result.belowBar === (strong.length === 0), `${where}: the "strong enough" note is wrong.`);
+              check(strong.length > 0 || fits.every(({ score }) => score.high <= model.score.high), `${where}: a higher score fits.`);
               check(strong.length === 0 || strong.every((each) => monthlyCost(each, result.workload) >= cost), `${where}: something strong is cheaper.`);
             }
           }
           const shown = [model.id, ...result.suggestions.map((each) => each.model.id)];
-          check(new Set(shown).size === shown.length || result.suggestions.length === 2, `${where}: a model is suggested twice.`);
+          check(new Set(shown).size === shown.length, `${where}: a model is suggested twice.`);
           for (const { kind, model: other, cost: price } of result.suggestions) {
             check(kind !== "save" || price < cost, `${where}: "spend less" costs more.`);
-            check(kind !== "up" || other.score.high > model.score.high, `${where}: "stronger" is not.`);
+            check(kind !== "up" || other.score.high >= model.score.high + 4, `${where}: "stronger" is not.`);
+            check(kind !== "think" || other.taskCost.high < model.taskCost.high, `${where}: "heavy thinking" costs more.`);
+            check(price > limit === result.suggestions.find((each) => each.kind === kind).overBudget, `${where}: a suggestion hides that it is over budget.`);
             check(kind !== "maker" || other.company !== model.company, `${where}: "another maker" is the same one.`);
           }
           check(!result.pair || result.pair.cost < cost, `${where}: two models cost more than one.`);

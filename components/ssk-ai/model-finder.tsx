@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 
 import { CHANGES, JOBS, TEXT_MODELS, type Change, type TextModel } from "@/lib/ssk-ai/finder/data";
@@ -47,6 +49,15 @@ function useAnswers() {
     window.dispatchEvent(new Event(EVENT));
   };
   return { answers, change };
+}
+
+/** A link to the finder from the site's own search changes the address without an event. */
+function AddressWatch() {
+  const params = useSearchParams();
+  useEffect(() => {
+    window.dispatchEvent(new Event(EVENT));
+  }, [params]);
+  return null;
 }
 
 const count = (value: number) => value.toLocaleString("en-US");
@@ -109,27 +120,51 @@ function CopyLink() {
 
 const priceOf = ({ input, output }: Pick<TextModel, "input" | "output">) => `${rate(input)} in, ${rate(output)} out`;
 
-const REASON: Record<Answers["priority"], (result: TextResult) => string> = {
-  balanced: ({ job, belowBar }) =>
-    belowBar
-      ? `Nothing that fits your answers reaches ${job.bar.strong}, the score we call strong enough for this job. This is the closest.`
-      : `It is the cheapest match with a score of ${job.bar.strong} or more, which we call strong enough for this job.`,
-  cost: ({ job }) => `It costs the least of the matches with a score of ${job.bar.min} or more, the lowest we accept for this job.`,
-  quality: () => "It has the highest independent score of the models that fit your answers.",
-};
+/** Why the rules led here. It has to stay true for every combination of answers. */
+function reason({ job, pick, belowBar, overBudget, only }: TextResult, { priority, needs }: Answers) {
+  const { min, strong } = job.bar;
+  if (only && needs.includes("free")) return "It is the only text model in this list with a free API tier, so your other answers do not change the pick.";
+  if (overBudget) return "Nothing that matches your answers fits the budget, so this is the match with the lowest price.";
+  if (priority === "quality") {
+    return `It has the highest independent score of the models that fit your answers.${
+      pick.model.score.high >= strong + 15 ? ` A score of ${strong} is enough for this job, so look at the cheaper choice below too.` : ""
+    }`;
+  }
+  if (priority === "cost") {
+    return `It has the lowest price of the matches with a score of ${min} or more, the least we accept for this job.${
+      belowBar ? ` It is below ${strong}, the score we call strong enough, so test it on your hardest cases.` : ""
+    }`;
+  }
+  return belowBar
+    ? `Nothing that fits your answers reaches ${strong}, the score we call strong enough for this job. This is the highest score that fits.`
+    : `It has the lowest price of the matches with a score of ${strong} or more, which we call strong enough for this job.`;
+}
 
-function suggestionText({ kind, model, cost }: Suggestion, { pick }: TextResult) {
+function suggestionText({ kind, model, cost }: Suggestion, { pick, job }: TextResult) {
   const points = Math.abs(model.score.high - pick.model.score.high);
   const less = pick.cost > 0 ? Math.round((1 - cost / pick.cost) * 100) : 0;
   const score = points === 0 ? "the same score" : `${points} ${points === 1 ? "point" : "points"} ${model.score.high > pick.model.score.high ? "higher" : "lower"}`;
-  if (kind === "save") return `${less}% cheaper for this work, ${score}. Good for the easy part of the job.`;
-  if (kind === "up") return cost < pick.cost
-    ? `${score}, and it costs less for this work.`
-    : `${score}, for ${usd(cost - pick.cost)} more a month. Try it if the first pick makes mistakes you notice.`;
-  return `From ${model.company}, ${score}. A second maker keeps you running if one is down or changes its prices.`;
+  const difference = Math.abs(cost - pick.cost) < 0.005 ? "at the same price" : cost > pick.cost ? `for ${usd(cost - pick.cost)} more a month` : `for ${usd(pick.cost - cost)} less a month`;
+  if (kind === "save") {
+    return `${less}% cheaper for this work, ${score}. ${
+      model.score.high >= job.bar.strong ? "Still strong enough for this job by our measure." : "Better for the easy part of the job than for the hard part."
+    }`;
+  }
+  if (kind === "up") return `${score}, ${difference}. Try it if the first pick makes mistakes you notice.`;
+  if (kind === "think") {
+    return `${score}, ${difference} at list price. But at its heaviest setting a hard test task cost ${usd(model.taskCost.high)}, against ${usd(pick.model.taskCost.high)} for ${pick.model.name}.`;
+  }
+  return `From ${model.company}, ${score}, ${difference}. A second maker keeps you running if one is down or changes its prices.`;
 }
 
-const SUGGESTION_LABEL: Record<Suggestion["kind"], string> = { save: "To spend less", up: "For a stronger answer", maker: "From another maker" };
+const SUGGESTION_LABEL: Record<Suggestion["kind"], string> = {
+  save: "To spend less",
+  think: "If you use heavy thinking",
+  up: "For a stronger answer",
+  maker: "From another maker",
+};
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function TextAnswer({ result, answers }: { result: TextResult; answers: Answers }) {
   const { pick, job, workload, pair, suggestions } = result;
@@ -148,12 +183,17 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
           <div>
             <dt>Your bill</dt>
             <dd>{usd(pick.cost)}</dd>
-            <dd>a month, estimated</dd>
+            <dd>a month, before thinking</dd>
           </div>
           <div>
             <dt>Score</dt>
             <dd>{model.score.high}</dd>
-            <dd>best of this list: {Math.max(...TEXT_MODELS.map(({ score }) => score.high))}</dd>
+            <dd>{model.score.low < model.score.high ? `with heavy thinking, ${model.score.low} with light` : "at its one tested setting"}</dd>
+          </div>
+          <div>
+            <dt>One hard test task</dt>
+            <dd>{usd(model.taskCost.high)}</dd>
+            <dd>{steep > 1.5 ? `with heavy thinking, ${usd(model.taskCost.low)} with light` : "at any setting"}</dd>
           </div>
           <div>
             <dt>Price per 1M tokens</dt>
@@ -163,11 +203,14 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
         </dl>
         {result.overBudget ? (
           <p className="finder-pick__alert">
-            <strong>Over your budget.</strong> Nothing here does this much work for less. Send fewer requests, or shorten the prompts.
+            <strong>Over your budget.</strong> Send fewer requests or shorten the prompts.
+            {result.withoutNeeds
+              ? ` Without the must-haves, ${result.withoutNeeds.model.name} would do this for ${usd(result.withoutNeeds.cost)} a month.`
+              : ""}
           </p>
         ) : null}
         <h4>Why this one</h4>
-        <p>{REASON[answers.priority](result)}</p>
+        <p>{reason(result, answers)}</p>
         <details className="finder-depth">
           <summary>Read it in depth</summary>
           <dl>
@@ -178,7 +221,11 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
             <dt>What thinking does to the bill</dt>
             <dd>
               {steep > 1.5
-                ? `Its score runs from ${model.score.low} with light thinking to ${model.score.high} with heavy thinking. The same test task cost from ${usd(model.taskCost.low)} to ${usd(model.taskCost.high)}. Start light, and turn it up only where answers fail.`
+                ? `Its score runs from ${model.score.low} with light thinking to ${model.score.high} with heavy thinking. The same test task cost from ${usd(model.taskCost.low)} to ${usd(model.taskCost.high)}. ${
+                    model.score.low < job.bar.min
+                      ? "Light thinking is below what we accept for this job, so start in the middle and test."
+                      : "Start light, and turn it up only where answers fail."
+                  }`
                 : `One test task cost about ${usd(model.taskCost.high)}, whatever the setting, so the token price tells you most of the story.`}
             </dd>
             <dt>How we worked out your bill</dt>
@@ -187,7 +234,7 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
               {model.long
                 ? ` Prompts over ${count(model.long.over)} tokens cost ${priceOf(model.long)} per million${workload.input > model.long.over ? ", and that price is used here" : ""}.`
                 : " The price is the same for long prompts."}{" "}
-              Thinking counts as output, so a heavy setting can cost several times more.
+              Thinking is not included. It counts as output, so a heavy setting can cost several times more.
             </dd>
             <dt>Test it in 15 minutes</dt>
             <dd>{job.test}</dd>
@@ -205,13 +252,13 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
         </details>
         <p className="finder-pick__links">
           <Source {...model.source} />
-          <CopyLink />
+          <CopyLink key={writeAnswers(answers)} />
         </p>
       </div>
 
       {suggestions.length > 0 ? (
-        <section className="finder-more" aria-label="Other suggestions">
-          <h3>Also worth a look</h3>
+        <section className="finder-more" aria-labelledby="finder-more-title">
+          <h3 id="finder-more-title">Also worth a look</h3>
           <ul className="list-reset">
             {suggestions.map((suggestion) => (
               <li key={suggestion.kind}>
@@ -219,7 +266,10 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
                 <p className="finder-more__name">
                   {suggestion.model.name} <span>{usd(suggestion.cost)} a month</span>
                 </p>
-                <p>{suggestionText(suggestion, result)}</p>
+                <p>
+                  {capital(suggestionText(suggestion, result))}
+                  {suggestion.overBudget && !result.overBudget ? <strong> Over your budget.</strong> : null}
+                </p>
               </li>
             ))}
             {pair ? (
@@ -240,8 +290,8 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
   );
 }
 
-function MediaAnswer({ result }: { result: MediaResult }) {
-  const { job, pick, units, others } = result;
+function MediaAnswer({ result, answers }: { result: MediaResult; answers: Answers }) {
+  const { job, pick, units, others, passed } = result;
   const { model } = pick;
   return (
     <>
@@ -266,11 +316,17 @@ function MediaAnswer({ result }: { result: MediaResult }) {
         </dl>
         {result.overBudget ? (
           <p className="finder-pick__alert">
-            <strong>Over your budget.</strong> Nothing here makes this much for less.
+            <strong>Over your budget.</strong> No match makes this much for less.
           </p>
         ) : null}
         <h4>Why this one</h4>
-        <p>{job.basis}</p>
+        <p>
+          {passed
+            ? `${passed.model.name} would come first, but it ${passed.reason === "free" ? "has no free API tier" : "is over your budget"}. ${
+                result.overBudget ? "This is the match with the lowest price." : "This is the next choice that fits."
+              }`
+            : job.basis[answers.priority]}
+        </p>
         <details className="finder-depth">
           <summary>Read it in depth</summary>
           <dl>
@@ -286,20 +342,23 @@ function MediaAnswer({ result }: { result: MediaResult }) {
         </details>
         <p className="finder-pick__links">
           <Source {...model.source} />
-          <CopyLink />
+          <CopyLink key={writeAnswers(answers)} />
         </p>
       </div>
       {others.length > 0 ? (
-        <section className="finder-more" aria-label="Other suggestions">
-          <h3>Also worth a look</h3>
+        <section className="finder-more" aria-labelledby="finder-more-title">
+          <h3 id="finder-more-title">Also worth a look</h3>
           <ul className="list-reset">
-            {others.map(({ model: other, cost }) => (
+            {others.map(({ model: other, cost, overBudget }) => (
               <li key={other.id}>
                 <p className="finder-more__label">{other.company}</p>
                 <p className="finder-more__name">
                   {other.name} <span>{usd(cost)} a month</span>
                 </p>
-                <p>{other.brief}</p>
+                <p>
+                  {other.brief}
+                  {overBudget && !result.overBudget ? <strong> Over your budget.</strong> : null}
+                </p>
               </li>
             ))}
           </ul>
@@ -319,16 +378,25 @@ export function ModelFinder() {
     hint: job.kind === "text" ? `${count(requests)} requests a month` : `${count(job.units[id])} ${job.unit}s a month`,
   }));
   const needs = NEEDS.filter((need) => job.kind === "text" || !("textOnly" in need));
-  const spoken = result.kind === "none" ? result.reason : `Best match: ${result.pick.model.name}, about ${usd(result.pick.cost)} a month.`;
+  const over = result.kind !== "none" && result.overBudget;
+  const spoken =
+    result.kind === "none"
+      ? result.reason
+      : `Best match: ${result.pick.model.name}, about ${usd(result.pick.cost)} a month${over ? ", which is over your budget" : ""}.`;
+  const wants =
+    job.kind === "text" ? PRIORITIES : PRIORITIES.map((each) => ({ ...each, hint: { balanced: "Useful, at a fair price", cost: "The lowest price", quality: "Price comes second" }[each.id] }));
 
   return (
     <div className="finder">
+      <Suspense>
+        <AddressWatch />
+      </Suspense>
       <form className="finder__ask" onSubmit={(event) => event.preventDefault()} aria-label="Your answers">
         <Choices legend="What is the job?" name="job" options={JOBS} value={answers.job} onChange={(id) => change({ job: id })} />
         <Choices
           legend="What matters most?"
           name="want"
-          options={PRIORITIES}
+          options={wants}
           value={answers.priority}
           onChange={(id) => change({ priority: id as Answers["priority"] })}
         />
@@ -364,10 +432,10 @@ export function ModelFinder() {
           </div>
         </fieldset>
         {/* On a phone the answer is below the questions, so the match stays in view while choosing. */}
-        <a className="finder-now" href="#your-match">
+        <Link className="finder-now" href="#your-match">
           <span>{result.kind === "none" ? "No match for all of that" : result.pick.model.name}</span>
-          <span>{result.kind === "none" ? "See why" : `${usd(result.pick.cost)} a month. See why`}</span>
-        </a>
+          <span>{result.kind === "none" ? "See why" : `${usd(result.pick.cost)} a month${over ? ", over budget" : ""}. See why`}</span>
+        </Link>
       </form>
 
       <div className="finder__answer" id="your-match">
@@ -383,7 +451,7 @@ export function ModelFinder() {
         ) : result.kind === "text" ? (
           <TextAnswer key={result.pick.model.id} result={result} answers={answers} />
         ) : (
-          <MediaAnswer key={result.pick.model.id} result={result} />
+          <MediaAnswer key={result.pick.model.id} result={result} answers={answers} />
         )}
       </div>
     </div>
@@ -466,7 +534,11 @@ export function BillCalculator() {
       </div>
       {valid ? (
         <>
-          <p className="sr-only" role="status">
+          {job.kind === "media" && !typed ? (
+            <p className="finder-bill__note">These are text models, so the numbers start from a coding example.</p>
+          ) : null}
+          {/* Quiet until the reader types here; the answer above has its own announcement. */}
+          <p className="sr-only" role={typed ? "status" : undefined}>
             From {usd(rows[0].cost)} a month with {rows[0].model.name} to {usd(top)} with {rows.at(-1)!.model.name}.
           </p>
           <ol className="finder-bars list-reset">
@@ -504,6 +576,7 @@ const useToday = () =>
 
 const KIND: Record<Change["kind"], [ahead: string, past: string]> = {
   shutdown: ["Stops working", "Stopped working"],
+  earliest: ["Could stop from this day", "May have stopped"],
   price: ["Price goes up", "Price went up"],
   reroute: ["Will be replaced for you", "Replaced for you"],
 };

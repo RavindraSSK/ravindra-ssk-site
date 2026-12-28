@@ -84,7 +84,7 @@ export default function ModelFinderPage() {
         <ul className="list-reset">
           {PARTS.map(({ id, label }) => (
             <li key={id}>
-              <a href={`#${id}`}>{label}</a>
+              <Link href={`#${id}`}>{label}</Link>
             </li>
           ))}
         </ul>
@@ -140,11 +140,11 @@ export default function ModelFinderPage() {
       <section className="container finder-part" id="bill" aria-labelledby="bill-title">
         <h2 id="bill-title">Estimate your bill</h2>
         <p className="finder-part__intro">
-          The numbers start from your answers above. Change them to match your app, and every text model is priced for the same work, cheapest first.
+          For a text job, the numbers start from your answers above. Change them to match your app, and every text model is priced for the same work, cheapest first.
         </p>
         <BillCalculator />
         <p className="finder-part__note">
-          List prices in US dollars, before tax. Thinking, tools and web search cost extra. Batch jobs and repeated prompts can cost half or less.
+          List prices in US dollars, before tax and before thinking. Tools and web search cost extra too. Batch jobs and repeated prompts can cost half or less.
         </p>
       </section>
 
@@ -174,10 +174,13 @@ export default function ModelFinderPage() {
         <div className="finder-method">
           <div>
             <p>
-              The rules are the same for every maker. <strong>Best quality</strong> takes the highest independent score. <strong>Lowest cost</strong> takes the cheapest model above a minimum score for the job. <strong>Good balance</strong> takes the cheapest model above a higher score. Your budget and must-haves filter first.
+              For text, the rules are the same for every maker. <strong>Best quality</strong> takes the highest independent score. <strong>Lowest cost</strong> takes the lowest price at or above a minimum score for the job. <strong>Good balance</strong> does the same with a higher score. Your budget, and a free tier or own servers if you ask for them, filter first. If nothing fits the budget, you see the lowest-priced match and a warning.
             </p>
             <p>
-              The minimum scores for each job are our own judgement, and so is the order for images, video and audio, where no single score covers every model. No maker pays to be listed. The list is a selection, not every model on the market.
+              <strong>The price does not include thinking</strong>, because makers do not publish how much a model will think about your work. The scores were earned with heavy thinking, so a pick can cost more than its estimate. That is why each pick also shows what a hard test task really cost, and why a model that reaches a similar score for much less is suggested next to it.
+            </p>
+            <p>
+              The minimum scores for each job are our own judgement, set at round numbers from 20 to 50. A new score of a point or two can change a pick. The order for images, video and audio is our judgement too, because no single score covers those models. No maker pays to be listed. The list is a selection, not every model on the market.
             </p>
             <p>
               Prices for Mistral, Meta and single GPT Image pictures, and the image ranking, come from published reports that agreed with each other. The other prices, the scores and the dates come from the pages below. Prices and dates change, so confirm them before you commit.

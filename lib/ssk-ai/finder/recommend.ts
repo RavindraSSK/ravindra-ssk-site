@@ -7,14 +7,17 @@ import { JOBS, MEDIA_MODELS, TEXT_MODELS, type MediaJob, type MediaModel, type T
  *   Good balance  the cheapest model at or above the job's "strong enough" score
  *   Best quality  the highest score; on a tie, the cheaper one
  *
- * Costs are for the reader's own amount of work. Must-haves and the budget filter first. When
- * nothing fits the budget, the cheapest match is shown and the page says it is over.
+ * "Cheapest" is the list price for the reader's own amount of work, with a fixed length of
+ * answer. Thinking is not in it, because makers do not publish how much a model will think.
+ * So a model that reaches its score for much less money in tests is suggested as well.
+ * Must-haves and the budget filter first. When nothing fits the budget, the cheapest match is
+ * shown and the page says it is over.
  */
 
 export const PRIORITIES = [
   { id: "balanced", label: "Good balance", hint: "Strong enough, at the lowest price" },
   { id: "cost", label: "Lowest cost", hint: "Good enough for the job" },
-  { id: "quality", label: "Best quality", hint: "The highest score that fits" },
+  { id: "quality", label: "Best quality", hint: "The strongest that fits" },
 ] as const;
 
 export const AMOUNTS = [
@@ -56,7 +59,7 @@ export function monthlyCost(model: Pick<TextModel, "input" | "output" | "long">,
 }
 
 export type TextPick = { model: TextModel; cost: number };
-export type Suggestion = { kind: "save" | "up" | "maker"; model: TextModel; cost: number };
+export type Suggestion = { kind: "save" | "up" | "think" | "maker"; model: TextModel; cost: number; overBudget: boolean };
 
 export type TextResult = {
   kind: "text";
@@ -66,6 +69,10 @@ export type TextResult = {
   overBudget: boolean;
   /** Nothing that fits reaches the score the reader asked for. */
   belowBar: boolean;
+  /** Over budget, and this one would fit if the reader dropped the free tier or own-servers wish. */
+  withoutNeeds: TextPick | null;
+  /** The must-haves leave exactly one model. */
+  only: boolean;
   suggestions: Suggestion[];
   /** Easy requests to the cheaper model, the rest to the pick. */
   pair: { cheap: TextModel; share: number; cost: number } | null;
@@ -77,7 +84,9 @@ export type MediaResult = {
   units: number;
   pick: { model: MediaModel; cost: number };
   overBudget: boolean;
-  others: { model: MediaModel; cost: number }[];
+  /** The model that would come first without the budget or the free tier, when it is not the pick. */
+  passed: { model: MediaModel; reason: "budget" | "free" } | null;
+  others: { model: MediaModel; cost: number; overBudget: boolean }[];
 };
 
 export type Result = TextResult | MediaResult | { kind: "none"; reason: string };
@@ -96,17 +105,18 @@ const byScore = (a: TextPick, b: TextPick) => b.model.score.high - a.model.score
 /** Share of requests a cheaper model takes in the two-model suggestion. */
 const EASY_SHARE = 0.8;
 
+/** Fewer points than this is not worth calling stronger. */
+const REAL_GAP = 4;
+
 function recommendText(job: TextJob, answers: Answers): Result {
   const workload = workloadOf(job, answers);
   const limit = BUDGETS.find(({ id }) => id === answers.budget)!.limit;
-  const usable = TEXT_MODELS.filter(
-    (model) =>
-      model.score.high >= job.bar.min &&
-      (!answers.needs.includes("free") || model.free) &&
-      (!answers.needs.includes("open") || model.open),
-  )
+  const capable = TEXT_MODELS.filter((model) => model.score.high >= job.bar.min)
     .map((model) => ({ model, cost: monthlyCost(model, workload) }))
     .sort(byCost);
+  const usable = capable.filter(
+    ({ model }) => (!answers.needs.includes("free") || model.free) && (!answers.needs.includes("open") || model.open),
+  );
   if (usable.length === 0) {
     return {
       kind: "none",
@@ -128,8 +138,21 @@ function recommendText(job: TextJob, answers: Answers): Result {
   const cheapest = rest.find(({ cost }) => cost < pick.cost);
   // The strongest model that saves at least 40%, not simply the cheapest one there is.
   const save = rest.filter(({ cost }) => cost <= pick.cost * 0.6).sort(byScore)[0] ?? cheapest;
-  const up = rest.find(({ model }) => model.score.high > pick.model.score.high);
-  const taken = new Set([save?.model, up?.model]);
+  // From below the strong bar, the next step is the cheapest model above it; otherwise a real gap.
+  const goal = Math.max(pick.model.score.high + REAL_GAP, pick.model.score.high < job.bar.strong ? job.bar.strong : 0);
+  const up = rest.find(({ model }) => model.score.high >= goal);
+  // Same class of score, but far less money at the heaviest thinking setting in the tests.
+  const think = rest
+    .filter(
+      ({ model }) =>
+        job.bar.strong >= 50 &&
+        model !== save?.model &&
+        model !== up?.model &&
+        model.score.high >= pick.model.score.high - 2 &&
+        model.taskCost.high <= pick.model.taskCost.high * 0.5,
+    )
+    .sort((a, b) => a.model.taskCost.high - b.model.taskCost.high)[0];
+  const taken = new Set([save?.model, up?.model, think?.model]);
   // The nearest score from someone else, so a reader is never tied to one maker.
   const maker = rest
     .filter(({ model }) => model.company !== pick.model.company && !taken.has(model))
@@ -139,9 +162,11 @@ function recommendText(job: TextJob, answers: Answers): Result {
     )[0];
   const suggestions: Suggestion[] = [
     ...(save ? [{ kind: "save" as const, ...save }] : []),
+    ...(think ? [{ kind: "think" as const, ...think }] : []),
     ...(up ? [{ kind: "up" as const, ...up }] : []),
-    ...(maker ? [{ kind: "maker" as const, ...maker }] : []),
-  ];
+    // Only needed while every other suggestion comes from the pick's own maker.
+    ...(maker && [save, up, think].every((each) => !each || each.model.company === pick.model.company) ? [{ kind: "maker" as const, ...maker }] : []),
+  ].map((each) => ({ ...each, overBudget: each.cost > limit }));
 
   return {
     kind: "text",
@@ -149,7 +174,9 @@ function recommendText(job: TextJob, answers: Answers): Result {
     workload,
     pick,
     overBudget: pick.cost > limit,
-    belowBar: answers.priority === "balanced" && pick.model.score.high < job.bar.strong,
+    belowBar: pick.model.score.high < job.bar.strong,
+    withoutNeeds: pick.cost > limit ? (capable.find(({ cost }) => cost <= limit) ?? null) : null,
+    only: usable.length === 1,
     suggestions,
     pair:
       cheapest && pick.model.score.high - cheapest.model.score.high >= 5 && cheapest.cost < pick.cost * 0.5
@@ -161,15 +188,23 @@ function recommendText(job: TextJob, answers: Answers): Result {
 function recommendMedia(job: MediaJob, answers: Answers): Result {
   const units = job.units[answers.amount];
   const limit = BUDGETS.find(({ id }) => id === answers.budget)!.limit;
-  const ranked = job.order[answers.priority]
-    .map((id) => MEDIA_MODELS.find((model) => model.id === id)!)
+  const order = job.order[answers.priority].map((id) => MEDIA_MODELS.find((model) => model.id === id)!);
+  const ranked = order
     .filter((model) => !answers.needs.includes("free") || model.free)
     .map((model) => ({ model, cost: model.unitPrice * units }));
   if (ranked.length === 0) {
-    return { kind: "none", reason: `No ${job.label.toLowerCase()} model here has a free API tier. Drop that must-have to see the choices.` };
+    return { kind: "none", reason: `None of the ${job.noun} models here has a free API tier. Drop that must-have to see the choices.` };
   }
   const pick = ranked.find(({ cost }) => cost <= limit) ?? [...ranked].sort((a, b) => a.cost - b.cost)[0];
-  return { kind: "media", job, units, pick, overBudget: pick.cost > limit, others: ranked.filter((each) => each !== pick) };
+  return {
+    kind: "media",
+    job,
+    units,
+    pick,
+    overBudget: pick.cost > limit,
+    passed: pick.model === order[0] ? null : { model: order[0], reason: ranked.some(({ model }) => model === order[0]) ? "budget" : "free" },
+    others: ranked.filter((each) => each !== pick).map((each) => ({ ...each, overBudget: each.cost > limit })),
+  };
 }
 
 export function recommend(answers: Answers): Result {

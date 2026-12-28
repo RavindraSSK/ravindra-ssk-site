@@ -204,6 +204,11 @@
   font-weight: 800;
 }
 
+/* The site's link hover would put cobalt on navy. */
+.hub-page a.finder-now:not(.hub-button):hover {
+  color: var(--hub-field-ink);
+}
+
 .finder-now span + span {
   color: var(--hub-field-accent);
   font-variant-numeric: tabular-nums;
@@ -494,6 +499,11 @@
 
 .finder-field input[aria-invalid] {
   border: 2px dashed var(--hub-ink);
+}
+
+.finder-part .finder-bill__note {
+  margin-bottom: 0.75rem;
+  color: var(--hub-muted);
 }
 
 .finder-bars li {
