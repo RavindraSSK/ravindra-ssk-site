@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/json-ld";
-import { ContinueReading } from "@/components/reader/continue-reading";
-import { ReaderFeedback } from "@/components/reader/reader-feedback";
-import { ShareBar } from "@/components/reader/share-bar";
-import { StaticPage } from "@/components/static-page";
+import { CopyCode } from "@/components/ssk-ai/copy-code";
+import { ReadingEnd } from "@/components/ssk-ai/reading-end";
+import { ReadingFrame } from "@/components/ssk-ai/reading-frame";
 import { getArticleNeighbours, getKeepReadingForArticle } from "@/lib/reader";
 import { buildPageMetadata } from "@/lib/content";
 import { buildTechContentArticleJsonLd, getTechContentArticle, techContentArticles, TECH_CONTENT } from "@/lib/ssk-ai";
-import type { SiteContentKey } from "@/lib/site-content";
+import { readArticle } from "@/lib/ssk-ai/article";
 
 export const dynamicParams = false;
 
@@ -30,25 +29,56 @@ export default async function TechContentArticlePage({ params }: { params: Promi
   const article = getTechContentArticle(slug);
   if (!article) notFound();
 
+  const { title, dek, meta, topics, facts, contents, body, download } = readArticle(article.slug);
+  const month = new Date(`${article.datePublished}T00:00:00Z`).toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+  const dated = meta.some((text) => /\d{4}/.test(text));
+  const path = `${TECH_CONTENT.path}/${article.slug}`;
+
   return (
     <>
       <JsonLd data={buildTechContentArticleJsonLd(article)} />
-      <StaticPage
-        page={article.slug as SiteContentKey}
-        after={
-          <section className="section section--tight reader-tail">
-            <div className="container ssk-measure">
-              <ReaderFeedback path={`${TECH_CONTENT.path}/${article.slug}`} noun="guide" />
-              <ShareBar path={`${TECH_CONTENT.path}/${article.slug}`} title={article.title} />
-              <ContinueReading
-                seriesLabel="guide"
-                {...getArticleNeighbours(article)}
-                more={getKeepReadingForArticle(article)}
-              />
+      <ReadingFrame
+        section={TECH_CONTENT}
+        title={title}
+        meta={[...meta, ...(dated ? [] : [`Published: ${month}`]), "By Ravindra SSK"]}
+        theme={dek}
+        figure={
+          <dl className="hub-facts" aria-label="Article overview">
+            {facts.map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+            <div>
+              <dt>Topics</dt>
+              <dd>{topics.join(", ")}</dd>
             </div>
-          </section>
+          </dl>
         }
-      />
+        actions={
+          download ? (
+            <a className="hub-button" href={`#${download}`}>
+              Get the PDF report
+            </a>
+          ) : null
+        }
+        contents={{ items: contents, heading: "On this page", unit: "sections" }}
+        end={
+          <ReadingEnd
+            path={path}
+            title={article.title}
+            noun="guide"
+            {...getArticleNeighbours(article)}
+            more={getKeepReadingForArticle(article)}
+            heading="Continue reading"
+            back={[{ href: TECH_CONTENT.path, label: `Back to ${TECH_CONTENT.name}` }]}
+          />
+        }
+      >
+        <div className="hub-article" dangerouslySetInnerHTML={{ __html: body }} />
+        <CopyCode />
+      </ReadingFrame>
     </>
   );
 }
