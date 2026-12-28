@@ -175,13 +175,3 @@ export function getTechContentArticle(slug: string) {
 export function getTechContentArticlesByDate(): readonly TechContentArticle[] {
   return [...techContentArticles].sort((a, b) => b.datePublished.localeCompare(a.datePublished));
 }
-
-/** The topics rail on the Tech Content index. */
-export const techContentTopics = [
-  "Career Guides",
-  "Technical Tutorials",
-  "Research Articles",
-  "Machine Learning",
-  "Generative AI",
-  "Industry Insights",
-] as const;

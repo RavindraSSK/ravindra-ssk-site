@@ -227,8 +227,6 @@ html[data-theme="dark"] {
 /* The section color on the pages that keep their own layout. */
 .hub-frame .ssk-kicker a:hover,
 .hub-frame .ssk-edition__title a:hover,
-.hub-frame .ssk-month-card__title a:hover,
-.hub-frame .ssk-month-feature__title a:hover,
 .hub-frame .ssk-toc a:hover {
   color: var(--hub-accent);
 }
@@ -248,7 +246,8 @@ html[data-theme="dark"] {
 
 /* --------------------------------------------------------------- hub home */
 
-.hub-home {
+.hub-home,
+.hub-index {
   --hub-line: var(--ambient-line-strong);
   --hub-line-soft: var(--ambient-line);
   padding-bottom: var(--space-12);
@@ -256,7 +255,8 @@ html[data-theme="dark"] {
   overflow-anchor: none;
 }
 
-.hub-home a:not(.hub-button):not(.ssk-subscribe__button):hover {
+.hub-home a:not(.hub-button):not(.ssk-subscribe__button):hover,
+.hub-index a:not(.hub-button):not(.button):not(.ssk-subscribe__button):hover {
   color: var(--hub-accent);
 }
 
@@ -1102,6 +1102,375 @@ html[data-hub-results] .hub-topic__count {
   }
 }
 
+/* ---------------------------------------------------------- section pages
+
+   Tech News, Tech Content, Monthly Reviews and Tools: a compact heading, one lead
+   item on the section's tint (.hub-lead), then plain rows. */
+
+.hub-index__head {
+  padding: clamp(1.1rem, 3vw, 2.25rem) 0 clamp(1.1rem, 2.4vw, 1.75rem);
+}
+
+.hub-index__head-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem var(--space-6);
+}
+
+/* On its own line until there is room for it at the end of the heading. */
+.hub-index__search {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.hub-index__search a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 1200px) {
+  .hub-index__search {
+    flex-basis: auto;
+    margin-left: auto;
+  }
+}
+
+/* A month without artwork gets a short nameplate, not an empty picture, above its title. */
+@media (max-width: 899px) {
+  .hub-lead__media .ssk-month-card__panel {
+    aspect-ratio: auto;
+    min-height: 8rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .hub-lead__grid--split {
+    align-items: center;
+  }
+}
+
+.hub-index .hub-lead__media {
+  margin-bottom: 0;
+}
+
+.hub-index .hub-lead__story .hub-lead__media {
+  margin-bottom: var(--space-4);
+}
+
+.hub-lead__grid--split .hub-lead__title {
+  margin-bottom: var(--space-4);
+}
+
+.hub-lead__facts {
+  margin: calc(var(--space-3) * -1) 0 var(--space-5);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.hub-lead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.hub-contents--plain li {
+  padding: 0.85rem 0;
+  color: var(--color-text);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.hub-index__section {
+  padding-top: clamp(2.25rem, 5vw, 3.75rem);
+}
+
+.hub-index__note {
+  margin: 0.4rem 0 var(--space-5);
+  color: var(--color-text-muted);
+}
+
+/* The month grid takes the Tech News color. */
+.hub-index .ssk-newsroom {
+  --color-primary: var(--hub-accent);
+  /* Stronger than the section tint: a covered day has to stand apart from an unwritten one. */
+  --color-primary-light: color-mix(in srgb, var(--hub-accent) 24%, var(--color-surface));
+}
+
+.hub-index .ssk-newsroom__day.is-story.is-selected {
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+}
+
+.ssk-newsroom__brief-cta {
+  gap: 0.5rem;
+}
+
+@media (forced-colors: active) {
+  .ssk-newsroom__day.is-edition {
+    border-color: CanvasText;
+  }
+
+  .ssk-newsroom__day.is-story {
+    border: 3px solid Highlight;
+  }
+}
+
+.hub-index .hub-about .ssk-subscribe {
+  justify-content: start;
+}
+
+.hub-items--first {
+  margin-top: var(--space-4);
+  border-top: 3px solid var(--hub-accent);
+}
+
+.hub-item {
+  position: relative;
+  display: grid;
+  gap: 0.25rem var(--space-6);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--hub-line-soft);
+}
+
+.hub-item__label,
+.hub-item__count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-item__title {
+  margin: 0.1rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.hub-item__title a {
+  color: var(--color-text);
+}
+
+/* The whole row opens the item. */
+.hub-item__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.hub-item__title a:focus-visible {
+  outline: none;
+}
+
+.hub-item:has(a:focus-visible) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.hub-item:hover .hub-item__title a {
+  color: var(--hub-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.hub-item__summary {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.hub-item__media {
+  overflow: hidden;
+  align-self: start;
+  border-radius: 0.5rem;
+}
+
+.hub-item__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+/* The typographic month cover, at thumbnail size. */
+.hub-item__media .ssk-month-card__panel {
+  padding: 0.6rem;
+}
+
+.hub-item__media .ssk-month-card__panel-kicker {
+  display: none;
+}
+
+.hub-item__media .ssk-month-card__panel-month {
+  font-size: clamp(1.05rem, 2.6vw, 1.6rem);
+}
+
+.hub-item--media {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  column-gap: var(--space-4);
+}
+
+.hub-item--media:has(.hub-item__count) {
+  grid-template-rows: auto 1fr;
+}
+
+.hub-item--media:has(.hub-item__count) .hub-item__media {
+  grid-row: 1 / span 2;
+}
+
+.hub-item--media .hub-item__count {
+  grid-column: 2;
+}
+
+@media (min-width: 640px) {
+  .hub-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .hub-item--media {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    column-gap: var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hub-item--media:has(.hub-item__count) {
+    grid-template-columns: 13.5rem minmax(0, 1fr) 14rem;
+  }
+
+  .hub-item--media .hub-item__count {
+    grid-column: auto;
+  }
+}
+
+/* A month of editions, or the schedule: native disclosure, so it works without JavaScript. */
+.hub-fold summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 56px;
+  border-bottom: 1px solid var(--hub-line);
+  cursor: pointer;
+  list-style: none;
+}
+
+.hub-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.hub-fold[open] > summary {
+  border-bottom: 3px solid var(--hub-accent);
+}
+
+.hub-fold summary :is(h2, h3) {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.hub-fold summary h2 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  letter-spacing: -0.03em;
+}
+
+.hub-fold summary:hover :is(h2, h3) {
+  color: var(--hub-accent);
+}
+
+.hub-fold__count {
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.hub-fold summary::after {
+  content: "";
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: -0.3rem 0.4rem 0 auto;
+  border: solid var(--color-text);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.hub-fold[open] > summary::after {
+  margin-top: 0.3rem;
+  transform: rotate(225deg);
+}
+
+.hub-fold + .hub-fold {
+  margin-top: var(--space-2);
+}
+
+.hub-heading + .hub-fold {
+  margin-top: var(--space-2);
+}
+
+.hub-fold__title {
+  margin: var(--space-5) 0 var(--space-2);
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.hub-plan li,
+.hub-rules > div {
+  display: grid;
+  gap: 0.1rem var(--space-6);
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--hub-line-soft);
+  color: var(--color-text-muted);
+}
+
+.hub-plan a {
+  display: inline-block;
+  padding: 0.6rem 0;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.hub-rules {
+  margin: 0;
+}
+
+.hub-rules dt {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.hub-rules dd {
+  margin: 0;
+}
+
+.hub-rules strong {
+  color: var(--color-text);
+}
+
+@media (min-width: 768px) {
+  .hub-plan li {
+    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .hub-rules > div {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}
+
 .ssk-hub {
   --ssk-rule: var(--ambient-line-strong);
   --ssk-rule-soft: var(--ambient-line);
@@ -1191,30 +1560,6 @@ html[data-hub-results] .hub-topic__count {
 
 /* ------------------------------------------------------------- desk header */
 
-.ssk-desk-head {
-  display: grid;
-  gap: var(--space-6);
-  align-items: start;
-}
-
-@media (min-width: 900px) {
-  .ssk-desk-head {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: var(--space-10);
-  }
-}
-
-.ssk-desk-head__title {
-  margin: 0 0 var(--space-4);
-  max-width: 18ch;
-}
-
-.ssk-desk-head__aside {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-6);
-}
-
 /* ---------------------------------------------------------------- editions */
 
 .ssk-edition-grid {
@@ -1260,8 +1605,7 @@ html[data-hub-results] .hub-topic__count {
   border-radius: var(--radius-md);
 }
 
-.ssk-edition__media img,
-.ssk-calendar__media img {
+.ssk-edition__media img {
   display: block;
   width: 100%;
   height: auto;
@@ -1269,15 +1613,12 @@ html[data-hub-results] .hub-topic__count {
 }
 
 .ssk-edition__media:hover img,
-.ssk-edition__media:focus-visible img,
-.ssk-calendar__media:hover img,
-.ssk-calendar__media:focus-visible img {
+.ssk-edition__media:focus-visible img {
   transform: scale(1.03);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ssk-edition__media img,
-  .ssk-calendar__media img {
+  .ssk-edition__media img {
     transition: none;
   }
 }
@@ -1289,10 +1630,6 @@ html[data-hub-results] .hub-topic__count {
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.16;
-}
-
-.ssk-edition--front .ssk-edition__title {
-  font-size: clamp(1.7rem, 4vw, 2.6rem);
 }
 
 .ssk-edition__title a {
@@ -1339,197 +1676,13 @@ html[data-hub-results] .hub-topic__count {
 
 /* ------------------------------------------------------ publishing calendar */
 
-.ssk-calendar__head {
-  margin-bottom: var(--space-6);
-}
-
-.ssk-calendar__note {
-  margin: calc(var(--space-6) * -1 + 0.4rem) 0 0;
-  max-width: 62ch;
-  color: var(--color-text-muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-
-.ssk-calendar__list {
-  display: grid;
-  gap: var(--space-4);
-}
-
-@media (min-width: 720px) {
-  .ssk-calendar__list {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
-  }
-}
-
-.ssk-calendar__slot {
-  display: grid;
-  gap: 0.4rem;
-  align-content: start;
-  padding: var(--space-5);
-  border: 1px solid var(--ssk-rule-soft);
-  border-radius: var(--radius-md);
-  background: var(--ambient-surface);
-}
-
-.ssk-calendar__slot.is-published {
-  border-color: var(--ssk-rule);
-  box-shadow: inset 3px 0 0 var(--color-primary);
-}
-
-.ssk-calendar__media {
-  display: block;
-  overflow: hidden;
-  margin-bottom: 0.35rem;
-  border: 1px solid var(--ssk-rule-soft);
-  border-radius: calc(var(--radius-md) - 4px);
-}
-
-.ssk-calendar__slot-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.ssk-calendar__label {
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.ssk-calendar__status {
-  padding: 0.18rem 0.5rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.ssk-calendar__status--published {
-  border: 1px solid var(--color-success);
-  color: var(--color-success);
-}
-
-.ssk-calendar__status--scheduled {
-  border: 1px solid var(--ambient-line-strong);
-  color: var(--color-text-muted);
-}
-
-.ssk-calendar__period,
-.ssk-calendar__due {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.45;
-}
-
-.ssk-calendar__due {
-  color: var(--color-text-faint);
-  font-weight: 700;
-}
-
-.ssk-calendar__link {
-  margin-top: 0.35rem;
-  color: var(--color-primary);
-  font-size: 0.92rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-.ssk-calendar__empty {
-  margin: 0.35rem 0 0;
-  color: var(--color-text-faint);
-  font-size: 0.88rem;
-  font-style: italic;
-  line-height: 1.45;
-}
-
 /* ------------------------------------------------------------ cadence table */
-
-.ssk-cadence {
-  padding: clamp(1.2rem, 2.6vw, 1.8rem);
-  /* The table has a hard minimum width; scroll it inside the card rather than
-     letting it widen the document on a phone. */
-  overflow-x: auto;
-}
-
-.ssk-cadence__table {
-  width: 100%;
-  min-width: 34rem;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.ssk-cadence__caption {
-  margin-bottom: var(--space-4);
-  max-width: 68ch;
-  color: var(--color-text-muted);
-  font-size: 0.92rem;
-  line-height: 1.6;
-  text-align: left;
-}
-
-.ssk-cadence__table thead th {
-  padding: 0 0 var(--space-3);
-  border-bottom: 2px solid var(--ssk-rule);
-  color: var(--color-text-faint);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.ssk-cadence__table tbody th,
-.ssk-cadence__table tbody td {
-  padding: var(--space-4) var(--space-4) var(--space-4) 0;
-  border-bottom: 1px solid var(--ssk-rule-soft);
-  color: var(--color-text-muted);
-  font-size: 0.94rem;
-  font-weight: 400;
-  line-height: 1.55;
-  vertical-align: top;
-}
-
-.ssk-cadence__table tbody th {
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.ssk-cadence__table tbody td:first-of-type {
-  color: var(--color-primary);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ssk-cadence__table tbody tr:last-child th,
-.ssk-cadence__table tbody tr:last-child td {
-  border-bottom: 0;
-}
 
 /* --------------------------------------------------------- newsroom calendar
    The interactive month grid on the Tech News desk. States are painted, never
    implied: a story day carries the accent, a covered day a soft tint, an
    unwritten day stays visibly inert. Everything transitions but nothing moves
    far — the calm is the design. */
-
-.ssk-newsroom__note {
-  margin: calc(var(--space-6) * -1 + 0.4rem) 0 var(--space-6);
-  max-width: 62ch;
-  color: var(--color-text-muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
 
 .ssk-newsroom {
   display: grid;
@@ -1897,15 +2050,6 @@ html[data-hub-results] .hub-topic__count {
 /* ------------------------------------------- monthly reviews + tools pages */
 /* The site loads no Tailwind utilities, so these pages style through tokens like the rest of the hub. */
 
-.ssk-review__back {
-  display: inline-flex;
-  margin-bottom: var(--space-4);
-}
-
-.ssk-review__lede {
-  margin-top: var(--space-4);
-}
-
 .ssk-review__article {
   max-width: 46rem;
   margin-top: var(--space-10);
@@ -2005,23 +2149,6 @@ html[data-hub-results] .hub-topic__count {
   list-style: none;
 }
 
-.ssk-review__tool {
-  max-width: 42rem;
-  margin-top: var(--space-8);
-}
-
-.ssk-review__tool > * + * {
-  margin-top: var(--space-4);
-}
-
-.ssk-review__tool h2 {
-  margin-bottom: 0;
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
 /* Breadcrumb strip above an embedded interactive document, and the CTA below it. */
 .ssk-experience__intro {
   padding-bottom: var(--space-6);
@@ -2084,100 +2211,6 @@ html[data-hub-results] .hub-topic__count {
   scroll-margin-top: var(--site-header-offset);
 }
 
-.ssk-month-feature {
-  display: grid;
-  gap: var(--space-6);
-  padding: var(--space-5);
-  overflow: hidden;
-}
-
-@media (min-width: 900px) {
-  .ssk-month-feature {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: center;
-    padding: var(--space-6);
-  }
-}
-
-.ssk-month-feature__media,
-.ssk-month-card__media {
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--ambient-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-alt);
-}
-
-.ssk-month-feature__body > * + * {
-  margin-top: var(--space-4);
-}
-
-.ssk-month-feature__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3.2vw, 2.25rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-
-.ssk-month-feature__title a,
-.ssk-month-card__title a {
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.ssk-month-feature__title a:hover,
-.ssk-month-card__title a:hover {
-  color: var(--color-primary);
-}
-
-.ssk-month-feature__lede {
-  margin-bottom: 0;
-  color: var(--color-text-muted);
-  font-size: 1.08rem;
-  line-height: 1.6;
-}
-
-.ssk-month-feature .ssk-glance {
-  margin: var(--space-4) 0 0;
-}
-
-.ssk-month-feature .ssk-glance li {
-  padding: 0.75rem 0.5rem;
-}
-
-.ssk-month-grid {
-  display: grid;
-  gap: var(--space-6);
-  margin-bottom: var(--space-8);
-}
-
-@media (min-width: 720px) {
-  .ssk-month-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1100px) {
-  .ssk-month-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.ssk-month-card {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: var(--space-4);
-  padding: var(--space-4);
-}
-
-.ssk-month-card__body {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-}
-
 .ssk-month-card__img {
   display: block;
   width: 100%;
@@ -2185,11 +2218,6 @@ html[data-hub-results] .hub-topic__count {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   transition: transform 0.35s ease;
-}
-
-.ssk-month-card__media:hover .ssk-month-card__img,
-.ssk-month-feature__media:hover .ssk-month-card__img {
-  transform: scale(1.02);
 }
 
 /* Typographic cover for a month without artwork. Fixed brand navy in both themes. */
@@ -2227,66 +2255,6 @@ html[data-hub-results] .hub-topic__count {
   letter-spacing: 0.08em;
 }
 
-.ssk-month-card__rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin: 0;
-}
-
-.ssk-month-card__count {
-  color: var(--color-text-faint);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.ssk-month-card__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-}
-
-.ssk-month-card__summary,
-.ssk-month-card__stats,
-.ssk-month-card__foot {
-  margin: 0;
-}
-
-.ssk-month-card__summary {
-  color: var(--color-text-muted);
-  line-height: 1.55;
-}
-
-.ssk-month-card__stats {
-  color: var(--color-text-faint);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.ssk-month-card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-faint);
-  font-size: 0.82rem;
-}
-
-.ssk-month-card__badge {
-  padding: 0.1rem 0.55rem;
-  border: 1px solid var(--ambient-line-strong);
-  border-radius: var(--radius-pill);
-  color: var(--color-primary);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
 .ssk-month-pager {
   display: flex;
   flex-wrap: wrap;
@@ -2298,10 +2266,5 @@ html[data-hub-results] .hub-topic__count {
 @media (prefers-reduced-motion: reduce) {
   .ssk-month-card__img {
     transition: none;
-  }
-
-  .ssk-month-card__media:hover .ssk-month-card__img,
-  .ssk-month-feature__media:hover .ssk-month-card__img {
-    transform: none;
   }
 }

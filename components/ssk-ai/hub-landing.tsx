@@ -1,74 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { HubExplorer } from "@/components/ssk-ai/hub-explorer";
+import { LeadEdition } from "@/components/ssk-ai/hub-lead-edition";
 import { HubSearchBoot } from "@/components/ssk-ai/hub-search-boot";
 import { LinkedInSubscribe } from "@/components/ssk-ai/linkedin-subscribe";
 import { displayTitle, type HubEntry, type HubFacets, type HubSectionId } from "@/lib/hub-search";
-import { getIssuePath, isEditorialImageAvailable, SSK_AI_HUB, type SskAiIssue } from "@/lib/ssk-ai";
+import { getIssuePath, SSK_AI_HUB, type SskAiIssue } from "@/lib/ssk-ai";
 import { HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
-
-/** The newest edition (its heading id predates this layout, so old links still land here): its cover beside its contents, every headline a link to that story. */
-function LeadEdition({ issue }: { issue: SskAiIssue }) {
-  const path = getIssuePath(issue);
-  const cover = issue.hero && isEditorialImageAvailable(issue.hero.src) ? issue.hero : null;
-  const briefs = issue.briefs?.items.length ?? 0;
-
-  return (
-    <section
-      className={cover ? "hub-lead" : "hub-lead hub-lead--plain"}
-      aria-labelledby="ssk-hub-front"
-      data-hub-section="tech-news"
-    >
-      <div className="container hub-lead__grid">
-        <div className="hub-lead__story">
-          {cover ? (
-            // The title link below goes to the same page, so the picture stays out of the tab order.
-            <Link className="hub-lead__media" href={path} aria-hidden="true" tabIndex={-1}>
-              <Image
-                src={cover.src}
-                alt=""
-                width={cover.width}
-                height={cover.height}
-                sizes="(max-width: 899px) 100vw, 680px"
-                preload
-                loading="eager"
-                fetchPriority="high"
-              />
-            </Link>
-          ) : null}
-          <p className="hub-lead__edition">
-            <strong>Latest edition</strong> <span>{issue.edition.periodLabel}</span>
-          </p>
-          <h2 id="ssk-hub-front" className="hub-lead__title">
-            <Link href={path}>{issue.heading ?? displayTitle(issue.cardTitle)}</Link>
-          </h2>
-          {cover ? null : <p className="hub-lead__theme">{issue.theme}</p>}
-          <Link className="hub-button" href={path}>
-            Read this edition
-          </Link>
-        </div>
-        <div className="hub-lead__contents">
-          <h3 className="hub-lead__label">In this edition</h3>
-          <ol className="hub-contents">
-            {(issue.stories ?? []).map((story) => (
-              <li key={story.id}>
-                <Link href={`${path}#${story.id}`} prefetch={false}>
-                  {story.headline}
-                </Link>
-              </li>
-            ))}
-          </ol>
-          {briefs > 0 ? (
-            <Link className="hub-lead__briefs" href={`${path}#ssk-briefs-title`} prefetch={false}>
-              Plus {briefs} short {briefs === 1 ? "brief" : "briefs"}
-            </Link>
-          ) : null}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export type HubSectionSummary = { count: number; newest: { title: string; href: string } };
 
@@ -139,7 +77,8 @@ export function SskAiHubLanding({
             <p className="hub-masthead__tagline">{SSK_AI_HUB.tagline}</p>
           </div>
         }
-        lead={latest ? <LeadEdition issue={latest} /> : null}
+        // This heading id predates the layout, so old links still land here.
+        lead={latest ? <LeadEdition issue={latest} headingId="ssk-hub-front" /> : null}
       />
       <SectionList sections={sections} />
       <section className="hub-about" aria-label="About SSK AI Hub">
