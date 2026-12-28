@@ -8,15 +8,16 @@ import { getIssuePath, isEditorialImageAvailable, type SskAiIssue } from "@/lib/
 /**
  * The newest edition, on the hub home and on Tech News: its cover beside its contents,
  * every headline a link to that story. `titleId` keeps each page's older heading anchor.
+ * It sits on the solid field on Tech News, and on the page below the hub home's own field.
  */
-export function LeadEdition({ issue, titleId }: { issue: SskAiIssue; titleId: string }) {
+export function LeadEdition({ issue, titleId, onField = false }: { issue: SskAiIssue; titleId: string; onField?: boolean }) {
   const path = getIssuePath(issue);
   const cover = issue.hero && isEditorialImageAvailable(issue.hero.src) ? issue.hero : null;
   const briefs = issue.briefs?.items.length ?? 0;
 
   return (
     <section
-      className={cover ? "hub-lead hub-field" : "hub-lead hub-lead--plain hub-field"}
+      className={`hub-lead${cover ? "" : " hub-lead--plain"}${onField ? " hub-field" : ""}`}
       aria-labelledby={titleId}
     >
       <div className="container hub-lead__grid">

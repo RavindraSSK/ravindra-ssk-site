@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { LeadEdition } from "@/components/ssk-ai/hub-lead";
+import { HubMonths } from "@/components/ssk-ai/hub-months";
 import { HubAbout, HubItem, HubListHead, HubOpening, HubPanel } from "@/components/ssk-ai/hub-section-page";
 import { NewsroomCalendar } from "@/components/ssk-ai/newsroom-calendar";
 import { displayTitle } from "@/lib/hub-search";
@@ -80,9 +81,10 @@ function EditionRow({ issue }: { issue: SskAiIssue }) {
       heading="h4"
       title={displayTitle(issue.cardTitle)}
       summary={issue.theme}
-      strong={`Weekly No. ${number}`}
+      strong={`No. ${number}`}
       details={[
-        periodLabel,
+        // The month heading above already gives the year.
+        periodLabel.replace(/, \d{4}$/, ""),
         plural(issue.stories?.length ?? 0, "story", "stories") + (briefs ? `, ${plural(briefs, "brief", "briefs")}` : ""),
       ]}
       media={
@@ -93,7 +95,6 @@ function EditionRow({ issue }: { issue: SskAiIssue }) {
             month={getMonthKey(issue)}
             days={[Number(periodStart.slice(8)), Number(periodEnd.slice(8))]}
             title={`No. ${number}`}
-            detail={periodLabel.replace(/, \d{4}$/, "")}
           />
         )
       }
@@ -117,10 +118,10 @@ function EditionList({ issues }: { issues: readonly SskAiIssue[] }) {
           title="Earlier editions"
           status={`${plural(issues.length, "edition", "editions")}, newest first`}
         />
-        <div className="hub-months">
+        <HubMonths>
           {[...months].map(([month, editions], index) => (
             // Native <details>: folded months are still in the page for search engines and find-in-page.
-            <details className="hub-fold" key={month} open={index < OPEN_MONTHS}>
+            <details className="hub-fold" key={month} data-month={month} open={index < OPEN_MONTHS} suppressHydrationWarning>
               <summary>
                 <h3 className="hub-fold__title">{formatMonthRange(month, month)}</h3>
                 <span className="hub-fold__count">{plural(editions.length, "edition", "editions")}</span>
@@ -132,7 +133,7 @@ function EditionList({ issues }: { issues: readonly SskAiIssue[] }) {
               </ul>
             </details>
           ))}
-        </div>
+        </HubMonths>
         <p className="hub-after">
           Looking for month-end recaps? <Link href={MONTHLY_PATH}>Browse Monthly Reviews</Link>
         </p>
@@ -243,7 +244,7 @@ export function TechNewsDesk({
         line={about}
         count={`${plural(issues.length, "weekly edition", "weekly editions")}, ${formatMonthRange(getMonthKey(issues[issues.length - 1]), getMonthKey(latest))}`}
       />
-      <LeadEdition issue={latest} titleId="ssk-front-title" />
+      <LeadEdition issue={latest} titleId="ssk-front-title" onField />
       {earlier.length > 0 ? <EditionList issues={earlier} /> : null}
       <section className="hub-dates" aria-labelledby="ssk-newsroom-title">
         <div className="container">

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 
+import { displayTitle } from "@/lib/hub-search";
 import type { DayCell, MonthCalendar } from "@/lib/ssk-ai/calendar";
 import { WEEKDAY_LABELS } from "@/lib/ssk-ai/calendar";
 import { daysInMonth, formatLongDate } from "@/lib/ssk-ai/schedule";
@@ -355,7 +356,7 @@ export function NewsroomCalendar({
               ) : null}
               {selectedCell.editionTitle ? (
                 <p className="ssk-newsroom__brief-edition">
-                  In <strong>{selectedCell.editionTitle}</strong> · {selectedCell.timing}
+                  In <strong>{displayTitle(selectedCell.editionTitle)}</strong> · {selectedCell.timing}
                 </p>
               ) : null}
             </motion.div>

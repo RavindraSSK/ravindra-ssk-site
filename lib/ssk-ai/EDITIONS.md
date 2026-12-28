@@ -32,8 +32,9 @@ the interactive replay. The August–October reviews used to live at
 (`MIGRATED_MONTHLY_REVIEWS`), so keep that list in sync if a monthly slug changes.
 
 The Monthly Reviews page leads with the newest entry of that archive and works out its
-month range from it, so a new review needs no change there. An entry can carry one `extra`
-link (November's opens the replay), shown while it is the latest. A month without cover art
+month range from it, so a new review needs no change there. An entry can name its
+interactive `replay` (November has one): the link and the mention in the page description
+show while it is the latest. A month without cover art
 gets a drawn panel (`HubPanel`), and so does a weekly edition in the Tech News list.
 
 The rules live in `lib/ssk-ai/schedule.ts` (`CADENCE_RULES`, `getMonthEditionWindows`).

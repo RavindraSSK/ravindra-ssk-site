@@ -16,7 +16,10 @@ const first = archive[archive.length - 1].month;
 const last = latest.month;
 
 const title = "Monthly AI Reviews | SSK AI Hub";
-const description = `Explore monthly AI reviews from ${formatMonthRange(first, last, " to ")}, including practical takeaways, visual summaries and the interactive November replay.`;
+const inside = latest.replay
+  ? `practical takeaways, visual summaries and the interactive ${latest.label.split(" ")[0]} replay`
+  : "practical takeaways and visual summaries";
+const description = `Explore monthly AI reviews from ${formatMonthRange(first, last, " to ")}, including ${inside}.`;
 export const metadata = experienceMetadata(MONTHLY_PATH, title, description);
 
 const statsLine = (entry: MonthlyArchiveEntry) => entry.stats.map((stat) => `${stat.value} ${stat.label}`).join(", ");
@@ -25,8 +28,7 @@ const statsLine = (entry: MonthlyArchiveEntry) => entry.stats.map((stat) => `${s
 function MonthArt({ entry, sizes, lead = false }: { entry: MonthlyArchiveEntry; sizes: string; lead?: boolean }) {
   const { art, month, label } = entry;
   if (!art) {
-    const [name, year] = label.split(" ");
-    return <HubPanel month={month} title={name} detail={year} />;
+    return <HubPanel month={month} title={label.split(" ")[0]} />;
   }
   return (
     <Image
@@ -80,7 +82,7 @@ export default function MonthlyReviewsPage() {
       <LeadItem
         titleId="ssk-month-latest"
         href={latest.path}
-        media={<MonthArt entry={latest} sizes="(max-width: 699px) 100vw, 620px" lead />}
+        media={<MonthArt entry={latest} sizes="(max-width: 899px) 100vw, 620px" lead />}
         label="Latest review"
         detail={`Published ${formatLongDate(latest.datePublished)}`}
         title={latest.title}
@@ -89,15 +91,15 @@ export default function MonthlyReviewsPage() {
             <Link className="hub-button" href={latest.path}>
               Read the {latest.label.split(" ")[0]} review
             </Link>
-            {latest.extra ? (
-              <Link className="hub-lead__quiet" href={latest.extra.href}>
-                {latest.extra.label}
+            {latest.replay ? (
+              <Link className="hub-lead__quiet" href={latest.replay}>
+                Open the interactive replay
               </Link>
             ) : null}
           </>
         }
       >
-        <p className="hub-lead__summary">{latest.summary}</p>
+        <p className="hub-lead__summary">{latest.intro}</p>
         {latest.stats.length > 0 ? <p className="hub-lead__stats">{statsLine(latest)}</p> : null}
       </LeadItem>
 

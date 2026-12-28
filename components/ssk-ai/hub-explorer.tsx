@@ -25,6 +25,7 @@ import {
   type HubFacets,
   type HubSearchData,
 } from "@/lib/hub-search";
+import { LogoTrace } from "@/components/ssk-ai/hub-trace";
 import { StoryRow } from "@/components/ssk-ai/story-row";
 import { getLoadedHubSearch, loadHubSearch } from "@/lib/hub-search-client";
 import { HUB_PATH, HUB_SEARCH_ID, HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
@@ -156,7 +157,7 @@ export function HubExplorer({
   const focusRow = useRef<number | null>(null);
   /** Where a reloaded page was, until its rows are back. */
   const scrollBack = useRef<number | null>(null);
-  /** A control to hold still on screen while the lead edition above it folds or unfolds. */
+  /** A control to hold still on screen while something above it folds or unfolds. */
   const hold = useRef<{ control: HTMLElement; top: number } | null>(null);
 
   const topicNames = useMemo(() => new Map(facets.topics.map(({ id, label }) => [id, label])), [facets]);
@@ -261,8 +262,14 @@ export function HubExplorer({
     rememberRows(forView, amount);
   };
 
+  /** The opening shrinks and the lead edition leaves while a search is on; keep the control in use where it is. */
+  const holdStill = (control: HTMLElement | null) => {
+    if (control) hold.current = { control, top: control.getBoundingClientRect().top };
+  };
+
   const type = (q: string) => {
     const next = { ...view, q };
+    holdStill(input.current);
     setView(next);
     openRows(FIRST_ROWS, next);
     load();
@@ -274,7 +281,7 @@ export function HubExplorer({
 
   const filter = (changes: Partial<View>, control?: HTMLElement) => {
     const next = { ...view, ...changes };
-    if (control) hold.current = { control, top: control.getBoundingClientRect().top };
+    holdStill(control ?? input.current);
     setView(next);
     openRows(FIRST_ROWS, next);
     write(next, "push");
@@ -289,7 +296,10 @@ export function HubExplorer({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!query) return;
+    if (!query) {
+      input.current?.focus();
+      return;
+    }
     write(view, "push");
     // Moves on to the results, and closes the keyboard on a phone.
     heading.current?.focus();
@@ -344,14 +354,14 @@ export function HubExplorer({
         <AddressBar onChange={readAddress} />
       </Suspense>
 
-      <section className="hub-open" aria-label="Search the hub">
-        <div className="container">
+      <section className="hub-open hub-open--home hub-field" aria-label="Search the hub" data-results={active ? "" : undefined}>
+        <div className="container hub-open__body">
           {masthead}
+          <LogoTrace />
           <form className="hub-search hub-needs-js" role="search" action={HUB_PATH} onSubmit={submit}>
             <label className="sr-only" htmlFor={HUB_SEARCH_ID}>
               Search every story
             </label>
-            <Search className="hub-search__icon" size={22} aria-hidden="true" />
             <input
               ref={input}
               id={HUB_SEARCH_ID}
@@ -372,7 +382,7 @@ export function HubExplorer({
                 aria-label="Clear the search text"
                 onClick={() => {
                   filter({ q: "" });
-                  input.current?.focus();
+                  input.current?.focus({ preventScroll: true });
                 }}
               >
                 <X size={20} aria-hidden="true" />
@@ -382,6 +392,10 @@ export function HubExplorer({
                 Try GPT-6, robotics or Claude Haiku
               </span>
             )}
+            <button className="hub-button hub-search__go" type="submit">
+              <Search size={20} aria-hidden="true" />
+              <span>Search</span>
+            </button>
           </form>
           <div className="hub-topics hub-needs-js" role="group" aria-label="Topics" ref={topics}>
             {counts.topics.map((topic) => (
@@ -390,7 +404,7 @@ export function HubExplorer({
                 type="button"
                 className="hub-topic"
                 aria-pressed={view.topic === topic.id}
-                onClick={() => filter({ topic: view.topic === topic.id ? "" : topic.id })}
+                onClick={(event) => filter({ topic: view.topic === topic.id ? "" : topic.id }, event.currentTarget)}
               >
                 {topic.label} <span className="hub-topic__count" data-waiting={loading ? "" : undefined}>{topic.count}</span>
               </button>
