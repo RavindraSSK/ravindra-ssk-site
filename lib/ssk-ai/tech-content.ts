@@ -18,6 +18,8 @@ export type TechContentArticle = {
   description: string;
   /** Index-card summary. Longer and more concrete than the SEO description. */
   cardCopy: string;
+  /** One line under the title in other articles' "Continue reading". */
+  line: string;
   datePublished: string;
   /** Editorial category shown on the card media. */
   kind: string;
@@ -42,6 +44,7 @@ export const techContentArticles: readonly TechContentArticle[] = [
       "Roles, salaries, in-demand skills, and the gap between what universities teach and what employers actually hire for in the U.S. AI job market.",
     cardCopy:
       "Roles, salaries, in-demand skills, and the gap between what universities teach and what employers actually hire for — with data from BLS, Indeed, Levels.fyi, and more.",
+    line: "Roles, salaries, in-demand skills, and what employers actually hire for.",
     datePublished: "2026-07-09",
     kind: "Career guide",
     topic: "SSK AI Hub™",
@@ -70,6 +73,7 @@ export const techContentArticles: readonly TechContentArticle[] = [
       "A practical Python web scraping guide covering requests, BeautifulSoup, pandas, output structure, and responsible scraping.",
     cardCopy:
       "A professional walkthrough for collecting public web data, parsing page structure, extracting useful fields, and exporting results into a clean dataset.",
+    line: "A practical Python web scraping guide — requests, BeautifulSoup, and pandas.",
     datePublished: "2025-02-01",
     kind: "Technical guide",
     topic: "Python",
@@ -96,6 +100,7 @@ export const techContentArticles: readonly TechContentArticle[] = [
     description: "Why geospatial data demands different model design choices than standard computer vision benchmarks.",
     cardCopy:
       "Geospatial data is never just another image benchmark. Location, scale, sensor timing, and terrain change how a model should be trained, evaluated, and explained.",
+    line: "Why geospatial data demands different model design choices than standard CV benchmarks.",
     datePublished: "2025-11-01",
     kind: "Research note",
     topic: "GeoAI",
@@ -121,6 +126,7 @@ export const techContentArticles: readonly TechContentArticle[] = [
       "Using Grad-CAM activation maps to inspect attention U-Net decisions on SAR imagery for interpretable flood detection.",
     cardCopy:
       "A working note on using activation maps to inspect attention U-Net decisions on SAR imagery, especially where false positives carry operational cost.",
+    line: "Inspecting attention U-Net decisions on SAR imagery with activation maps.",
     datePublished: "2025-11-15",
     kind: "Model note",
     topic: "Explainability",
@@ -146,6 +152,7 @@ export const techContentArticles: readonly TechContentArticle[] = [
       "How infrastructure thinking and civil engineering background inform GeoAI research and applied machine learning work.",
     cardCopy:
       "Infrastructure thinking trained me to care about context, constraints, and physical systems. GeoAI adds machine perception to that same way of reading the world.",
+    line: "How infrastructure thinking informs applied machine learning work.",
     datePublished: "2025-10-01",
     kind: "Field note",
     topic: "Career path",

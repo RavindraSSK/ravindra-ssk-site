@@ -61,7 +61,6 @@ export const issueOctober15_2026: SskAiIssue = {
     height: 630,
     alt: "SSK AI Hub October 8–14, 2026 cover with an asymmetric editorial scene of a personal app, persistent agent workspace and permission boundary.",
   },
-  visualPlacement: "lead",
   storyLabels: {
     happened: "The update",
     example: "Picture this — a proposed example",

@@ -94,18 +94,15 @@ export function HubItem({
 
 const CELL = 7.5;
 
-/**
- * Stands in for artwork, like a printed card: the month's own calendar inside the logo's
- * open hexagon, with the days it covers filled in. Decorative; the row or lead beside it
- * says the same.
- */
-export function HubPanel({ month, days, title }: {
+type Month = {
   /** "2026-10" */
   month: string;
   /** First and last day covered; the whole month when left out. */
   days?: readonly [number, number];
-  title: string;
-}) {
+};
+
+/** The month's own calendar inside the logo's open hexagon, with the days it covers filled in. Decorative. */
+export function HubMark({ month, days, className }: Month & { className: string }) {
   const [year, number] = month.split("-").map(Number);
   const total = daysInMonth(year, number);
   const [from, to] = days ?? [1, total];
@@ -113,26 +110,33 @@ export function HubPanel({ month, days, title }: {
   const weeks = Math.ceil((offset + total) / 7);
 
   return (
+    <svg className={className} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <path d="M9 40V27.5L50 4L91 27.5V34M91 60V72.5L50 96L9 72.5V66" />
+      <g transform={`translate(${50 - (7 * CELL - 1.5) / 2} ${50 - (weeks * CELL - 1.5) / 2})`}>
+        {Array.from({ length: total }, (_, index) => {
+          const place = offset + index;
+          const covered = index + 1 >= from && index + 1 <= to;
+          return (
+            <rect
+              key={index}
+              x={(place % 7) * CELL}
+              y={Math.floor(place / 7) * CELL}
+              width={CELL - 1.5}
+              height={CELL - 1.5}
+              opacity={covered ? 1 : 0.25}
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+/** Stands in for artwork, like a printed card; the row or lead beside it says the same. */
+export function HubPanel({ title, ...month }: Month & { title: string }) {
+  return (
     <span className="hub-panel" aria-hidden="true">
-      <svg className="hub-panel__mark" viewBox="0 0 100 100" focusable="false">
-        <path d="M9 40V27.5L50 4L91 27.5V34M91 60V72.5L50 96L9 72.5V66" />
-        <g transform={`translate(${50 - (7 * CELL - 1.5) / 2} ${50 - (weeks * CELL - 1.5) / 2})`}>
-          {Array.from({ length: total }, (_, index) => {
-            const place = offset + index;
-            const covered = index + 1 >= from && index + 1 <= to;
-            return (
-              <rect
-                key={index}
-                x={(place % 7) * CELL}
-                y={Math.floor(place / 7) * CELL}
-                width={CELL - 1.5}
-                height={CELL - 1.5}
-                opacity={covered ? 1 : 0.25}
-              />
-            );
-          })}
-        </g>
-      </svg>
+      <HubMark className="hub-panel__mark" {...month} />
       <span className="hub-panel__title">{title}</span>
     </span>
   );

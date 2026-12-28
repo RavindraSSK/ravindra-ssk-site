@@ -23,6 +23,7 @@ export default function ModelFinderPage() {
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         }}
       />
+      <h1 className="sr-only">AI Model Finder</h1>
       <div className="container ssk-experience__intro">
         <Link className="inline-link" href={TOOLS_PATH}>
           <span aria-hidden="true">←</span> AI Tools
@@ -30,7 +31,7 @@ export default function ModelFinderPage() {
         <p>Task-based model selection, API estimates and retirement tracking.</p>
       </div>
       <StandaloneExperience html={readFinderHtml()} title="AI Model Finder" />
-      <section className="section section--tight ssk-experience__cta">
+      <section className="section section--tight">
         <div className="container">
           <Link className="inline-link" href={NOVEMBER_PATH}>
             See what changed in November 2026 <span aria-hidden="true">→</span>

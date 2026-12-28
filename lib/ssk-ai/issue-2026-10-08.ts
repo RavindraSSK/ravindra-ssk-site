@@ -46,7 +46,6 @@ export const issueOctober08_2026: SskAiIssue = {
     height: 630,
     alt: "SSK AI Hub October 1–7, 2026 cover: asymmetric collage of model chips, a laptop, media search, a permission card, a proof manuscript and a glass cell.",
   },
-  visualPlacement: "lead",
   storyLabels: {
     happened: "What happened",
     matters: "Why it matters — SSK AI Hub analysis",

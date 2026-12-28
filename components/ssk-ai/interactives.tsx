@@ -570,7 +570,7 @@ export function EditionQuizBlock({ quiz }: { quiz: EditionQuiz }) {
             {question.storyId ? (
               <>
                 {" "}
-                <a className="inline-link" href={`#${question.storyId}`}>
+                <a href={`#${question.storyId}`}>
                   Revisit the story
                 </a>
               </>

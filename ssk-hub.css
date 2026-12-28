@@ -1,5 +1,6 @@
 /**
- * SSK AI Hub — the hub home and its four section pages.
+ * SSK AI Hub — the theme, the hub home and its four section pages. The reading pages are in
+ * ssk-read.css, and what is inside the editions in ssk-ai.css.
  *
  * The register is newspaper-adjacent but restrained: hairline rules instead of boxes,
  * one display face for headlines, and one brand family of colors. Sections are told apart
@@ -262,13 +263,6 @@ html body:has(.hub-frame > .hub-page)::after {
   }
 }
 
-/* The hub's link color on the pages that keep their own layout. */
-.hub-frame .ssk-kicker a:hover,
-.hub-frame .ssk-edition__title a:hover,
-.hub-frame .ssk-toc a:hover {
-  color: var(--hub-accent);
-}
-
 /* ------------------------------------------- hub home and the section pages */
 
 .hub-page {
@@ -281,7 +275,7 @@ html body:has(.hub-frame > .hub-page)::after {
   overflow-anchor: none;
 }
 
-.hub-page a:not(.hub-button):not(.ssk-subscribe__button):hover {
+.hub-page a:not(.hub-button):hover {
   color: var(--hub-accent);
 }
 
@@ -317,8 +311,7 @@ html body:has(.hub-frame > .hub-page)::after {
 }
 
 /* The fill is its own layer, so the cut never clips the focus ring. */
-.hub-button::before,
-.hub-about .ssk-subscribe__button::before {
+.hub-button::before {
   --hub-cut: 1.1rem;
   content: "";
   position: absolute;
@@ -330,8 +323,7 @@ html body:has(.hub-frame > .hub-page)::after {
   transition: background-color var(--transition-fast);
 }
 
-.hub-button:hover::before,
-.hub-about .ssk-subscribe__button:hover::before {
+.hub-button:hover::before {
   background: color-mix(in srgb, var(--hub-action) 82%, black);
 }
 
@@ -1544,26 +1536,6 @@ html[data-hub-results] .hub-topic__count {
 
 /* About and subscribe */
 
-.hub-about .ssk-subscribe {
-  justify-items: start;
-  margin: 0;
-  text-align: left;
-}
-
-.hub-about .ssk-subscribe__button {
-  position: relative;
-  isolation: isolate;
-  min-height: 48px;
-  border-radius: var(--hub-corner);
-  background: transparent;
-  color: var(--hub-action-ink);
-}
-
-.hub-about .ssk-subscribe__button:hover {
-  box-shadow: none;
-  transform: none;
-}
-
 @media (min-width: 900px) {
   .hub-about .ssk-subscribe {
     grid-auto-flow: column;
@@ -2515,194 +2487,7 @@ html[data-hub-results] .hub-topic__count {
   }
 }
 
-/* ---------------------------------------------------------------- editions */
-
-.ssk-edition-grid {
-  display: grid;
-  gap: var(--space-6);
-}
-
-@media (min-width: 780px) {
-  .ssk-edition-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  }
-}
-
-.ssk-edition {
-  display: grid;
-  gap: var(--space-4);
-  align-content: start;
-  padding: clamp(1.3rem, 2.6vw, 1.9rem);
-}
-
-.ssk-edition__rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-bottom: var(--space-3);
-}
-
-.ssk-edition__period {
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-
-.ssk-edition__media {
-  display: block;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-}
-
-.ssk-edition__media img {
-  display: block;
-  width: 100%;
-  height: auto;
-  transition: transform 0.35s ease;
-}
-
-.ssk-edition__media:hover img,
-.ssk-edition__media:focus-visible img {
-  transform: scale(1.03);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ssk-edition__media img {
-    transition: none;
-  }
-}
-
-.ssk-edition__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.16;
-}
-
-.ssk-edition__title a {
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.ssk-edition__title a:hover,
-.ssk-edition__title a:focus-visible {
-  color: var(--color-primary);
-}
-
-.ssk-edition__theme {
-  margin: 0;
-  max-width: 58ch;
-  color: var(--color-text-muted);
-  font-size: 0.98rem;
-  line-height: 1.62;
-}
-
-.ssk-edition__byline {
-  margin: 0;
-  color: var(--color-text-faint);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.ssk-edition-rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.65rem;
-  margin: var(--space-4) 0 0;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--ambient-line);
-  border-bottom: 1px solid var(--ambient-line);
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-/* ----------------------------------------------------- monthly review pages */
-
-.ssk-review__article {
-  max-width: 46rem;
-  margin-top: var(--space-10);
-  padding-top: var(--space-8);
-  border-top: 2px solid var(--ambient-line-strong);
-}
-
-.ssk-review__article > * + * {
-  margin-top: var(--space-5);
-}
-
-.ssk-review__article p {
-  margin-bottom: 0;
-  line-height: 1.75;
-}
-
-.ssk-review__heading {
-  margin: var(--space-10) 0 0;
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--ambient-line);
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-
-.ssk-review__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.ssk-review__story > * + * {
-  margin-top: var(--space-2);
-}
-
-.ssk-review__story h3 {
-  margin: 0;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-}
-
-.ssk-review__story-body {
-  color: var(--color-text-muted);
-}
-
-.ssk-review__action {
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.ssk-review__sources {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 1rem;
-  font-size: 0.92rem;
-}
-
-.ssk-review__sources-label {
-  color: var(--color-text-faint);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-/* Breadcrumb strip above an embedded interactive document, and the CTA below it. */
+/* The Model Finder: a line above the embedded tool, and a link below it. */
 .ssk-experience__intro {
   padding-bottom: var(--space-6);
 }
@@ -2710,63 +2495,4 @@ html[data-hub-results] .hub-topic__count {
 .ssk-experience__intro p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-}
-
-.ssk-experience__cta h2 {
-  margin: 0 0 var(--space-4);
-  font-family: var(--font-display);
-  font-size: clamp(1.4rem, 2.6vw, 1.8rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-/* --------------------------------------------- the November 2026 review */
-
-.ssk-review__article--native {
-  margin-top: var(--space-4);
-  padding-top: 0;
-  border-top: 0;
-}
-
-.ssk-review__intro {
-  color: var(--color-text);
-  font-size: 1.12rem;
-}
-
-.ssk-glance--four {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (min-width: 720px) {
-  .ssk-glance--four {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.ssk-month-quick {
-  margin: var(--space-5) 0 var(--space-6);
-  align-items: center;
-}
-
-.ssk-month-hero {
-  margin-top: 0;
-}
-
-/* Land the #replay jump below the sticky header. */
-.ssk-month-replay {
-  scroll-margin-top: var(--site-header-offset);
-}
-
-#developments,
-#beyond-the-models,
-#make-december-practical {
-  scroll-margin-top: var(--site-header-offset);
-}
-
-.ssk-month-pager {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-6);
-  margin: var(--space-8) 0 var(--space-6);
 }

@@ -181,7 +181,7 @@ export function ReaderFeedback({ path, noun = "edition" }: { path: string; noun?
           </label>
 
           <div className="reader-feedback__actions">
-            <button type="submit" className="button button--primary" disabled={step === "sending"}>
+            <button type="submit" className="hub-button" disabled={step === "sending"}>
               {step === "sending" ? "Sending…" : "Send feedback"}
             </button>
             <button type="button" className="reader-feedback__skip" onClick={() => setStep("done")}>
@@ -201,7 +201,7 @@ export function ReaderFeedback({ path, noun = "edition" }: { path: string; noun?
         <>
           <p className="reader-feedback__title">Thank you — this helps shape the next {noun}.</p>
           <p className="reader-feedback__note">
-            Know someone who’d find it useful? Share it below.
+            Know someone who’d find it useful? Share it with them.
           </p>
         </>
       ) : null}

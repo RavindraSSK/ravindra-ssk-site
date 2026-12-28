@@ -10,7 +10,7 @@ export function LinkedInSubscribe({ className }: { className?: string }) {
     <div className={className ? `ssk-subscribe ${className}` : "ssk-subscribe"}>
       <p className="ssk-subscribe__note">Get the next SSK AI Hub briefing directly on LinkedIn.</p>
       <a
-        className="ssk-subscribe__button"
+        className="hub-button"
         href={LINKEDIN_NEWSLETTER_URL}
         target="_blank"
         rel="noopener noreferrer"

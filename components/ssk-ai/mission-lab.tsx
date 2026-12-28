@@ -515,7 +515,7 @@ export function MissionLab({ lab }: { lab: MissionLabData }) {
           </h3>
           <p>{mission.lead}</p>
           <p>
-            <a className="inline-link" href={`#${mission.storyId}`}>
+            <a href={`#${mission.storyId}`}>
               Read the related story
             </a>
           </p>

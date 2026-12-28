@@ -52,11 +52,9 @@ export function BuildOrSkipLab({ lab }: { lab: BuildLab }) {
 
   return (
     <div className="ssk-lab">
-      <span className="eyebrow">{lab.eyebrow}</span>
-      <h2 id={`${lab.id}-title`} className="section-title">
-        {lab.heading}
-      </h2>
-      <p className="ssk-prose">{lab.intro}</p>
+      <p className="hub-kicker">{lab.eyebrow}</p>
+      <h2 id={`${lab.id}-title`}>{lab.heading}</h2>
+      <p className="ssk-lab__intro">{lab.intro}</p>
 
       <div className="ssk-lab__tabs" role="tablist" aria-label="Choose your path">
         {lab.paths.map((path, index) => {
@@ -106,7 +104,7 @@ export function BuildOrSkipLab({ lab }: { lab: BuildLab }) {
       </div>
 
       <div className="ssk-lab__challenge">
-        <p className="ssk-prose">
+        <p>
           <strong>Reader challenge:</strong> {lab.challenge}
         </p>
         <a className="ssk-lab__download" href={lab.checklist.href} download={lab.checklist.fileName}>

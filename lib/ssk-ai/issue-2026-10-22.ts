@@ -67,7 +67,6 @@ export const issueOctober22_2026: SskAiIssue = {
     height: 630,
     alt: COVER_ALT,
   },
-  visualPlacement: "lead",
   storyLabels: {
     happened: "The update",
     example: "Why it matters",
