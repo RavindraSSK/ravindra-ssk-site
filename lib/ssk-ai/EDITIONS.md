@@ -52,10 +52,9 @@ desk page renders identically on every build.
    an image declared before its file lands renders the designed
    "editorial image forthcoming" state rather than breaking.
    `lib/ssk-ai/issue-2026-09-08.ts` shows the options an edition supplied as a
-   finished article uses: `readingList` (an index table that scrolls inside its card
-   on a phone, each row linking to its story), `storyLabels` (relabelled story blocks,
-   e.g. "Practical example — a proposed workflow"), `visualPlacement: "lead"` (each
-   story image directly under its header and status line instead of in the aside),
+   finished article uses: `readingList` (an index table, one block per row on a
+   phone, each row linking to its story), `storyLabels` (relabelled story blocks,
+   e.g. "Practical example — a proposed workflow"),
    `whatsActuallyNew` left out, multi-paragraph `whyItMatters` / `realWorldExample` /
    `developerTakeaway` arrays, inline `[label](https://…)` citations in copy, and
    `socialImage` — a 1200×630 share card made from the cover with
@@ -73,7 +72,7 @@ desk page renders identically on every build.
    happened?" and the analysis), `whatHappenedTable` (a small table after the "What
    happened?" paragraphs), `briefs` (focused briefs with their own anchors, rendered
    before the bigger picture and listed under Sources), a story without
-   `buildability` (no badge is shown), and `dateModified` — the real ISO date-time of
+   `buildability` (left out of its line of facts), and `dateModified` — the real ISO date-time of
    a revision to a published edition, carried into `article:modified_time`, JSON-LD
    and the sitemap while `datePublished` stays as it was.
    `lib/ssk-ai/issue-2026-09-15.ts` has no `featuredProject` — leave `projects`,
@@ -88,7 +87,7 @@ desk page renders identically on every build.
    `lib/ssk-ai/issue-2026-09-22.ts` only illustrates three of its seven stories —
    `story.visual` is optional, and a story with nothing worth illustrating (no
    `AmieVisual` placeholder, no borrowed diagram) simply carries no `visual` field;
-   `StorySection` renders neither the lead nor the aside visual slot when it's absent.
+   `StorySection` renders no picture when it's absent.
    Its three illustrated stories, plus its featured project, use `CodedDiagram` ids
    (`governed-access`, `incident-loop`, `migration-factory`, `governed-research-agent`)
    built on a shared `SequenceDiagram` helper in `components/ssk-ai/diagrams.tsx`: a
@@ -118,7 +117,7 @@ desk page renders identically on every build.
    `lib/ssk-ai/issue-2026-10-15.ts` (October 8–14, 2026) is a short-format edition. Each
    story carries only the update, a proposed example and a short take:
    - It leaves out `whyItMatters`, `applications` and `beforeChangeResult`, which are
-     optional; a story with no aside content renders its copy full width.
+     optional.
    - `closingSections` adds short closing sections after the stories (a weekend
      exercise, a reader prompt with lettered `options`). The prompt invites comments;
      it is not a voting form.
@@ -127,7 +126,7 @@ desk page renders identically on every build.
    `lib/ssk-ai/issue-2026-12-15.ts` (December 8–14, 2026) is the first interactive
    edition. `components/ssk-ai/interactives.tsx` renders data-driven blocks, each with
    its own visual treatment:
-   - `openingInteractive` (after the opening) and `story.interactive` (after a story)
+   - `openingInteractive` (after the at-a-glance table) and `story.interactive` (after a story)
      take an `EditionInteractive`: `discovery-map`, `layer-editor`,
      `router-simulator` or `decision-check` (with an optional fictional `evidence` card).
    - `experiment` (reader-run Build-or-Skip notebook; fields start empty),
@@ -164,9 +163,27 @@ desk page renders identically on every build.
    anchor. Correct a wrong tag in `TOPIC_OVERRIDES` or `COMPANY_OVERRIDES`, not by bending
    a rule.
 
-5. **Check it renders.** `npm run dev`, then `/ssk-ai/tech-news` — the new edition
+5. **Read its related links.** After a story the page links up to two stories of other
+   editions on the same subject. `node scripts/list-related.mjs` prints them for every
+   story; the rules, and how to correct them, are in `lib/ssk-ai/related.ts`.
+
+6. **Check it renders.** `npm run dev`, then `/ssk-ai/tech-news` — the new edition
    should be the current one, and its calendar slot should flip from Scheduled to
    Published.
+
+## How the page is put together
+
+Weekly editions, monthly reviews and Tech Content share one frame, `ReadingFrame`: the
+opening, the text beside its contents, the end of the page. What an edition's data does there:
+
+- `posterHeadline` is the story's line on the cover. It becomes the second line of the
+  contents entry, or the entry itself when it is a shorter version of the headline.
+- Reading times come from the text (`lib/ssk-ai/reading.ts`). The "Short version" switch
+  shows by itself when it saves four minutes or more; it keeps a story's headline,
+  picture, first block and "why it matters" (or the takeaway).
+- A picture taller than it is wide stands beside the first block; any other fills the column.
+- Everything a reader can jump to is listed in `contentsOf()` in `issue-page.tsx`. A new kind
+  of block belongs there too.
 
 ## Editorial rules
 
@@ -189,7 +206,9 @@ driven by `lib/ssk-ai/tech-content.ts` and each article body is static HTML in
 `ssk-ai/tech-content/<slug>.html`. To add one: write the HTML (copy the structure of an
 existing file — the app only reads what is inside `<main>`), add the entry to
 `techContentArticles`, and the index row, route, metadata, JSON-LD, and sitemap entry
-follow from it. The entry marked `featured` leads the page; without one the newest does.
+follow from it. The file holds only the article: its title, facts, text and notes. The contents
+list, its anchors, the copy buttons and the table labels are made from it at build time
+(`lib/ssk-ai/article.ts`), so a changed `<h2>` also changes its anchor. The entry marked `featured` leads the page; without one the newest does.
 
 ## Which hub address to use
 
