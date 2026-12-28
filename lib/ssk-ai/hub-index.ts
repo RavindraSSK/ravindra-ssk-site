@@ -5,7 +5,8 @@
  *
  * Server only. The browser gets it as JSON from /ssk-ai/search-index.json, on demand.
  */
-import type { HubEntry, HubFacet, HubFacets } from "@/lib/hub-search";
+import { bodyWords, type HubEntry, type HubFacet, type HubFacets } from "@/lib/hub-search";
+import { getPageContent, type SiteContentKey } from "@/lib/site-content";
 import {
   canonicalizeInternalHref,
   getAllIssues,
@@ -35,6 +36,34 @@ function plain(text: string) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** Fields that are not text a reader sees. */
+const NOT_PROSE = new Set(["id", "href", "src", "alt", "description", "kind", "icon", "color", "diagram", "storyId", "date", "isoDate", "additionalDates"]);
+
+/** All the text inside a story, brief or development, whatever fields it uses. */
+function proseIn(value: unknown): string {
+  if (typeof value === "string") return plain(value);
+  if (Array.isArray(value)) return value.map(proseIn).join(" ");
+  if (value === null || typeof value !== "object") return "";
+  return Object.entries(value)
+    .filter(([key]) => !NOT_PROSE.has(key))
+    .map(([, inner]) => proseIn(inner))
+    .join(" ");
+}
+
+/** An article's own text, without markup, contents list or links to other articles (all in <nav>). */
+function articleText(slug: string) {
+  return getPageContent(slug as SiteContentKey)
+    .replace(/<(script|style|svg|nav)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#?\w+;/g, " ");
+}
+
+/** Adds the words of the full text that nothing else in the entry holds. */
+const withBody = (entry: HubEntry, text: string): HubEntry => ({
+  ...entry,
+  body: bodyWords(text, `${entry.title} ${entry.summary} ${entry.keywords}`),
+});
 
 /** Some editions open a story with a bold "Company · Date · Type." line, which the row already shows. */
 const LEAD_IN = /^\*\*[^*]*[·|][^*]*\*\*\s*/;
@@ -97,7 +126,7 @@ function weeklyEntries(issue: SskAiIssue): HubEntry[] {
     const text = plain(first.replace(LEAD_IN, ""));
     const key = entryKey(story.date, story.id);
     const input = { headline: `${story.headline} ${story.posterHeadline}`, type: story.type, summary: `${plain(leadIn)} ${text}` };
-    return {
+    return withBody({
       title: story.headline,
       href: `${path}#${story.id}`,
       section: "tech-news",
@@ -108,7 +137,7 @@ function weeklyEntries(issue: SskAiIssue): HubEntry[] {
       topics: tagTopics(key, input),
       companies: tagCompanies(key, input),
       keywords: [story.type, story.posterHeadline === story.headline ? "" : story.posterHeadline, story.audienceTags.join(" "), namesIn([leadIn, first, ...rest].join(" "))].join(" "),
-    };
+    }, proseIn(story));
   });
 
   const briefs = (issue.briefs?.items ?? []).map((brief): HubEntry => {
@@ -116,7 +145,7 @@ function weeklyEntries(issue: SskAiIssue): HubEntry[] {
     const key = entryKey(date, brief.id);
     const text = plain(brief.body[0]);
     const input = { headline: brief.title, type: "", summary: text };
-    return {
+    return withBody({
       title: brief.title,
       href: `${path}#${brief.id}`,
       section: "tech-news",
@@ -127,7 +156,7 @@ function weeklyEntries(issue: SskAiIssue): HubEntry[] {
       topics: tagTopics(key, input),
       companies: tagCompanies(key, input),
       keywords: `brief ${namesIn(brief.body.join(" "))}`,
-    };
+    }, proseIn(brief));
   });
 
   return [...stories, ...briefs];
@@ -168,7 +197,7 @@ function monthlyDevelopments(issue: SskAiIssue, weekly: ReadonlyMap<string, HubE
     const source = weekly.get(canonicalizeInternalHref(development.read.href));
     const key = entryKey(issue.edition.periodEnd.slice(0, 7), anchor);
     const input = { headline: development.name, type: development.lane ?? "", summary: plain(development.whatHappened) };
-    return {
+    return withBody({
       title: development.name,
       href: `${path}#${anchor}`,
       section: "monthly",
@@ -179,27 +208,44 @@ function monthlyDevelopments(issue: SskAiIssue, weekly: ReadonlyMap<string, HubE
       topics: source?.topics ?? tagTopics(key, input),
       companies: source?.companies ?? tagCompanies(key, input),
       keywords: namesIn(`${development.whatHappened} ${development.whyItMatters}`),
-    };
+    }, proseIn(development));
   });
 }
 
-function novemberDevelopments(): HubEntry[] {
+/**
+ * November's review was written without links to the weekly stories. These pairs give a
+ * recap its story's date, so it sorts right behind it. The rest sort at month end.
+ */
+const NOVEMBER_WEEKLY: Readonly<Record<string, string>> = {
+  "GPT-6.2 Astra and Sol": "gpt-6-2-astra-sol",
+  "Claude Fable 5.2 and Mythos 5.2": "claude-fable-mythos-5-2",
+  "Gemini 4 Carbon, Hydrogen and Neon": "gemini-4-carbon",
+  "Images 2.6 and Gemini Omni 1.2 Flash": "images-2-6",
+  "Genie 4": "genie-4",
+  "Antigravity scientific workflows": "agentic-cheminformatics",
+  "Copilot Evals and UK AISI research": "copilot-evals",
+  "Microsoft Agent 365": "microsoft-agent-365",
+};
+
+function novemberDevelopments(weekly: readonly HubEntry[]): HubEntry[] {
+  const november = weekly.filter((entry) => entry.date.startsWith("2026-11"));
   return [...novemberStories, ...beyondModels].map((story): HubEntry => {
     const anchor = developmentAnchor(story.title);
     const key = entryKey("2026-11", anchor);
     const input = { headline: story.title, type: "", summary: story.body };
-    return {
+    const source = november.find((entry) => entry.href.endsWith(`#${NOVEMBER_WEEKLY[story.title]}`));
+    return withBody({
       title: story.title,
       href: `${NOVEMBER_PATH}#${anchor}`,
       section: "monthly",
-      date: "2026-11-30",
+      date: source?.date ?? "2026-11-30",
       dateLabel: "November 2026",
       edition: "November 2026 review",
       summary: clip(story.body),
       topics: tagTopics(key, input),
       companies: tagCompanies(key, input),
       keywords: story.sources.map(([label]) => label).join(" "),
-    };
+    }, `${story.body} ${story.action}`);
   });
 }
 
@@ -226,7 +272,7 @@ function monthlyReviews(developments: readonly HubEntry[]): HubEntry[] {
 function articles(): HubEntry[] {
   return getTechContentArticlesByDate().map((article): HubEntry => {
     const input = { headline: article.title, type: `${article.kind} ${article.topic}`, summary: article.cardCopy };
-    return {
+    return withBody({
       title: article.title,
       href: `${TECH_CONTENT.path}/${article.slug}`,
       section: "tech-content",
@@ -237,7 +283,7 @@ function articles(): HubEntry[] {
       topics: tagTopics(entryKey(article.datePublished, article.slug), input),
       companies: [],
       keywords: [article.kind, article.topic, article.inside, ...(article.skills ?? []), ...article.facts.map((fact) => fact.value)].join(" "),
-    };
+    }, articleText(article.slug));
   });
 }
 
@@ -256,7 +302,7 @@ const finder: HubEntry = {
 
 let cached: readonly HubEntry[] | null = null;
 
-/** The whole index, newest first. On the same day single stories come before full editions and recaps. */
+/** The whole index, newest first. On the same day weekly stories come first, then recaps, then full editions. */
 export function getHubIndex(): readonly HubEntry[] {
   if (cached) return cached;
   const issues = getAllIssues();
@@ -265,7 +311,7 @@ export function getHubIndex(): readonly HubEntry[] {
   const stories = perIssue.flatMap(({ entries }) => entries);
   const byHref = new Map(stories.map((entry) => [entry.href, entry]));
   const developments = [
-    ...novemberDevelopments(),
+    ...novemberDevelopments(stories),
     ...issues.filter((issue) => issue.monthly).flatMap((issue) => monthlyDevelopments(issue, byHref)),
   ];
   const all = [

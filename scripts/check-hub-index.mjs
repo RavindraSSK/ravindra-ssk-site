@@ -8,15 +8,21 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
-import { highlight, searchHub } from "../lib/hub-search.ts";
+import { countFacets, highlight, isSearch, searchHub } from "../lib/hub-search.ts";
 import { COMPANY_OVERRIDES, TOPIC_OVERRIDES } from "../lib/ssk-ai/topics.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const built = path.join(root, ".next/server/app");
-const data = JSON.parse(readFileSync(path.join(built, "ssk-ai/search-index.json.body"), "utf8"));
+const source = readFileSync(path.join(built, "ssk-ai/search-index.json.body"));
+const data = JSON.parse(source);
 const problems = [];
+
+const zipped = gzipSync(source).length / 1000;
+if (zipped > 120) problems.push(`The index is ${zipped.toFixed(0)} KB gzipped; keep it under 120.`);
+console.log(`Size: ${(source.length / 1000).toFixed(0)} KB, ${zipped.toFixed(0)} KB gzipped.`);
 
 // 1. Every link opens a built page, and its anchor is there exactly once.
 const pages = new Map();
@@ -73,13 +79,51 @@ expect(
   "highlights cover the whole version number",
   highlight("Meet GPT-6.3 Astra", "gpt6").some(({ text, hit }) => hit && text === "GPT-6.3"),
 );
-for (const { id, count, label } of data.facets.topics) {
-  expect(`${label} shows its count`, searchHub(data, "", { topic: id }).entries.length === count);
+const all = (query, filters) => searchHub(data, query, filters).entries;
+
+// Words that appear only in the full text of a story still find it.
+const bodyOnly = ["reinforcement learning", "quantization", "fine-tuning", "Llama", "Kimi", "vLLM", "distillation", "latency", "PyTorch", "resume", "interview"];
+for (const query of bodyOnly) expect(`“${query}” finds a story`, all(query).length > 0 && !searchHub(data, query).fuzzy);
+expect("resume and interview find the job market guide", ["resume", "interview"].every((query) => all(query).some(({ href }) => href.endsWith("/us-ai-job-market-guide"))));
+expect(
+  "a word in the full text ranks below the same word in a headline",
+  all("latency").findIndex((entry) => !/latency/i.test(entry.title + entry.summary + entry.keywords)) > 0,
+);
+
+const both = all("openai vs anthropic");
+expect("openai vs anthropic finds what covers both", both.length > 2 && both.every((entry) => /openai|gpt/i.test(JSON.stringify(entry)) && /anthropic|claude/i.test(JSON.stringify(entry))));
+expect("a company search lists its stories before whole editions", !all("openai").slice(0, 20).some((entry) => entry.whole));
+expect("december 15 finds the December 15 story first", all("december 15")[0]?.date === "2026-12-15" && !all("december 15")[0]?.whole);
+expect("hugginface falls back to Hugging Face", searchHub(data, "hugginface").fuzzy && /hugging face/i.test(first("hugginface")));
+expect("C++ means C++, not the letter c", all("c++").length < 10 && all("c++").every((entry) => /c\+\+/i.test(JSON.stringify(entry))));
+expect("no. 18 starts with edition 18", /No\. 18\b/.test(all("no. 18")[0]?.edition ?? ""));
+expect("what is an agent is a search for agents", all("what is an agent").length === all("agent").length);
+expect("one letter is not a search yet", !isSearch("c") && isSearch("c++") && isSearch("ai"));
+expect("a weekly story comes before its monthly recap", all("claude fable 5.2")[0]?.section === "tech-news");
+
+// 4. Filters: the number on a filter is what it gives, and a second filter only narrows.
+const kinds = { topic: "topics", company: "companies", section: "sections" };
+let combinations = 0;
+for (const query of ["", "claude", "latency", "zzzz"]) {
+  for (const [key, facets] of Object.entries(kinds)) {
+    for (const { id } of data.facets[facets]) {
+      const alone = all(query, { [key]: id });
+      const counts = countFacets(data, query, { [key]: id });
+      for (const [other, otherFacets] of Object.entries(kinds)) {
+        for (const facet of counts[otherFacets]) {
+          const together = all(query, { [key]: id, [other]: facet.id }).length;
+          combinations += 1;
+          expect(`“${query}” ${id} + ${facet.id} shows its count`, together === facet.count);
+          if (other !== key) expect(`“${query}” ${id} + ${facet.id} narrows (${alone.length} to ${together})`, together <= alone.length);
+        }
+      }
+    }
+  }
 }
-for (const { id, count, label } of data.facets.companies) {
-  expect(`${label} shows its count`, searchHub(data, "", { company: id }).entries.length === count);
+for (const [key, facets] of Object.entries(kinds)) {
+  for (const { id, count, label } of data.facets[facets]) expect(`${label} shows its count`, all("", { [key]: id }).length === count);
 }
-console.log("Search: spelling, ranking, typo, filter and highlight cases run.");
+console.log(`Search: ${bodyOnly.length} full-text words, spelling, ranking, typo and symbol cases, ${combinations} filter pairs.`);
 
 if (process.argv.includes("--tags")) {
   const newest = data.entries.find((entry) => entry.whole && entry.section === "tech-news").href;

@@ -21,6 +21,8 @@ export type HubEntry = {
   companies: readonly string[];
   /** Words that match but are not shown. */
   keywords: string;
+  /** The remaining distinct words of the full text, from `bodyWords()`. They match last. */
+  body?: string;
   /** A whole edition or monthly review, as opposed to one story in it. */
   whole?: boolean;
 };
@@ -35,9 +37,18 @@ export type HubSearchResult = { entries: HubEntry[]; /** True when only a one-le
 
 type Token = { text: string; start: number; end: number };
 
-/** Letters and digits split apart, so "GPT-6", "gpt6" and "gpt 6" all read as gpt + 6. "5.5" stays whole. */
-const TOKEN = /\p{L}[\p{L}\p{M}]*|\d+(?:\.\d+)*/gu;
-const STOP_WORDS = new Set(["a", "an", "and", "the", "of", "for", "in", "on", "to", "with", "is", "are", "about"]);
+/**
+ * Letters and digits split apart, so "GPT-6", "gpt6" and "gpt 6" all read as gpt + 6.
+ * "5.5" stays whole, and so do "C++" and "C#".
+ */
+const TOKEN = /\p{L}[\p{L}\p{M}]*(?:\+\+|#(?![\p{L}\d]))?|\d+(?:\.\d+)*/gu;
+const STOP_WORDS = new Set(
+  (
+    "a an and or the of for in on at by from to with as is are was be it its this that about vs versus " +
+    "what whats how which who why when where does do did can no"
+  ).split(" "),
+);
+const MONTHS = "January February March April May June July August September October November December".split(" ");
 
 const fold = (value: string) =>
   value
@@ -53,15 +64,53 @@ function tokenize(value: string): Token[] {
   }));
 }
 
+const isNumber = (word: string) => /^\d/.test(word);
+
 function queryWords(query: string): string[] {
   const words = tokenize(query.replace(/['’]s\b/gi, "")).map((token) => token.text);
-  const meaningful = words.filter((word) => !STOP_WORDS.has(word));
+  // "no" stays when it leads to a number: "no. 18" is an edition.
+  const meaningful = words.filter((word, index) => !STOP_WORDS.has(word) || (word === "no" && isNumber(words[index + 1] ?? "")));
   return meaningful.length > 0 ? meaningful : words;
 }
 
-const isNumber = (word: string) => /^\d/.test(word);
+/** One letter is the start of a word being typed, not yet a search. */
+export function isSearch(query: string) {
+  return query.trim() !== "" && !/^\p{L}$/u.test(query.trim());
+}
+
+/** A single letter, and "no", mean only themselves; anything longer also matches as the start of a word. */
+const isWhole = (word: string) => word.length === 1 || word === "no";
 /** "robots" also finds "robot" and "robotics". */
 const stem = (word: string) => (word.length >= 4 && /[^s]s$/.test(word) && word !== "news" ? word.slice(0, -1) : word);
+
+/**
+ * The distinct words of a longer text that `known` does not already hold, for
+ * `HubEntry.body`. A number is kept with the word before it: "llama 4".
+ */
+export function bodyWords(text: string, known: string): string {
+  const seen = new Set(tokenize(known).map((token) => token.text));
+  const words = new Set<string>();
+  let before = "";
+  for (const { text: word } of tokenize(text)) {
+    if (isNumber(word)) {
+      if (before && !isNumber(before) && !STOP_WORDS.has(before)) words.add(`${before} ${word}`);
+      else if (word.length >= 4) words.add(word);
+    } else if (word.length > 1 && !STOP_WORDS.has(word) && !seen.has(word)) {
+      words.add(word);
+    }
+    before = word;
+  }
+  return [...words].join(" ");
+}
+
+/** `body` starts and ends with a space, so a space before a word marks its beginning. */
+function inBody(body: string, word: string, previous: string | undefined) {
+  if (isNumber(word)) {
+    const as = (text: string) => body.includes(` ${text} `) || body.includes(` ${text}.`);
+    return previous && !isNumber(previous) && word.length < 4 ? as(`${previous} ${word}`) : as(word);
+  }
+  return body.includes(isWhole(word) ? ` ${word} ` : ` ${stem(word)}`);
+}
 
 /** At most one letter added, missing, wrong, or swapped with its neighbour. */
 function oneLetterOff(a: string, b: string) {
@@ -96,12 +145,17 @@ function findWords(tokens: readonly Token[], words: readonly string[], fuzzy: bo
   words.forEach((word, position) => {
     if (isNumber(word)) {
       const previous = position > 0 && !isNumber(words[position - 1]) ? found[position - 1] : null;
+      const reach = words[position - 1] === "no" ? 1 : NUMBER_REACH;
       tokens.forEach((token, index) => {
         if (token.text !== word && !token.text.startsWith(`${word}.`)) return;
-        const near = !previous || previous.some((at) => index > at && index - at <= NUMBER_REACH);
+        const near = !previous || previous.some((at) => index > at && index - at <= reach);
         // A year or a longer number stands on its own.
         if (near || word.length >= 4) found[position].push(index);
       });
+      return;
+    }
+    if (isWhole(word)) {
+      tokens.forEach((token, index) => token.text === word && found[position].push(index));
       return;
     }
     const root = stem(word);
@@ -111,9 +165,10 @@ function findWords(tokens: readonly Token[], words: readonly string[], fuzzy: bo
         found[position].push(index);
         return;
       }
-      // "huggingface" for "Hugging Face".
+      // "huggingface" for "Hugging Face", and with a typo "hugginface".
       const following = tokens[index + 1];
-      if (following && word.length > token.text.length && token.text.length > 1 && (token.text + following.text).startsWith(word)) {
+      const joined = following && word.length > token.text.length && token.text.length > 1 ? token.text + following.text : "";
+      if (joined && (joined.startsWith(word) || (fuzzy && !isNumber(following.text) && oneLetterOff(word, joined)))) {
         found[position].push(index, index + 1);
       } else if (next && !isNumber(next) && word.length > 1 && token.text.startsWith(word + next)) {
         // "open ai" for "OpenAI".
@@ -131,10 +186,16 @@ function findWords(tokens: readonly Token[], words: readonly string[], fuzzy: bo
   return found;
 }
 
-type Prepared = { entry: HubEntry; title: Token[]; labels: Token[]; summary: Token[]; keywords: Token[] };
+type Prepared = { entry: HubEntry; title: Token[]; labels: Token[]; summary: Token[]; keywords: Token[]; body: string };
 
-/** Splitting 240 entries into words takes a few milliseconds; do it once per loaded index. */
+/** Splitting the entries into words takes a few milliseconds; do it once per loaded index. */
 const preparedCache = new WeakMap<HubSearchData, Prepared[]>();
+
+/** "Dec 15, 2026" is shown; "December 15" should find it too. */
+function longDate({ date, dateLabel }: HubEntry) {
+  const [year, month, day] = date.split("-").map(Number);
+  return /\d,/.test(dateLabel) ? `${MONTHS[month - 1]} ${day} ${year}` : "";
+}
 
 function prepare(data: HubSearchData): Prepared[] {
   const cached = preparedCache.get(data);
@@ -142,19 +203,25 @@ function prepare(data: HubSearchData): Prepared[] {
   const labels = new Map(
     [...data.facets.topics, ...data.facets.companies, ...data.facets.sections].map((facet) => [facet.id, facet.label]),
   );
-  const name = (id: string) => labels.get(id) ?? "";
-  const prepared = data.entries.map((entry) => ({
-    entry,
-    title: tokenize(entry.title),
-    labels: tokenize([...entry.companies, ...entry.topics, entry.section].map(name).join(" ")),
-    summary: tokenize(entry.summary),
-    keywords: tokenize(`${entry.edition} ${entry.dateLabel} ${entry.keywords}`),
-  }));
+  const names = (ids: readonly string[]) => ids.map((id) => labels.get(id) ?? "").join(" ");
+  const prepared = data.entries.map((entry) => {
+    const tags = names([...entry.companies, ...entry.topics]);
+    return {
+      entry,
+      title: tokenize(entry.title),
+      // A whole edition has the tags of all its stories, so there they count as keywords:
+      // it stays findable by them, but below the stories themselves.
+      labels: tokenize(`${entry.whole ? "" : tags} ${names([entry.section])}`),
+      summary: tokenize(entry.summary),
+      keywords: tokenize(`${entry.edition} ${entry.dateLabel} ${longDate(entry)} ${entry.whole ? tags : ""} ${entry.keywords}`),
+      body: ` ${entry.body ?? ""} `,
+    };
+  });
   preparedCache.set(data, prepared);
   return prepared;
 }
 
-/** Title beats company and topic, which beat the summary, which beats the rest. 0 = some word is missing. */
+/** Title beats company and topic, then summary, then keywords, then the body. 0 = some word is missing. */
 function score(item: Prepared, words: readonly string[], fuzzy: boolean) {
   const title = findWords(item.title, words, fuzzy);
   const labels = findWords(item.labels, words, fuzzy);
@@ -162,44 +229,79 @@ function score(item: Prepared, words: readonly string[], fuzzy: boolean) {
   const keywords = findWords(item.keywords, words, fuzzy);
   let total = 0;
   for (let index = 0; index < words.length; index += 1) {
-    if (title[index].length > 0) total += 8;
+    if (title[index].length > 0) total += 16;
     // A story about robots outranks one that only shares the "Hardware & Robotics" topic.
-    else if (labels[index].length > 0) total += summary[index].length > 0 || keywords[index].length > 0 ? 5 : 4;
-    else if (summary[index].length > 0) total += 2;
-    else if (keywords[index].length > 0) total += 1;
+    else if (labels[index].length > 0) total += summary[index].length > 0 || keywords[index].length > 0 ? 10 : 8;
+    else if (summary[index].length > 0) total += 4;
+    else if (keywords[index].length > 0) total += 2;
+    // Body words must be spelled right, even when a typo is forgiven elsewhere.
+    else if (inBody(item.body, words[index], words[index - 1])) total += 1;
     else return 0;
   }
   return total;
 }
 
-function passes(entry: HubEntry, filters: HubFilters) {
-  return (
-    (!filters.topic || entry.topics.includes(filters.topic)) &&
-    (!filters.company || entry.companies.includes(filters.company)) &&
-    (!filters.section || entry.section === filters.section)
-  );
+/** The last query's ranking; the results and every filter count are read from it. */
+const rankedCache = new WeakMap<HubSearchData, { query: string; result: HubSearchResult }>();
+
+/** Every match, before filters. A one-letter-off match counts only when nothing matches exactly. */
+function rank(data: HubSearchData, query: string): HubSearchResult {
+  const cached = rankedCache.get(data);
+  if (cached?.query === query) return cached.result;
+
+  const words = queryWords(query);
+  let result: HubSearchResult = { entries: query.trim() ? [] : data.entries, fuzzy: false };
+  if (words.length > 0) {
+    for (const fuzzy of [false, true]) {
+      const entries = prepare(data)
+        .map((item) => ({ entry: item.entry, value: score(item, words, fuzzy) }))
+        .filter(({ value }) => value > 0)
+        // The index is newest first, a weekly story before its monthly recap, and sort() is stable.
+        .sort((a, b) => b.value - a.value || Number(a.entry.whole ?? false) - Number(b.entry.whole ?? false))
+        .map(({ entry }) => entry);
+      result = { entries, fuzzy: fuzzy && entries.length > 0 };
+      if (entries.length > 0) break;
+    }
+  }
+  rankedCache.set(data, { query, result });
+  return result;
 }
 
 /**
- * Filtered and ranked. Without a query the index order (newest first) is kept. Whole
- * editions show up only for a query or a section, and after stories that match as well.
+ * Whole editions carry the tags of all their stories, so they show up only for a query,
+ * or when a section is the only filter. That way another filter can only narrow a list.
  */
-export function searchHub(data: HubSearchData, query: string, filters: HubFilters = {}): HubSearchResult {
-  const words = queryWords(query);
-  const wholeToo = words.length > 0 || Boolean(filters.section);
-  const pool = prepare(data).filter(({ entry }) => passes(entry, filters) && (wholeToo || !entry.whole));
-  if (words.length === 0) return { entries: query.trim() ? [] : pool.map(({ entry }) => entry), fuzzy: false };
-
-  for (const fuzzy of [false, true]) {
-    const ranked = pool
-      .map((item) => ({ entry: item.entry, value: score(item, words, fuzzy) }))
-      .filter(({ value }) => value > 0)
-      // The index is already newest first and sort() is stable, so ties stay in date order.
-      .sort((a, b) => b.value - a.value || Number(a.entry.whole ?? false) - Number(b.entry.whole ?? false));
-    if (ranked.length > 0) return { entries: ranked.map(({ entry }) => entry), fuzzy };
-  }
-  return { entries: [], fuzzy: false };
+function select(entries: readonly HubEntry[], query: string, { topic, company, section }: HubFilters) {
+  const wholeToo = query.trim() !== "" || Boolean(section && !topic && !company);
+  return entries.filter(
+    (entry) =>
+      (wholeToo || !entry.whole) &&
+      (!topic || entry.topics.includes(topic)) &&
+      (!company || entry.companies.includes(company)) &&
+      (!section || entry.section === section),
+  );
 }
+
+/** Filtered and ranked. Without a query the index order (newest first) is kept. */
+export function searchHub(data: HubSearchData, query: string, filters: HubFilters = {}): HubSearchResult {
+  const { entries, fuzzy } = rank(data, query);
+  return { entries: select(entries, query, filters), fuzzy };
+}
+
+/** How many results each filter would leave, given the query and the other filters. */
+export function countFacets(data: HubSearchData, query: string, filters: HubFilters = {}): HubFacets {
+  const { entries } = rank(data, query);
+  const recount = (facets: readonly HubFacet[], key: keyof HubFilters) =>
+    facets.map((facet) => ({ ...facet, count: select(entries, query, { ...filters, [key]: facet.id }).length }));
+  return {
+    topics: recount(data.facets.topics, "topic"),
+    companies: recount(data.facets.companies, "company"),
+    sections: recount(data.facets.sections, "section"),
+  };
+}
+
+/** Edition titles start with "SSK AI:", which says nothing inside the hub. For display only. */
+export const displayTitle = (title: string) => title.replace(/^SSK AI(?: Week \d+)?: /, "");
 
 /**
  * What the hub home lists before anyone searches: single stories only, without the ones
