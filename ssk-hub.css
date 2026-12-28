@@ -1118,7 +1118,13 @@ html[data-hub-results] .hub-topic__count {
   gap: 0.35rem var(--space-6);
 }
 
+/* On its own line until there is room for it at the end of the heading. */
 .hub-index__search {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.hub-index__search a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -1128,11 +1134,22 @@ html[data-hub-results] .hub-topic__count {
   text-underline-offset: 0.2em;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1200px) {
   .hub-index__search {
+    flex-basis: auto;
     margin-left: auto;
   }
+}
 
+/* A month without artwork gets a short nameplate, not an empty picture, above its title. */
+@media (max-width: 899px) {
+  .hub-lead__media .ssk-month-card__panel {
+    aspect-ratio: auto;
+    min-height: 8rem;
+  }
+}
+
+@media (min-width: 900px) {
   .hub-lead__grid--split {
     align-items: center;
   }
@@ -1179,9 +1196,28 @@ html[data-hub-results] .hub-topic__count {
 }
 
 /* The month grid takes the Tech News color. */
-.hub-index .ssk-newsroom__calendar {
+.hub-index .ssk-newsroom {
   --color-primary: var(--hub-accent);
-  --color-primary-light: var(--hub-accent-soft);
+  /* Stronger than the section tint: a covered day has to stand apart from an unwritten one. */
+  --color-primary-light: color-mix(in srgb, var(--hub-accent) 24%, var(--color-surface));
+}
+
+.hub-index .ssk-newsroom__day.is-story.is-selected {
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+}
+
+.ssk-newsroom__brief-cta {
+  gap: 0.5rem;
+}
+
+@media (forced-colors: active) {
+  .ssk-newsroom__day.is-edition {
+    border-color: CanvasText;
+  }
+
+  .ssk-newsroom__day.is-story {
+    border: 3px solid Highlight;
+  }
 }
 
 .hub-index .hub-about .ssk-subscribe {
@@ -1283,17 +1319,16 @@ html[data-hub-results] .hub-topic__count {
   column-gap: var(--space-4);
 }
 
-.hub-item--media .hub-item__count {
-  grid-column: 2;
+.hub-item--media:has(.hub-item__count) {
+  grid-template-rows: auto 1fr;
 }
 
-@media (max-width: 639px) {
-  .hub-item--media .hub-item__summary {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
+.hub-item--media:has(.hub-item__count) .hub-item__media {
+  grid-row: 1 / span 2;
+}
+
+.hub-item--media .hub-item__count {
+  grid-column: 2;
 }
 
 @media (min-width: 640px) {
@@ -1343,6 +1378,11 @@ html[data-hub-results] .hub-topic__count {
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+.hub-fold summary h2 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  letter-spacing: -0.03em;
 }
 
 .hub-fold summary:hover :is(h2, h3) {

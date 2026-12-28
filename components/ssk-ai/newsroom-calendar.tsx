@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -39,6 +39,23 @@ export function NewsroomCalendar({
   const [today, setToday] = useState<string | null>(null);
   const [focusDay, setFocusDay] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const pendingFocus = useRef<string | null>(null);
+
+  const takeFocus = useCallback(() => {
+    const day = gridRef.current?.querySelector<HTMLElement>(`[data-iso="${pendingFocus.current}"]`);
+    if (!day) return;
+    pendingFocus.current = null;
+    day.focus();
+  }, []);
+
+  // A new month's grid mounts only after the old one has animated out, so focus waits for it.
+  const attachGrid = useCallback(
+    (node: HTMLDivElement | null) => {
+      gridRef.current = node;
+      if (node) takeFocus();
+    },
+    [takeFocus],
+  );
 
   const month = months[index];
 
@@ -88,11 +105,8 @@ export function NewsroomCalendar({
 
   function focusIso(iso: string) {
     setFocusDay(iso);
-    requestAnimationFrame(() => {
-      gridRef.current
-        ?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)
-        ?.focus();
-    });
+    pendingFocus.current = iso;
+    requestAnimationFrame(takeFocus);
   }
 
   function moveFocus(fromIso: string, deltaDays: number) {
@@ -115,6 +129,14 @@ export function NewsroomCalendar({
     focusIso(iso);
   }
 
+  /** The same day one month over, or that month's last day when it is shorter. */
+  function moveMonth(fromIso: string, delta: number) {
+    const [y, m, d] = fromIso.split("-").map(Number);
+    const lastDay = new Date(Date.UTC(y, m + delta, 0)).getUTCDate();
+    const target = Date.UTC(y, m - 1 + delta, Math.min(d, lastDay));
+    moveFocus(fromIso, Math.round((target - Date.UTC(y, m - 1, d)) / 86_400_000));
+  }
+
   function onGridKeyDown(event: React.KeyboardEvent) {
     const iso = (event.target as HTMLElement).dataset.iso;
     if (!iso) return;
@@ -129,10 +151,10 @@ export function NewsroomCalendar({
       moveFocus(iso, moves[event.key]);
     } else if (event.key === "PageDown") {
       event.preventDefault();
-      page(1);
+      moveMonth(iso, 1);
     } else if (event.key === "PageUp") {
       event.preventDefault();
-      page(-1);
+      moveMonth(iso, -1);
     } else if (event.key === "Home") {
       event.preventDefault();
       moveFocus(iso, 1 - Number(iso.slice(8)));
@@ -215,7 +237,7 @@ export function NewsroomCalendar({
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={month.label}
-            ref={gridRef}
+            ref={attachGrid}
             className="ssk-newsroom__grid"
             role="grid"
             aria-label={`${month.label} newsroom calendar`}
@@ -330,7 +352,7 @@ export function NewsroomCalendar({
               )}
 
               {selectedCell.href ? (
-                <Link className="button button--primary ssk-newsroom__brief-cta" href={selectedCell.href}>
+                <Link className="hub-button ssk-newsroom__brief-cta" href={selectedCell.href}>
                   <span>
                     {selectedCell.stories.length > 0 ? "Read the day’s news" : "Read the week’s edition"}
                   </span>

@@ -27,9 +27,9 @@ export function HubIndexHead({
         <h1 className="hub-masthead__title">{title}</h1>
         <p className="hub-masthead__tagline">{tagline}</p>
         {search ? (
-          <Link className="hub-index__search hub-needs-js" href={`${HUB_PATH}?section=${search.section}`}>
-            {search.label}
-          </Link>
+          <p className="hub-index__search hub-needs-js">
+            <Link href={`${HUB_PATH}?section=${search.section}`}>{search.label}</Link>
+          </p>
         ) : null}
       </div>
     </header>

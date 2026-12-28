@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { FoldMemory } from "@/components/ssk-ai/fold-memory";
 import { HubIndexHead, HubItem, HubSubscribe } from "@/components/ssk-ai/hub-index";
 import { LeadEdition } from "@/components/ssk-ai/hub-lead-edition";
 import { NewsroomCalendar } from "@/components/ssk-ai/newsroom-calendar";
@@ -88,35 +89,37 @@ function EarlierEditions({ issues }: { issues: readonly SskAiIssue[] }) {
         <h2 id="ssk-archive-title" className="hub-heading">
           Earlier editions
         </h2>
-        {groups.map((group, index) => {
-          const shownBefore = groups.slice(0, index).reduce((total, { issues: list }) => total + list.length, 0);
-          return (
-            <details className="hub-fold" key={group.key} open={shownBefore < EDITIONS_IN_VIEW}>
-              <summary>
-                <h3>{group.label}</h3>
-                <span className="hub-fold__count">
-                  {group.issues.length} {group.issues.length === 1 ? "edition" : "editions"}
-                </span>
-              </summary>
-              <ul className="hub-items list-reset">
-                {group.issues.map((issue) => {
-                  const stories = issue.stories?.length ?? 0;
-                  return (
-                    <HubItem
-                      key={issue.slug}
-                      href={getIssuePath(issue)}
-                      title={displayTitle(issue.cardTitle)}
-                      label={issue.edition.periodLabel}
-                      summary={issue.theme}
-                      count={`${stories} ${stories === 1 ? "story" : "stories"}`}
-                      level={4}
-                    />
-                  );
-                })}
-              </ul>
-            </details>
-          );
-        })}
+        <FoldMemory name="tech-news">
+          {groups.map((group, index) => {
+            const shownBefore = groups.slice(0, index).reduce((total, { issues: list }) => total + list.length, 0);
+            return (
+              <details className="hub-fold" key={group.key} data-fold={group.key} open={shownBefore < EDITIONS_IN_VIEW}>
+                <summary>
+                  <h3>{group.label}</h3>
+                  <span className="hub-fold__count">
+                    {group.issues.length} {group.issues.length === 1 ? "edition" : "editions"}
+                  </span>
+                </summary>
+                <ul className="hub-items list-reset">
+                  {group.issues.map((issue) => {
+                    const stories = issue.stories?.length ?? 0;
+                    return (
+                      <HubItem
+                        key={issue.slug}
+                        href={getIssuePath(issue)}
+                        title={displayTitle(issue.cardTitle)}
+                        label={issue.edition.periodLabel}
+                        summary={issue.theme}
+                        count={`${stories} ${stories === 1 ? "story" : "stories"}`}
+                        level={4}
+                      />
+                    );
+                  })}
+                </ul>
+              </details>
+            );
+          })}
+        </FoldMemory>
       </div>
     </section>
   );
@@ -195,7 +198,7 @@ export function TechNewsDesk({
           <h2 id="ssk-newsroom-title" className="hub-heading">
             Browse by date
           </h2>
-          <p className="hub-index__note">Pick a day to open the news from that day or week.</p>
+          <p className="hub-index__note">Pick a day to open its news. Days without an edition yet show when it is due.</p>
           <NewsroomCalendar {...calendar} />
         </div>
       </section>
