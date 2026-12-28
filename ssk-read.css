@@ -1448,7 +1448,8 @@ p.hub-trail__note {
   color: var(--hub-muted);
 }
 
-.hub-brief__date + p {
+.hub-brief__date + p,
+.hub-brief > figure + p {
   margin-top: 0.75rem !important;
 }
 

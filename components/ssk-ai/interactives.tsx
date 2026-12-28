@@ -457,7 +457,7 @@ function ComparisonBars({ block, level }: { block: ComparisonBarsInteractive; le
           ))}
         </div>
       ) : null}
-      <div aria-live="polite">
+      <div aria-live="polite" aria-atomic="true">
         <dl className="ssk-ix__meters">
           {mode.rows.map((row) => (
             <div key={row.label}>
@@ -985,7 +985,10 @@ export function CostPerResultBlock({ experiment }: { experiment: CostPerResultEx
   const baseId = useId();
   const [workflows, setWorkflows] = useState<[CostFields, CostFields]>([EMPTY_COSTS, EMPTY_COSTS]);
   const results = workflows.map((fields) => costPerResult(fields, experiment.tasks));
-  const isTouched = workflows.some((fields) => Object.values(fields).some((value) => value !== ""));
+  // A number field reports half-typed text such as "-" as empty; the browser flags it instead.
+  const [unreadable, setUnreadable] = useState<Record<string, boolean>>({});
+  // Clearing also has to drop such text, which React never saw.
+  const [round, setRound] = useState(0);
 
   const sentence = (index: 0 | 1) => {
     const result = results[index];
@@ -994,7 +997,9 @@ export function CostPerResultBlock({ experiment }: { experiment: CostPerResultEx
     const cost =
       result === "undefined"
         ? "undefined, because no result was accepted. That is not the same as free."
-        : `$${result.toFixed(2)} per accepted result.`;
+        : result > 0 && result < 0.01
+          ? "less than $0.01 per accepted result."
+          : `$${result.toFixed(2)} per accepted result.`;
     const extra = [
       retries !== "" && !costFieldError("retries", retries, experiment.tasks) ? `Retries: ${Number(retries)}.` : "",
       escalations !== "" && !costFieldError("escalations", escalations, experiment.tasks) ? `Escalations: ${Number(escalations)}.` : "",
@@ -1017,11 +1022,11 @@ export function CostPerResultBlock({ experiment }: { experiment: CostPerResultEx
       <p className="ssk-ix__lab-hint">The fields start empty, and nothing you type leaves this page.</p>
       <div className="ssk-ix__columns">
         {([0, 1] as const).map((index) => (
-          <fieldset className="ssk-ix__fieldset" key={experiment.workflows[index]}>
+          <fieldset className="ssk-ix__fieldset" key={`${experiment.workflows[index]}-${round}`}>
             <legend>{experiment.workflows[index]}</legend>
             {COST_FIELDS.map(({ key, label, unit }) => {
               const id = `${baseId}-${index}-${key}`;
-              const error = costFieldError(key, workflows[index][key], experiment.tasks);
+              const error = unreadable[id] ? "Type a number." : costFieldError(key, workflows[index][key], experiment.tasks);
               return (
                 <div className="ssk-ix__field" key={key}>
                   <label htmlFor={id}>{label}</label>
@@ -1035,6 +1040,10 @@ export function CostPerResultBlock({ experiment }: { experiment: CostPerResultEx
                       step={isCount(key) ? 1 : "any"}
                       value={workflows[index][key]}
                       aria-invalid={error ? true : undefined}
+                      onInput={({ currentTarget }) => {
+                        const { badInput } = currentTarget.validity;
+                        setUnreadable((state) => ({ ...state, [id]: badInput }));
+                      }}
                       aria-describedby={error ? `${id}-error` : undefined}
                       onChange={(event) => {
                         const { value } = event.target;
@@ -1067,7 +1076,15 @@ export function CostPerResultBlock({ experiment }: { experiment: CostPerResultEx
           </p>
         ))}
       </div>
-      <button type="button" className="ssk-ix__ghost" disabled={!isTouched} onClick={() => setWorkflows([EMPTY_COSTS, EMPTY_COSTS])}>
+      <button
+        type="button"
+        className="ssk-ix__ghost"
+        onClick={() => {
+          setWorkflows([EMPTY_COSTS, EMPTY_COSTS]);
+          setUnreadable({});
+          setRound((count) => count + 1);
+        }}
+      >
         Clear my numbers
       </button>
     </Frame>

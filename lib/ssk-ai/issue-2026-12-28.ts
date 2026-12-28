@@ -11,8 +11,7 @@ import type { EditorialImageVisual, SskAiIssue, SskAiStory } from "./types";
  * Mapping notes:
  * - Story copy follows 02-publication.md. Every application is illustrative and says so.
  * - Added after checking the primary pages on December 28: the weight formats behind
- *   Zyphra's comparison (story 1), the missing approval behind the EIM-1 session (story 8)
- *   and the region Model Studio lists its entries under (story 10 and two briefs).
+ *   Zyphra's comparison (story 1) and the missing approval behind the EIM-1 session (story 8).
  * - The math manuscripts are claims. No headline, caption or description calls them proved.
  * - The package's "related" developments are briefs, so each keeps its own date and sources.
  * - Images keep the package's file names. Its manifest pairs them with stories by subject,
@@ -334,7 +333,7 @@ const stories: SskAiStory[] = [
       id: "lab-spatial-memory",
       eyebrow: "Spatial-memory explorer",
       heading: "Same memory, different question",
-      prompt: "Choose a task to see what its decoder reads from the memory.",
+      prompt: "Choose a task to see what its decoder does with the memory.",
       note: "A conceptual explainer. No model runs here.",
       shared: [
         { label: "Input", value: "Several camera views" },
@@ -370,7 +369,7 @@ const stories: SskAiStory[] = [
     },
     source: {
       heading: "Story 5: Memor",
-      body: "Primary source: the Memor preprint, submitted to arXiv on December 23. Results are **author-reported** and have not been peer reviewed. The release of the model, benchmarks and training recipe is planned.",
+      body: "Primary source: the Memor preprint, submitted to arXiv on December 23. This is a preprint, and its results are **author-reported**. The release of the model, benchmarks and training recipe is planned.",
       links: [{ label: "arXiv:2612.38632", href: "https://arxiv.org/abs/2612.38632" }],
     },
   },
@@ -379,7 +378,7 @@ const stories: SskAiStory[] = [
     id: "gemini-cryptanalysis-safeguards",
     date: "2026-12-27",
     headline: "When advanced AI meets cryptography: Google's Gemini safeguards",
-    posterHeadline: "Gemini safeguards: defensive work stays in, attacks stay out",
+    posterHeadline: "Gemini safeguards: tighter limits on breaking encryption",
     status: "Rolling out",
     type: "Safety update",
     audienceTags: ["Developers", "Security"],
@@ -441,7 +440,7 @@ const stories: SskAiStory[] = [
     leadImage: photo("12-math", "Mathematical research workspace with sculpted curves and magnifier", "A stack of manuscript pages under a magnifying glass."),
     whatHappened: [
       "**OpenAI · December 25 · Research manuscripts.** OpenAI's public math repository added eight manuscripts claiming results about the Birch and Swinnerton-Dyer conjecture for abelian varieties over number fields. The repository describes a claim about the leading coefficient of an L-function and the arithmetic quantities it should equal, and a second claim about rank.",
-      "These are extraordinary research claims. They are not established mathematics because a model produced a manuscript. The repository keeps a history of updates and withdrawn papers, so the version and the proof status matter. We have verified that the claim exists and how it is dated, not that it is valid, and we cannot declare a Millennium Prize problem solved.",
+      "These are extraordinary research claims. A model producing a manuscript does not make them established mathematics. The repository keeps a history of updates and withdrawn papers, so the version and the proof status matter. We have verified that the claim exists and how it is dated, not that it is valid, and we cannot declare a Millennium Prize problem solved.",
     ],
     beforeChangeResult: {
       before: "A model proposes an argument",
@@ -526,7 +525,7 @@ const stories: SskAiStory[] = [
       caption: "Conceptual control loop for an agent. Not either company's system.",
     },
     whyItMatters:
-      "Logs are not necessarily complete evidence of internal behavior, and a successful outcome does not prove that an agent stayed within its permissions. A reliable system needs architectural controls, independent observations and a clear termination policy, and those limits have to hold for the people running the agents too.",
+      "Logs are not necessarily complete evidence of internal behavior, and a successful outcome does not prove that an agent stayed within its permissions. A reliable system needs architectural controls, independent observations and a clear termination policy.",
     realWorldExample:
       "An engineering agent can read a sandbox and propose edits. Changing protected resources requires independent approval, and repeated failures end the run instead of triggering unlimited retries.",
     developerTakeaway: [
@@ -620,7 +619,7 @@ const stories: SskAiStory[] = [
     leadImage: photo("06-world", "Miniature navigable landscape and controller", "A small coastal world on a table, with a joystick beside it."),
     whatHappened: [
       "**Alibaba · December 22 · Model Studio update.** The dated changelog describes a version that creates worlds in 480p or 720p, adds more preset character actions, and takes live natural-language control of scenes and characters. The maximum session grows from two to ten minutes.",
-      "The changelog lists the entry under its China (Beijing) section, so check access for your own account and region. Kling v4.5, a separate video preview in the same changelog, has its own brief below.",
+      "Access can vary by account and region, so check the current documentation before planning around it. Kling v4.5, a separate video preview in the same changelog, has its own brief below.",
     ],
     beforeChangeResult: {
       before: "Sessions of up to two minutes",
@@ -743,7 +742,7 @@ const briefs: NonNullable<SskAiIssue["briefs"]>["items"] = [
     title: "Kling v4.5 preview arrives on Alibaba Model Studio",
     body: [
       "The dated changelog lists a video generation preview that makes clips of 3 to 45 seconds with audio, from text or selected input frames.",
-      "It is a separate video capability, not evidence of physically consistent interactive worlds. The entry sits in the changelog's China (Beijing) section. Check region, access and preview limits in the current documentation.",
+      "It is a separate video capability, not evidence of physically consistent interactive worlds. Check region, access and preview limits in the current documentation.",
     ],
     source: {
       heading: "Brief: Kling v4.5 preview",
@@ -801,7 +800,7 @@ export const issueDecember28_2026: SskAiIssue = {
     id: "control-desk",
     eyebrow: "AI Systems Control Desk",
     heading: "Choose your route through the week",
-    intro: "Engineer the system, investigate the evidence, protect the boundary, or create something new. Pick a story to see its one question, then jump to it.",
+    intro: "Engineer the system, investigate the evidence, protect the boundary, or create something new. Pick a story to see what to check, then jump to it.",
     prompt: "Choose a story to explore.",
     items: [
       { label: "Engineer: serving", icon: "route", storyId: "zyphra-glm-serving", detail: "Compare equivalent workloads, and keep speed apart from waiting time." },
@@ -943,7 +942,7 @@ export const issueDecember28_2026: SskAiIssue = {
       id: "mini-projects",
       eyebrow: "Build this week",
       heading: "Three mini-projects",
-      body: ["Each one is small enough for a weekend, and each ends with evidence you can show."],
+      body: ["Each one ends with evidence you can show."],
       options: [
         {
           label: "Inference profiler:",

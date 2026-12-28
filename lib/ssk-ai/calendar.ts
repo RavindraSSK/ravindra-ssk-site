@@ -121,6 +121,7 @@ function buildDay(
   day: number,
   issues: readonly SskAiIssue[],
   basePath: string,
+  reviewedMonths: ReadonlySet<string>,
 ): DayCell {
   const date = iso(year, month, day);
   const window = getWeeklyWindowForDate(date);
@@ -130,19 +131,19 @@ function buildDay(
   const monthly = findMonthly(issues, date.slice(0, 7));
   const edition = weekly ?? monthly;
 
-  // Week 4 can end before the month does. Those last days wait for the month's recap; saying
-  // the weekly edition covers them would claim more than it does.
-  if (weekly && !monthly && date > weekly.edition.periodEnd) {
-    const recap = getMonthEditionWindows(year, month).find((each) => each.kind === "monthly")!;
+  // Week 4 can end before the month does. Until the month's review is out, those last days
+  // are not covered by anything, and saying "week covered" would claim more than there is.
+  if (weekly && date > weekly.edition.periodEnd && window.index === 4 && !reviewedMonths.has(date.slice(0, 7))) {
+    const review = getMonthEditionWindows(year, month).find((each) => each.kind === "monthly")!;
     return {
       iso: date,
       day,
       inMonth: true,
       state: "scheduled",
       href: null,
-      windowLabel: `${recap.label} · ${recap.periodLabel}`,
+      windowLabel: `${review.label} · ${review.periodLabel}`,
       editionTitle: null,
-      timing: `Due ${formatLongDate(recap.publishOn)}`,
+      timing: `Due ${formatLongDate(review.publishOn)}`,
       stories: [],
     };
   }
@@ -178,7 +179,11 @@ function buildDay(
     inMonth: true,
     state: stories.length > 0 ? "story" : weekly ? "edition" : "monthly",
     href: stories.length > 0 ? `${editionHref}#${stories[0].id}` : editionHref,
-    windowLabel,
+    // The edition's own dates where it covers the day: a week can close before its window does.
+    windowLabel:
+      date >= edition.edition.periodStart && date <= edition.edition.periodEnd && weekly
+        ? `${window.label} · ${edition.edition.periodLabel}`
+        : windowLabel,
     editionTitle: edition.cardTitle,
     timing: `Out ${formatLongDate(edition.datePublished)}`,
     stories,
@@ -190,6 +195,7 @@ export function buildMonthCalendar(
   month: number,
   issues: readonly SskAiIssue[],
   basePath: string,
+  reviewedMonths: ReadonlySet<string>,
 ): MonthCalendar {
   const lastDay = daysInMonth(year, month);
   const days: DayCell[] = [];
@@ -202,7 +208,7 @@ export function buildMonthCalendar(
   }
 
   for (let day = 1; day <= lastDay; day += 1) {
-    days.push(buildDay(year, month, day, issues, basePath));
+    days.push(buildDay(year, month, day, issues, basePath, reviewedMonths));
   }
 
   const next = shiftMonth(year, month, 1);
@@ -234,8 +240,13 @@ export function buildMonthCalendar(
 /**
  * Every month the calendar can page through: the first edition's month up to one month
  * past the newest, so the reader can see what is coming as well as what exists.
+ * `reviewedMonths` lists the months ("2026-11") whose monthly review is published.
  */
-export function buildCalendarRange(issues: readonly SskAiIssue[], basePath: string): MonthCalendar[] {
+export function buildCalendarRange(
+  issues: readonly SskAiIssue[],
+  basePath: string,
+  reviewedMonths: ReadonlySet<string>,
+): MonthCalendar[] {
   if (issues.length === 0) return [];
 
   const periods = issues.map((issue) => issue.edition.periodEnd.slice(0, 7)).sort();
@@ -247,7 +258,7 @@ export function buildCalendarRange(issues: readonly SskAiIssue[], basePath: stri
   let cursor = { year: startYear, month: startMonth };
   // Bounded by construction; the guard is a backstop against a malformed period string.
   while (months.length < 240) {
-    months.push(buildMonthCalendar(cursor.year, cursor.month, issues, basePath));
+    months.push(buildMonthCalendar(cursor.year, cursor.month, issues, basePath, reviewedMonths));
     if (cursor.year === last.year && cursor.month === last.month) break;
     cursor = shiftMonth(cursor.year, cursor.month, 1);
   }

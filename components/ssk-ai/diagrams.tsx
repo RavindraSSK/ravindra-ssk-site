@@ -974,12 +974,12 @@ export function DefensiveScopeDiagram() {
       steps={[
         "Security request",
         "Policy check",
-        "A qualified reviewer approves any real change",
+        "Record the decision and its scope",
       ]}
       branch={{
         afterIndex: 1,
         paths: [
-          "Authorized defensive work — bounded support",
+          "Authorized defensive work — bounded support, then a qualified reviewer approves any real change",
           "Harmful request — refused",
         ],
       }}
@@ -991,10 +991,10 @@ export function ProofReviewDiagram() {
   return (
     <SequenceDiagram
       steps={[
-        "Dated preprint",
+        "Dated preprint — these manuscripts are here",
         "Identify the exact theorem and its assumptions",
         "Independent review",
-        "Status here: claims published, not independently verified",
+        "Cite it only with its version and its review status",
       ]}
       branch={{
         afterIndex: 2,
