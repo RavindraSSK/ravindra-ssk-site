@@ -76,7 +76,7 @@ export function HubItem({
 const CELL = 10;
 
 /**
- * Stands in for artwork: the month's own calendar on a flat field of the section color,
+ * Stands in for artwork: the month's own calendar on a flat field,
  * with the days it covers filled in. Decorative; the row or lead beside it says the same.
  */
 export function HubPanel({ month, days, title, detail }: {
@@ -105,7 +105,7 @@ export function HubPanel({ month, days, title, detail }: {
               y={Math.floor(place / 7) * CELL}
               width={CELL - 2}
               height={CELL - 2}
-              rx={1.2}
+              rx={0.5}
               opacity={covered ? 1 : 0.35}
             />
           );

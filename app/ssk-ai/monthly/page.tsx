@@ -21,7 +21,7 @@ export const metadata = experienceMetadata(MONTHLY_PATH, title, description);
 
 const statsLine = (entry: MonthlyArchiveEntry) => entry.stats.map((stat) => `${stat.value} ${stat.label}`).join(", ");
 
-/** The month's cover, or its calendar on the section color when it has none. */
+/** The month's cover, or its calendar when it has none. */
 function MonthArt({ entry, sizes, lead = false }: { entry: MonthlyArchiveEntry; sizes: string; lead?: boolean }) {
   const { art, month, label } = entry;
   if (!art) {

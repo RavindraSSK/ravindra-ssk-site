@@ -117,20 +117,22 @@ function EditionList({ issues }: { issues: readonly SskAiIssue[] }) {
           title="Earlier editions"
           status={`${plural(issues.length, "edition", "editions")}, newest first`}
         />
-        {[...months].map(([month, editions], index) => (
-          // Native <details>: folded months are still in the page for search engines and find-in-page.
-          <details className="hub-fold" key={month} open={index < OPEN_MONTHS}>
-            <summary>
-              <h3 className="hub-fold__title">{formatMonthRange(month, month)}</h3>
-              <span className="hub-fold__count">{plural(editions.length, "edition", "editions")}</span>
-            </summary>
-            <ul className="hub-rows list-reset">
-              {editions.map((issue) => (
-                <EditionRow key={issue.slug} issue={issue} />
-              ))}
-            </ul>
-          </details>
-        ))}
+        <div className="hub-months">
+          {[...months].map(([month, editions], index) => (
+            // Native <details>: folded months are still in the page for search engines and find-in-page.
+            <details className="hub-fold" key={month} open={index < OPEN_MONTHS}>
+              <summary>
+                <h3 className="hub-fold__title">{formatMonthRange(month, month)}</h3>
+                <span className="hub-fold__count">{plural(editions.length, "edition", "editions")}</span>
+              </summary>
+              <ul className="hub-rows list-reset">
+                {editions.map((issue) => (
+                  <EditionRow key={issue.slug} issue={issue} />
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
         <p className="hub-after">
           Looking for month-end recaps? <Link href={MONTHLY_PATH}>Browse Monthly Reviews</Link>
         </p>

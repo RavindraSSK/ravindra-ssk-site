@@ -42,7 +42,7 @@ export default function ToolsPage() {
       />
       <HubOpening title="AI Tools" line={description} count="1 free tool, no account required" />
 
-      <section className="hub-lead hub-lead--tool" aria-labelledby="ssk-tools-lead">
+      <section className="hub-lead hub-lead--tool hub-field" aria-labelledby="ssk-tools-lead">
         <div className="container hub-lead__grid">
           <div className="hub-lead__story">
             <div>

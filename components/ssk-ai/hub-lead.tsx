@@ -16,9 +16,8 @@ export function LeadEdition({ issue, titleId }: { issue: SskAiIssue; titleId: st
 
   return (
     <section
-      className={cover ? "hub-lead" : "hub-lead hub-lead--plain"}
+      className={cover ? "hub-lead hub-field" : "hub-lead hub-lead--plain hub-field"}
       aria-labelledby={titleId}
-      data-hub-section="tech-news"
     >
       <div className="container hub-lead__grid">
         <div className="hub-lead__story">
@@ -84,7 +83,7 @@ export function LeadItem({
   titleId: string;
   href: string;
   media: ReactNode;
-  /** In the section color, like "Latest review". */
+  /** In the accent color, like "Latest review". */
   label: string;
   /** Right after the label: a date or a length. */
   detail: string;
@@ -94,7 +93,7 @@ export function LeadItem({
   children: ReactNode;
 }) {
   return (
-    <section className="hub-lead hub-lead--split" aria-labelledby={titleId}>
+    <section className="hub-lead hub-lead--split hub-field" aria-labelledby={titleId}>
       <div className="container hub-lead__grid">
         <Link className="hub-lead__media" href={href} aria-hidden="true" tabIndex={-1}>
           {media}

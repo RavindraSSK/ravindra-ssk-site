@@ -26,7 +26,7 @@ export function StoryRow({
   // A monthly development is dated by its month, not by the day it is sorted under.
   const monthOnly = !/\d,/.test(entry.dateLabel);
   return (
-    <li className="hub-row" data-hub-section={entry.section}>
+    <li className="hub-row">
       <time className="hub-row__date" dateTime={monthOnly ? undefined : entry.date}>
         {entry.dateLabel}
       </time>

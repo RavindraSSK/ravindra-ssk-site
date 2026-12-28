@@ -315,8 +315,6 @@ export function HubExplorer({
   const counts = useMemo(() => (data ? countFacets(data, query, view) : facets), [data, query, view, facets]);
   const matches = data || active ? (result?.entries.length ?? 0) : total;
   const visible = result?.entries.slice(0, rows) ?? [];
-  // When every row is from one section, its color would tell the reader nothing.
-  const mixed = visible.some((entry) => entry.section !== visible[0].section);
   const fuzzy = result?.fuzzy ?? false;
 
   const showMore = () => {
@@ -455,7 +453,7 @@ export function HubExplorer({
 
           {visible.length > 0 ? (
             // A click may come before the typing pause ends; save the search first so Back finds it.
-            <ol className="hub-rows list-reset" data-mixed={mixed ? "" : undefined} ref={list} onClickCapture={() => write(view, written.current ? "replace" : "push")}>
+            <ol className="hub-rows list-reset" ref={list} onClickCapture={() => write(view, written.current ? "replace" : "push")}>
               {visible.map((entry) => (
                 <StoryRow key={entry.href} entry={entry} query={query} fuzzy={fuzzy} topicNames={topicNames} />
               ))}
