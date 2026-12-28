@@ -11,11 +11,13 @@ export function ContinueReading({
   next,
   more,
   seriesLabel,
+  heading = "Keep reading",
 }: {
   previous?: ReadNext;
   next?: ReadNext;
   more: ReadNext[];
   seriesLabel: string;
+  heading?: string;
 }) {
   if (!previous && !next && !more.length) return null;
 
@@ -29,6 +31,7 @@ export function ContinueReading({
                 <span aria-hidden="true">←</span> Previous {seriesLabel}
               </span>
               <span className="continue-reading__title">{previous.title}</span>
+              {previous.line ? <span className="continue-reading__line">{previous.line}</span> : null}
               {previous.meta ? <span className="continue-reading__meta">{previous.meta}</span> : null}
             </Link>
           ) : (
@@ -40,6 +43,7 @@ export function ContinueReading({
                 Next {seriesLabel} <span aria-hidden="true">→</span>
               </span>
               <span className="continue-reading__title">{next.title}</span>
+              {next.line ? <span className="continue-reading__line">{next.line}</span> : null}
               {next.meta ? <span className="continue-reading__meta">{next.meta}</span> : null}
             </Link>
           ) : null}
@@ -48,14 +52,16 @@ export function ContinueReading({
 
       {more.length ? (
         <div className="continue-reading__more">
-          <h2 className="continue-reading__heading">Keep reading</h2>
+          <h2 className="continue-reading__heading" id="related-h">
+            {heading}
+          </h2>
           <ul className="list-reset">
             {more.map((item) => (
               <li key={item.href}>
                 <Link className="continue-reading__item" href={item.href}>
                   <span className="continue-reading__kicker">{item.kicker}</span>
                   <span className="continue-reading__title">{item.title}</span>
-                  <span className="continue-reading__arrow" aria-hidden="true">→</span>
+                  {item.line ? <span className="continue-reading__line">{item.line}</span> : null}
                 </Link>
               </li>
             ))}

@@ -1,0 +1,229 @@
+"use client";
+
+import { ListTree, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+
+import { followHash, onSamePageLink, landingLine } from "@/components/ssk-ai/reading-links";
+import type { ContentsItem } from "@/lib/ssk-ai/reading";
+
+type Place = {
+  /** Index of the item being read; -1 before the first one. */
+  current: number;
+  /** The item whose second line shows in the column. It waits while the pointer is over the list. */
+  open: number;
+  /** The opening is out of view, so the bar for narrow screens shows. */
+  past: boolean;
+};
+
+/**
+ * The contents list, drawn as the circuit trace: every item is a ring on the wire, and the
+ * wire fills up to where the reader is. The filled part of the item being read is `--p`
+ * (0 to 1), set on the element while scrolling; everything else is `data-state`.
+ */
+function Trail({ items, current, open, listRef, onChoose }: {
+  items: readonly ContentsItem[];
+  current: number;
+  open?: number;
+  listRef: RefObject<HTMLOListElement | null>;
+  onChoose?: () => void;
+}) {
+  // Only the stories have a number; the rest of the page hangs on a branch of the wire.
+  const branch = items.findIndex((item) => item.number === undefined);
+  return (
+    <ol className="hub-trail__list" ref={listRef}>
+      {items.map((item, index) => (
+        <li
+          key={item.id}
+          className={item.number === undefined ? "hub-trail__item hub-trail__item--after" : "hub-trail__item"}
+          data-state={index < current ? "read" : index === current ? "now" : undefined}
+          data-open={index === open || undefined}
+          data-last={index === branch - 1 || undefined}
+        >
+          {index === branch ? (
+            <svg className="hub-trail__turn" viewBox="0 0 13 20" aria-hidden="true" focusable="false">
+              <path d="M1.5 0V6L11.5 11.8V20" />
+            </svg>
+          ) : null}
+          <a href={`#${item.id}`} aria-current={index === current ? "location" : undefined} onClick={onChoose}>
+            {/* The bold copy only holds the room, so a title never re-wraps when it becomes current. */}
+            <span className="hub-trail__title" data-title={item.title}>
+              <span>{item.title}</span>
+            </span>
+            {item.note ? <span className="hub-trail__note">{item.note}</span> : null}
+          </a>
+          {items[index + 1]?.group ? <p className="hub-trail__group">{items[index + 1].group}</p> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function ReadingContents({ items, heading, note, unit }: {
+  items: readonly ContentsItem[];
+  heading: string;
+  /** A quiet line under the heading. */
+  note?: string;
+  /** What is counted: "stories", "sections". */
+  unit: string;
+}) {
+  const [place, setPlace] = useState<Place>({ current: -1, open: -1, past: false });
+  const [open, setOpen] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const sheetList = useRef<HTMLOListElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+
+  const total = items.filter((item) => item.number !== undefined).length;
+  const { current } = place;
+  const item = items[current];
+
+  const measure = useCallback(() => {
+    const column = nav.current;
+    const strip = bar.current;
+    const text = column?.parentElement?.querySelector<HTMLElement>("[data-reading]");
+    if (!column || !strip || !text) return;
+    const line = landingLine() + 48;
+    const area = text.getBoundingClientRect();
+    const tops = items.map(({ id }) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity);
+    const current = tops.findLastIndex((top) => top <= line);
+    const from = current < 0 ? area.top : tops[current];
+    const to = tops[current + 1] ?? area.bottom;
+    const part = Math.min(1, Math.max(0, (line - from) / (to - from)));
+    const whole = Math.min(1, Math.max(0, (line - area.top) / (area.height - (window.innerHeight - line))));
+
+    column.style.setProperty("--lead", String(current < 0 ? part : 1));
+    for (const each of [list.current, sheetList.current]) {
+      (each?.children[current] as HTMLElement | undefined)?.style.setProperty("--p", String(part));
+    }
+    strip.style.setProperty("--whole", String(whole));
+    const past = strip.getBoundingClientRect().top <= parseFloat(getComputedStyle(strip).top) + 1;
+    const held = column.matches(":hover");
+    setPlace((old) => {
+      const shown = held ? old.open : current;
+      return old.current === current && old.open === shown && old.past === past ? old : { current, open: shown, past };
+    });
+  }, [items]);
+
+  useLayoutEffect(() => {
+    let frame = 0;
+    const schedule = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
+    };
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    // Images, folded parts and the short version all change where things are.
+    const observer = new ResizeObserver(schedule);
+    const text = nav.current?.parentElement;
+    if (text) observer.observe(text);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      observer.disconnect();
+    };
+  }, [measure]);
+
+  // Every same-page link on the page, wherever it is, opens what it points at and takes focus there.
+  useEffect(() => {
+    followHash();
+    document.addEventListener("click", onSamePageLink);
+    window.addEventListener("hashchange", followHash);
+    return () => {
+      document.removeEventListener("click", onSamePageLink);
+      window.removeEventListener("hashchange", followHash);
+    };
+  }, []);
+
+  // A long list scrolls inside itself; the current item stays in view.
+  useEffect(() => {
+    const column = nav.current;
+    const row = list.current?.children[current] as HTMLElement | undefined;
+    if (!column || column.scrollHeight <= column.clientHeight) return;
+    if (!row) {
+      column.scrollTop = 0;
+      return;
+    }
+    const top = row.getBoundingClientRect().top - column.getBoundingClientRect().top;
+    if (top > column.clientHeight * 0.2 && top + row.offsetHeight < column.clientHeight * 0.75) return;
+    // Start the view on a whole item, about a third of the way above the current one.
+    const rows = [...(list.current?.children ?? [])] as HTMLElement[];
+    const first = rows.find((each) => row.offsetTop - each.offsetTop <= column.clientHeight * 0.35) ?? row;
+    column.scrollTo({
+      top: first === rows[0] ? 0 : column.scrollTop + first.getBoundingClientRect().top - column.getBoundingClientRect().top,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [current]);
+
+  // The sheet opens on the part that is being read.
+  useEffect(() => {
+    if (!open) return;
+    sheet.current?.showModal();
+    measure();
+    sheet.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
+  }, [open, measure]);
+
+  // Above 1100px the column takes over.
+  useEffect(() => {
+    const wide = matchMedia("(min-width: 1100px)");
+    const close = () => sheet.current?.close();
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
+
+  return (
+    <>
+      <nav className="hub-trail" aria-labelledby="ssk-toc-title" ref={nav} onPointerLeave={() => requestAnimationFrame(measure)}>
+        <div className="hub-trail__head">
+          <h2 className="hub-trail__heading" id="ssk-toc-title">
+            {heading}
+          </h2>
+          {note ? <p className="hub-trail__note">{note}</p> : null}
+        </div>
+        <Trail items={items} current={current} open={place.open} listRef={list} />
+      </nav>
+
+      <div className="hub-bar hub-needs-js" ref={bar} data-past={place.past ? "" : undefined}>
+        <button type="button" className="hub-bar__button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <span className="hub-bar__count">
+            {item ? item.number && `${item.number} of ${total}` : `${total} ${unit}`}
+          </span>
+          <span className="hub-bar__title">{item?.title ?? heading}</span>
+          <ListTree size={22} aria-hidden="true" />
+          <span className="sr-only">. Open the contents list</span>
+        </button>
+        <span className="hub-bar__wire" aria-hidden="true" />
+      </div>
+
+      <dialog
+        className="hub-sheet"
+        ref={sheet}
+        aria-labelledby="hub-sheet-title"
+        onClose={() => setOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        {open ? (
+          <div className="hub-sheet__body">
+            <div className="hub-sheet__head">
+              <h2 className="hub-trail__heading" id="hub-sheet-title">
+                {heading}
+              </h2>
+              <button type="button" className="hub-sheet__close" onClick={() => sheet.current?.close()}>
+                <X size={22} aria-hidden="true" />
+                <span className="sr-only">Close the contents list</span>
+              </button>
+            </div>
+            <Trail items={items} current={current} listRef={sheetList} onChoose={() => sheet.current?.close()} />
+            <div className="hub-sheet__more" aria-hidden="true" />
+          </div>
+        ) : null}
+      </dialog>
+    </>
+  );
+}

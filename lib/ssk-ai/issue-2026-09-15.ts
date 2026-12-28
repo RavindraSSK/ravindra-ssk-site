@@ -73,7 +73,6 @@ export const issueSeptember15_2026: SskAiIssue = {
     height: 630,
     alt: "SSK AI Hub September 8–14, 2026 Week 2 cover — an AI Tech Briefing week-at-a-glance collage used for social and search previews.",
   },
-  visualPlacement: "lead",
   storyLabels: {
     happened: "What changed",
     example: "Practical example",

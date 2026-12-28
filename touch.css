@@ -25,8 +25,6 @@
   .fitx .fuel-selectors button:hover:not(:active),
   .fitx .health-nodes button:hover:not(:active),
   .fitx .frelated__card:hover:not(:active),
-  .ssk-subscribe__button:hover:not(:active),
-  .ssk-edition__media:hover:not(:active) img,
   .footer-visits:hover:not(:active),
   .footer-visits:hover:not(:active) .footer-visits__arrow {
     transform: none;

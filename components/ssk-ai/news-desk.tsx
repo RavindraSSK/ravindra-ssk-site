@@ -29,48 +29,8 @@ function editionArt(issue: SskAiIssue): EditorialImageVisual | null {
   return issue.hero && isEditorialImageAvailable(issue.hero.src) ? issue.hero : null;
 }
 
-/** An edition as a card: the November 2026 review lists its four weeks this way. */
-export function EditionCard({ issue }: { issue: SskAiIssue }) {
-  const href = getIssuePath(issue);
-  const art = editionArt(issue);
-
-  return (
-    <article className="card ssk-edition">
-      <div className="ssk-edition__rule">
-        <span className="meta-pill">Weekly No. {issue.edition.number}</span>
-        <span className="ssk-edition__period">{issue.edition.periodLabel}</span>
-      </div>
-      {art ? (
-        // Decorative duplicate of the title link: hidden from the accessibility
-        // tree and the tab order so the card is announced once, via its title.
-        <Link className="ssk-edition__media" href={href} aria-hidden="true" tabIndex={-1}>
-          <Image
-            src={art.src}
-            alt=""
-            width={art.width}
-            height={art.height}
-            sizes="(max-width: 780px) 100vw, 420px"
-          />
-        </Link>
-      ) : null}
-      <h3 className="ssk-edition__title">
-        <Link href={href}>{issue.cardTitle}</Link>
-      </h3>
-      <p className="ssk-edition__theme">{issue.theme}</p>
-      <p className="ssk-edition__byline">
-        Published <time dateTime={issue.datePublished}>{formatLongDate(issue.datePublished)}</time>
-        <span aria-hidden="true"> · </span>
-        {plural(issue.stories?.length ?? 0, "story", "stories")}
-      </p>
-      <Link className="inline-link" href={href}>
-        <span>Read this edition</span>
-        <span aria-hidden="true">→</span>
-      </Link>
-    </article>
-  );
-}
-
-function EditionRow({ issue }: { issue: SskAiIssue }) {
+/** An edition in a list. `week` is its place in a month, where the list is about that month. */
+export function EditionRow({ issue, week }: { issue: SskAiIssue; week?: number }) {
   const art = editionArt(issue);
   const { number, periodLabel, periodStart, periodEnd } = issue.edition;
   const briefs = issue.briefs?.items.length ?? 0;
@@ -78,14 +38,15 @@ function EditionRow({ issue }: { issue: SskAiIssue }) {
   return (
     <HubItem
       href={getIssuePath(issue)}
-      heading="h4"
+      heading={week ? "h3" : "h4"}
       title={displayTitle(issue.cardTitle)}
       summary={issue.theme}
-      strong={`No. ${number}`}
+      strong={week ? `Week ${week}, No. ${number}` : `No. ${number}`}
       details={[
         // The month heading above already gives the year.
         periodLabel.replace(/, \d{4}$/, ""),
         plural(issue.stories?.length ?? 0, "story", "stories") + (briefs ? `, ${plural(briefs, "brief", "briefs")}` : ""),
+        ...(week ? [`Published ${formatLongDate(issue.datePublished)}`] : []),
       ]}
       media={
         art ? (

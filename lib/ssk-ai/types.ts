@@ -105,13 +105,6 @@ export type StoryBlockLabels = {
   takeaway: string;
 };
 
-/**
- * Where a story's editorial image sits: beside the copy in the aside (the
- * default) or as a full-width lead directly under the story's header and
- * status line.
- */
-export type StoryVisualPlacement = "aside" | "lead";
-
 /** One row of an edition's reading-list table; `storyId` links the row to its story. */
 export type ReadingListRow = {
   storyId: string;
@@ -183,7 +176,7 @@ export type SskAiStory = {
   posterHeadline: string;
   status: string;
   type: string;
-  /** Optional: a story without a buildability judgement shows no buildability badge. */
+  /** Optional: a story without a buildability judgement does not mention it. */
   buildability?: string;
   buildabilityNote?: string;
   audienceTags: string[];
@@ -201,7 +194,7 @@ export type SskAiStory = {
   realWorldExample: StoryCopy;
   /** Optional: editions whose package has no per-story takeaway omit this block. */
   developerTakeaway?: StoryCopy;
-  /** Optional; a story without it and without an aside image renders its copy full width. */
+  /** Optional; drawn as a three-step trace after the first block. */
   beforeChangeResult?: BeforeChangeResult;
   /** Optional: a systems-heavy story with no illustration to add carries no visual block. */
   visual?: StoryVisual;
@@ -212,7 +205,7 @@ export type SskAiStory = {
   interactive?: EditionInteractive;
   /**
    * Optional full-width editorial image shown under the story header, in addition
-   * to `visual` (which then sits beside the copy, e.g. a coded diagram).
+   * to `visual` (then a coded diagram after the first block).
    */
   leadImage?: EditorialImageVisual;
   /**
@@ -259,7 +252,7 @@ export type MonthlyDevelopment = {
   whyItMatters: string;
   /** One plain-English sentence understandable without an AI background. Optional: an edition may use pictureThis / take / tryThis instead. */
   inSimpleWords?: string;
-  /** Optional reader lane shown as a chip on the card, e.g. "TRY NOW", "BUILD / WATCH", "BIG BET". */
+  /** Optional reader lane shown under the name, e.g. "TRY NOW", "BUILD / WATCH", "BIG BET". */
   lane?: string;
   /** Optional "Picture this" proposed example. */
   pictureThis?: string;
@@ -291,7 +284,7 @@ export type MonthlyCapsule = {
   bigPicture: { thesis: string; body: string };
   /** Optional: an edition without a watchlist renders no "what to watch" section. */
   watchlist?: { theme: string; note: string }[];
-  /** Optional reader lanes legend, rendered as chips under the intro. */
+  /** Optional reader lanes legend, rendered under the intro. */
   lanes?: { label: string; text: string }[];
   /** Optional coded flow of steps, rendered under the intro as an ordered sequence. */
   flow?: { heading: string; steps: string[] };
@@ -335,7 +328,7 @@ export type BuildLabPath = {
 };
 
 /**
- * Optional seven-mission lab rendered after the opening. Conceptual only:
+ * Optional seven-mission lab. Conceptual only:
  * no network calls, no storage, no vendor measurements.
  */
 export type MissionLab = {
@@ -468,18 +461,16 @@ export type SskAiIssue = {
   seoTitle: string;
   seoDescription: string;
   theme: string;
-  /** Optional editorial hero image for the edition, shown under the masthead poster. */
+  /** Optional editorial hero image for the edition, shown in the opening. */
   hero?: EditorialImageVisual;
   /** Optional pre-made share card; without it the generated text card is used. */
   socialImage?: SocialImage;
-  /** Optional index table rendered after the opening, each row linking to its story. */
+  /** Optional index table rendered after the stories, each row linking to its story. */
   readingList?: ReadingListRow[];
   /** Optional relabelling of the reading-list table's title and third column. */
   readingListLabels?: { title?: string; detail?: string };
   /** Optional relabelling of the story blocks, e.g. "Practical example — a proposed workflow". */
   storyLabels?: Partial<StoryBlockLabels>;
-  /** Where story images sit; defaults to "aside". */
-  visualPlacement?: StoryVisualPlacement;
   /** Optional focused briefs, rendered after the stories and before the bigger picture. */
   briefs?: { heading: string; items: EditionBrief[] };
   /**
@@ -528,9 +519,9 @@ export type SskAiIssue = {
    */
   /** Optional interactive Build-or-Skip Lab rendered between the stories and the closing sections. */
   buildLab?: BuildLab;
-  /** Optional interactive rendered directly after the opening copy (e.g. a discovery map). */
+  /** Optional interactive for the whole edition (e.g. a discovery map), rendered after the at-a-glance table; the opening links to it. */
   openingInteractive?: EditionInteractive;
-  /** Optional seven-mission lab rendered after the opening interactive. */
+  /** Optional seven-mission lab, rendered after the at-a-glance table; the opening links to it. */
   missionLab?: MissionLab;
   /** Optional reader-run Build-or-Skip experiment, rendered after the stories. */
   experiment?: EditionExperiment;
