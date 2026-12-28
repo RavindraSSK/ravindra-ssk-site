@@ -1,5 +1,5 @@
 /**
- * SSK AI Hub — the hub landing, the Tech Content desk, and the Tech News desk.
+ * SSK AI Hub — the hub home and its four section pages.
  *
  * The register is newspaper-adjacent but restrained: hairline rules instead of boxes,
  * one display face for headlines, and one color per section for finding your way.
@@ -25,6 +25,8 @@
   --hub-tools-soft: #d8f1ed;
   --hub-accent: var(--color-text);
   --hub-accent-soft: var(--color-primary-light);
+  /* The flat field of a HubPanel: deep enough for white text, the same in both themes. */
+  --hub-panel: #1b2d5f;
 }
 
 html[data-theme="dark"] {
@@ -46,6 +48,7 @@ html[data-theme="dark"] {
 [data-hub-section="tech-news"] {
   --hub-accent: var(--hub-news);
   --hub-accent-soft: var(--hub-news-soft);
+  --hub-panel: #b93e0b;
 }
 
 [data-hub-section="tech-content"] {
@@ -56,6 +59,7 @@ html[data-theme="dark"] {
 [data-hub-section="monthly"] {
   --hub-accent: var(--hub-monthly);
   --hub-accent-soft: var(--hub-monthly-soft);
+  --hub-panel: #9d1d64;
 }
 
 [data-hub-section="tools"] {
@@ -227,36 +231,24 @@ html[data-theme="dark"] {
 /* The section color on the pages that keep their own layout. */
 .hub-frame .ssk-kicker a:hover,
 .hub-frame .ssk-edition__title a:hover,
-.hub-frame .ssk-month-card__title a:hover,
-.hub-frame .ssk-month-feature__title a:hover,
 .hub-frame .ssk-toc a:hover {
   color: var(--hub-accent);
 }
 
-.hub-frame .ssk-hub__section-title::before {
-  content: "";
-  flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
-  margin-right: calc(var(--space-2) * -1);
-  background: var(--hub-accent);
-}
+/* ------------------------------------------- hub home and the section pages */
 
-.hub-frame .ssk-masthead {
-  border-bottom-color: var(--hub-accent);
-}
-
-/* --------------------------------------------------------------- hub home */
-
-.hub-home {
+.hub-page {
   --hub-line: var(--ambient-line-strong);
   --hub-line-soft: var(--ambient-line);
   padding-bottom: var(--space-12);
+}
+
+.hub-home {
   /* The list keeps its own place when rows open; the browser's correction would double it. */
   overflow-anchor: none;
 }
 
-.hub-home a:not(.hub-button):not(.ssk-subscribe__button):hover {
+.hub-page a:not(.hub-button):not(.ssk-subscribe__button):hover {
   color: var(--hub-accent);
 }
 
@@ -328,6 +320,13 @@ html[data-theme="dark"] {
   font-weight: 900;
   letter-spacing: -0.045em;
   line-height: 1;
+}
+
+.hub-masthead__tm {
+  margin-left: 0.15em;
+  font-size: 0.32em;
+  font-weight: 700;
+  vertical-align: super;
 }
 
 .hub-masthead__tagline {
@@ -1102,117 +1101,828 @@ html[data-hub-results] .hub-topic__count {
   }
 }
 
-.ssk-hub {
-  --ssk-rule: var(--ambient-line-strong);
-  --ssk-rule-soft: var(--ambient-line);
+/* ----------------------------------------------------------- section pages
+
+   Tech News, Tech Content, Monthly Reviews and Tools: a compact opening, the newest
+   item on its band, then the rest as rows. */
+
+.hub-open--section {
+  padding-bottom: clamp(1.1rem, 2.2vw, 1.6rem);
 }
 
-/* ---------------------------------------------------------------- masthead */
-
-.ssk-masthead {
-  padding-bottom: var(--space-6);
-  border-bottom: 2px solid var(--ssk-rule);
-}
-
-.ssk-masthead__rule {
+.hub-open__lines {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.7rem;
-  margin: 0 0 var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--ssk-rule-soft);
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem var(--space-8);
+  margin-top: 0.6rem;
 }
 
-.ssk-masthead__rule time {
+.hub-open__line {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(1.02rem, 1.6vw, 1.2rem);
+  line-height: 1.4;
+}
+
+.hub-open__count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
 }
 
-.ssk-masthead__title {
+/* Picture beside text, for a lead that has no contents list */
+
+.hub-lead--split .hub-lead__grid {
+  gap: var(--space-4);
+}
+
+.hub-lead--split .hub-lead__media {
+  margin-bottom: 0;
+}
+
+.hub-lead--split .hub-lead__title {
+  margin-bottom: var(--space-3);
+}
+
+.hub-lead__summary {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--color-text);
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.hub-lead__stats {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.hub-lead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.hub-lead__quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.hub-facts {
+  margin: var(--space-4) 0 0;
+  border-top: 1px solid var(--hub-line-soft);
+}
+
+.hub-facts > div {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--hub-line-soft);
+}
+
+.hub-facts dt {
+  color: var(--color-text-muted);
+}
+
+.hub-facts dd {
   margin: 0;
   color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: clamp(2.4rem, 6.4vw, 4.25rem);
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+  font-weight: 600;
 }
 
-.ssk-masthead__tm {
-  margin-left: 0.15em;
-  font-size: 0.32em;
-  font-weight: 700;
-  vertical-align: super;
-}
+@media (min-width: 700px) {
+  .hub-lead--split .hub-lead__grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: start;
+  }
 
-.ssk-masthead__tagline {
-  margin: var(--space-4) 0 0;
-  max-width: 34ch;
-  color: var(--color-text-muted);
-  font-family: var(--font-display);
-  font-size: clamp(1.15rem, 2.4vw, 1.65rem);
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.28;
-}
-
-.ssk-hub__intro {
-  margin: var(--space-6) 0 0;
-  max-width: 62ch;
-  color: var(--color-text-muted);
-  font-size: 1.02rem;
-  line-height: 1.68;
-}
-
-.ssk-hub__section-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin: 0 0 var(--space-6);
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: clamp(1.1rem, 2vw, 1.35rem);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-/* The trailing hairline is decorative; ::after keeps it out of the accessible name. */
-.ssk-hub__section-title::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--ssk-rule-soft);
-}
-
-/* ------------------------------------------------------------- desk header */
-
-.ssk-desk-head {
-  display: grid;
-  gap: var(--space-6);
-  align-items: start;
-}
-
-@media (min-width: 900px) {
-  .ssk-desk-head {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: var(--space-10);
+  .hub-lead--split .hub-lead__title {
+    font-size: clamp(1.6rem, 3vw, 2.35rem);
   }
 }
 
-.ssk-desk-head__title {
-  margin: 0 0 var(--space-4);
-  max-width: 18ch;
+@media (min-width: 900px) {
+  .hub-lead--split .hub-lead__grid {
+    align-items: center;
+  }
 }
 
-.ssk-desk-head__aside {
+/* A tool: its name and button, then what it answers */
+
+.hub-lead--tool .hub-lead__title {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+
+.hub-lead--tool .hub-lead__grid {
+  gap: var(--space-6);
+}
+
+.hub-answers li {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--hub-line-soft);
+}
+
+.hub-answers li:last-child {
+  border-bottom: 0;
+}
+
+.hub-answers strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.hub-answers span {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 700px) {
+  .hub-lead--tool .hub-lead__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .hub-lead--tool .hub-lead__story {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  .hub-lead--tool .hub-lead__title {
+    margin-bottom: 0;
+  }
+
+  .hub-answers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.25rem, 3.5vw, 3rem);
+  }
+
+  .hub-answers li {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+/* A row that starts with a picture */
+
+.hub-row--media {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.4rem 0.9rem;
+  align-items: start;
+}
+
+.hub-row__media {
+  grid-row: 1 / span 2;
+  overflow: hidden;
+  margin-top: 0.2rem;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  background: var(--hub-accent-soft);
+}
+
+.hub-row__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* A cover wider than the frame keeps its left side, where the title is. */
+  object-position: left center;
+}
+
+.hub-row--media .hub-row__main {
+  order: 0;
+}
+
+.hub-row--media .hub-row__summary {
+  -webkit-line-clamp: 2;
+}
+
+.hub-row--media .hub-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-row--media .hub-row__edition {
+  color: var(--color-text);
+}
+
+@media (max-width: 359px) {
+  .hub-row--media {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 640px) {
+  .hub-row--media {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    column-gap: var(--space-5);
+  }
+
+  .hub-row__media {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .hub-row--media {
+    grid-template-columns: 10rem minmax(0, 1fr) 14.5rem;
+    column-gap: var(--space-6);
+  }
+
+  .hub-row__media {
+    grid-row: auto;
+  }
+
+  .hub-row--media .hub-row__meta {
+    display: grid;
+    padding-top: 0.2rem;
+  }
+}
+
+/* Stands in for a missing cover: flat section color and the month's own calendar.
+   Sized by its own width, so it reads the same in a lead and in a row. */
+
+.hub-panel {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: inherit;
+  background: var(--hub-panel);
+  color: #ffffff;
+  container-type: inline-size;
+}
+
+.hub-panel__days {
+  position: absolute;
+  top: 6cqw;
+  right: 6cqw;
+  width: 26cqw;
+  height: auto;
+  fill: currentColor;
+}
+
+.hub-panel__text {
+  display: grid;
+  padding: 0 6cqw 5cqw;
+  font-family: var(--font-display);
+}
+
+.hub-panel__title {
+  font-size: 12.5cqw;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.hub-panel__detail {
+  font-size: 7.5cqw;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+/* A foldable group: the months of the edition list, and the notes near the end */
+
+.hub-fold {
+  border-bottom: 1px solid var(--hub-line);
+}
+
+.hub-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 60px;
+  padding: 0.5rem 0.25rem 0.5rem 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.hub-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The same arrow as the filters on the hub home. */
+.hub-fold > summary::after {
+  content: "";
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: -0.25rem 0.35rem 0 auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.hub-fold[open] > summary::after {
+  margin-top: 0.35rem;
+  transform: rotate(225deg);
+}
+
+.hub-fold__title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.hub-fold > summary:hover,
+.hub-fold > summary:hover .hub-fold__title {
+  color: var(--hub-accent);
+}
+
+.hub-fold__count {
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-fold .hub-rows {
+  border-top: 1px solid var(--hub-line-soft);
+}
+
+.hub-fold .hub-row:last-child {
+  border-bottom: 0;
+}
+
+.hub-after {
+  margin: var(--space-5) 0 0;
+  color: var(--color-text-muted);
+}
+
+.hub-after a,
+.hub-plan a {
+  padding: 0.8rem 0;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* How the desk publishes */
+
+.hub-notes {
+  padding-top: clamp(2rem, 5vw, 3rem);
+}
+
+.hub-fold--notes {
+  border-top: 1px solid var(--hub-line);
+}
+
+.hub-notes__body {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-2) 0 var(--space-8);
+  color: var(--color-text-muted);
+}
+
+.hub-notes__body p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.hub-notes__title {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.hub-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.hub-table caption {
+  padding: var(--space-4) 0;
+  text-align: left;
+}
+
+.hub-table th,
+.hub-table td {
+  padding: 0.7rem 0.75rem 0.7rem 0;
+  border-bottom: 1px solid var(--hub-line-soft);
+  vertical-align: top;
+}
+
+.hub-table th {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.hub-table tbody th {
+  white-space: nowrap;
+}
+
+.hub-table thead th {
+  padding-top: 0;
+  border-bottom: 2px solid var(--hub-accent);
+}
+
+.hub-plan a {
+  display: inline-block;
+}
+
+.hub-plan {
+  margin-top: var(--space-4);
+}
+
+.hub-plan li {
+  padding: 0.7rem 0 0;
+  border-top: 1px solid var(--hub-line-soft);
+}
+
+.hub-plan li > p:last-child {
+  padding-bottom: 0.7rem;
+}
+
+.hub-plan__window strong {
+  color: var(--color-text);
+}
+
+.hub-plan__status {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.hub-plan__status[data-status="published"] {
+  color: var(--hub-accent);
+}
+
+@media (min-width: 900px) {
+  .hub-notes__body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2rem, 5vw, 4rem);
+  }
+}
+
+/* --------------------------------------------------------- newsroom calendar
+   The month grid on Tech News. A day with a story is tinted and dotted, a day inside
+   a published week is plain, a day still waiting for its edition is quiet. */
+
+.hub-dates {
+  padding-top: clamp(2.5rem, 6vw, 4.25rem);
+}
+
+.hub-dates__note {
+  margin: 0.5rem 0 var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.ssk-newsroom {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.ssk-newsroom__calendar {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-6);
+}
+
+.ssk-newsroom__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.ssk-newsroom__month {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.ssk-newsroom__month-label {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.ssk-newsroom__month-meta {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ssk-newsroom__nav {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.ssk-newsroom__nav-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--hub-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.ssk-newsroom__nav-button:hover:not([aria-disabled="true"]) {
+  border-color: var(--hub-accent);
+  color: var(--hub-accent);
+}
+
+.ssk-newsroom__nav-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ssk-newsroom__weekdays,
+.ssk-newsroom__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.ssk-newsroom__weekdays {
+  padding-bottom: 0.35rem;
+  border-bottom: 3px solid var(--hub-accent);
+}
+
+.ssk-newsroom__weekdays span {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ssk-newsroom__grid {
+  display: grid;
+  gap: 3px;
+}
+
+.ssk-newsroom__cellwrap {
+  min-width: 0;
+}
+
+.ssk-newsroom__day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 46px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.ssk-newsroom__day.is-story {
+  background: var(--hub-accent-soft);
+  color: var(--hub-accent);
+  font-weight: 700;
+}
+
+.ssk-newsroom__day.is-edition,
+.ssk-newsroom__day.is-monthly {
+  border: 1px solid var(--hub-line);
+}
+
+.ssk-newsroom__day.is-scheduled {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.ssk-newsroom__day.is-outside {
+  color: var(--color-text-faint);
+  font-weight: 400;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ssk-newsroom__day.is-selected {
+  border: 2px solid var(--hub-accent);
+}
+
+.ssk-newsroom__day.is-story.is-selected {
+  background: var(--hub-accent);
+  color: var(--color-bg);
+}
+
+.ssk-newsroom__day.is-today .ssk-newsroom__daynum {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.ssk-newsroom__dots {
+  position: absolute;
+  bottom: 5px;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.ssk-newsroom__dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ssk-newsroom__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.7rem;
+}
+
+.ssk-newsroom__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+/* Each swatch is a small copy of the day it explains. */
+.ssk-newsroom__swatch {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 0.3rem;
+  font-style: normal;
+}
+
+.ssk-newsroom__swatch::before {
+  content: "9";
+}
+
+.ssk-newsroom__swatch--story {
+  background: var(--hub-accent-soft);
+  color: var(--hub-accent);
+  font-weight: 700;
+}
+
+.ssk-newsroom__swatch--edition {
+  border: 1px solid var(--hub-line);
+  color: var(--color-text);
+}
+
+/* The day brief */
+
+.ssk-newsroom__brief-body {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.ssk-newsroom__brief-kicker {
+  margin: 0;
+  color: var(--hub-accent);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.ssk-newsroom__brief-date {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.ssk-newsroom__brief-window {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ssk-newsroom__stories {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-top: 3px solid var(--hub-accent);
+}
+
+.ssk-newsroom__stories li {
+  border-bottom: 1px solid var(--hub-line-soft);
+}
+
+.ssk-newsroom__story {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0;
+}
+
+.ssk-newsroom__story-type {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.ssk-newsroom__story-headline {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ssk-newsroom__story-headline svg {
+  display: inline-block;
+  margin-left: 0.3rem;
+  color: var(--hub-accent);
+  vertical-align: -0.1em;
+}
+
+.ssk-newsroom__brief-empty {
+  margin: 0.75rem 0 0;
+  max-width: 48ch;
+  color: var(--color-text-muted);
+}
+
+.ssk-newsroom__brief-cta {
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.ssk-newsroom__brief-edition {
+  margin: 0.5rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.ssk-newsroom__brief-edition strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .ssk-newsroom {
+    grid-template-columns: minmax(0, 23.5rem) minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 5rem);
+  }
+}
+
+/* Backgrounds disappear in high contrast mode, so days and panels keep a drawn edge. */
+@media (forced-colors: active) {
+  .ssk-newsroom__day.is-story,
+  .ssk-newsroom__swatch--story {
+    border: 2px solid CanvasText;
+  }
+
+  .ssk-newsroom__day.is-selected {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .ssk-newsroom__dots i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .ssk-newsroom__day.is-selected .ssk-newsroom__dots i {
+    background: HighlightText;
+  }
+
+  .hub-panel {
+    border: 1px solid CanvasText;
+  }
 }
 
 /* ---------------------------------------------------------------- editions */
@@ -1242,7 +1952,6 @@ html[data-hub-results] .hub-topic__count {
   justify-content: space-between;
   gap: var(--space-3);
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--ssk-rule-soft);
 }
 
 .ssk-edition__period {
@@ -1256,12 +1965,10 @@ html[data-hub-results] .hub-topic__count {
 .ssk-edition__media {
   display: block;
   overflow: hidden;
-  border: 1px solid var(--ssk-rule-soft);
   border-radius: var(--radius-md);
 }
 
-.ssk-edition__media img,
-.ssk-calendar__media img {
+.ssk-edition__media img {
   display: block;
   width: 100%;
   height: auto;
@@ -1269,15 +1976,12 @@ html[data-hub-results] .hub-topic__count {
 }
 
 .ssk-edition__media:hover img,
-.ssk-edition__media:focus-visible img,
-.ssk-calendar__media:hover img,
-.ssk-calendar__media:focus-visible img {
+.ssk-edition__media:focus-visible img {
   transform: scale(1.03);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ssk-edition__media img,
-  .ssk-calendar__media img {
+  .ssk-edition__media img {
     transition: none;
   }
 }
@@ -1289,10 +1993,6 @@ html[data-hub-results] .hub-topic__count {
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.16;
-}
-
-.ssk-edition--front .ssk-edition__title {
-  font-size: clamp(1.7rem, 4vw, 2.6rem);
 }
 
 .ssk-edition__title a {
@@ -1337,574 +2037,7 @@ html[data-hub-results] .hub-topic__count {
   text-transform: uppercase;
 }
 
-/* ------------------------------------------------------ publishing calendar */
-
-.ssk-calendar__head {
-  margin-bottom: var(--space-6);
-}
-
-.ssk-calendar__note {
-  margin: calc(var(--space-6) * -1 + 0.4rem) 0 0;
-  max-width: 62ch;
-  color: var(--color-text-muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-
-.ssk-calendar__list {
-  display: grid;
-  gap: var(--space-4);
-}
-
-@media (min-width: 720px) {
-  .ssk-calendar__list {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
-  }
-}
-
-.ssk-calendar__slot {
-  display: grid;
-  gap: 0.4rem;
-  align-content: start;
-  padding: var(--space-5);
-  border: 1px solid var(--ssk-rule-soft);
-  border-radius: var(--radius-md);
-  background: var(--ambient-surface);
-}
-
-.ssk-calendar__slot.is-published {
-  border-color: var(--ssk-rule);
-  box-shadow: inset 3px 0 0 var(--color-primary);
-}
-
-.ssk-calendar__media {
-  display: block;
-  overflow: hidden;
-  margin-bottom: 0.35rem;
-  border: 1px solid var(--ssk-rule-soft);
-  border-radius: calc(var(--radius-md) - 4px);
-}
-
-.ssk-calendar__slot-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.ssk-calendar__label {
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.ssk-calendar__status {
-  padding: 0.18rem 0.5rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.ssk-calendar__status--published {
-  border: 1px solid var(--color-success);
-  color: var(--color-success);
-}
-
-.ssk-calendar__status--scheduled {
-  border: 1px solid var(--ambient-line-strong);
-  color: var(--color-text-muted);
-}
-
-.ssk-calendar__period,
-.ssk-calendar__due {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.45;
-}
-
-.ssk-calendar__due {
-  color: var(--color-text-faint);
-  font-weight: 700;
-}
-
-.ssk-calendar__link {
-  margin-top: 0.35rem;
-  color: var(--color-primary);
-  font-size: 0.92rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-.ssk-calendar__empty {
-  margin: 0.35rem 0 0;
-  color: var(--color-text-faint);
-  font-size: 0.88rem;
-  font-style: italic;
-  line-height: 1.45;
-}
-
-/* ------------------------------------------------------------ cadence table */
-
-.ssk-cadence {
-  padding: clamp(1.2rem, 2.6vw, 1.8rem);
-  /* The table has a hard minimum width; scroll it inside the card rather than
-     letting it widen the document on a phone. */
-  overflow-x: auto;
-}
-
-.ssk-cadence__table {
-  width: 100%;
-  min-width: 34rem;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.ssk-cadence__caption {
-  margin-bottom: var(--space-4);
-  max-width: 68ch;
-  color: var(--color-text-muted);
-  font-size: 0.92rem;
-  line-height: 1.6;
-  text-align: left;
-}
-
-.ssk-cadence__table thead th {
-  padding: 0 0 var(--space-3);
-  border-bottom: 2px solid var(--ssk-rule);
-  color: var(--color-text-faint);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.ssk-cadence__table tbody th,
-.ssk-cadence__table tbody td {
-  padding: var(--space-4) var(--space-4) var(--space-4) 0;
-  border-bottom: 1px solid var(--ssk-rule-soft);
-  color: var(--color-text-muted);
-  font-size: 0.94rem;
-  font-weight: 400;
-  line-height: 1.55;
-  vertical-align: top;
-}
-
-.ssk-cadence__table tbody th {
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.ssk-cadence__table tbody td:first-of-type {
-  color: var(--color-primary);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ssk-cadence__table tbody tr:last-child th,
-.ssk-cadence__table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-/* --------------------------------------------------------- newsroom calendar
-   The interactive month grid on the Tech News desk. States are painted, never
-   implied: a story day carries the accent, a covered day a soft tint, an
-   unwritten day stays visibly inert. Everything transitions but nothing moves
-   far — the calm is the design. */
-
-.ssk-newsroom__note {
-  margin: calc(var(--space-6) * -1 + 0.4rem) 0 var(--space-6);
-  max-width: 62ch;
-  color: var(--color-text-muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-
-.ssk-newsroom {
-  display: grid;
-  gap: var(--space-6);
-  align-items: start;
-}
-
-@media (min-width: 960px) {
-  .ssk-newsroom {
-    grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 1fr);
-  }
-}
-
-.ssk-newsroom__calendar {
-  display: grid;
-  gap: var(--space-4);
-  padding: clamp(1.2rem, 2.6vw, 1.8rem);
-}
-
-.ssk-newsroom__toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--ssk-rule-soft);
-}
-
-.ssk-newsroom__month {
-  display: grid;
-  gap: 0.15rem;
-}
-
-.ssk-newsroom__month-label {
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.ssk-newsroom__month-meta {
-  color: var(--color-text-faint);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  font-variant-numeric: tabular-nums;
-}
-
-.ssk-newsroom__nav {
-  display: inline-flex;
-  gap: var(--space-2);
-}
-
-.ssk-newsroom__nav-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--ambient-line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--ambient-surface);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: border-color var(--transition-fast), color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.ssk-newsroom__nav-button:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.ssk-newsroom__nav-button:disabled {
-  opacity: 0.38;
-  cursor: default;
-}
-
-.ssk-newsroom__weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.ssk-newsroom__weekdays span {
-  padding: 0.15rem 0;
-  color: var(--color-text-faint);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.ssk-newsroom__grid {
-  display: grid;
-  gap: 4px;
-}
-
-.ssk-newsroom__row {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.ssk-newsroom__cellwrap {
-  min-width: 0;
-}
-
-.ssk-newsroom__day {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  width: 100%;
-  aspect-ratio: 1;
-  min-height: 44px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-family: var(--font-body);
-  font-size: 0.92rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast), transform var(--transition-fast);
-}
-
-.ssk-newsroom__day:hover:not(.is-outside) {
-  transform: translateY(-1px);
-}
-
-/* A day inside a published week — quietly tinted, clearly clickable. */
-.ssk-newsroom__day.is-edition,
-.ssk-newsroom__day.is-monthly {
-  background: var(--color-primary-light);
-  color: var(--color-text);
-}
-
-.ssk-newsroom__day.is-edition:hover,
-.ssk-newsroom__day.is-monthly:hover {
-  border-color: var(--ambient-line-strong);
-}
-
-/* A day with a story filed — the loudest thing on the grid, and rightly so. */
-.ssk-newsroom__day.is-story {
-  background: var(--color-primary);
-  color: var(--color-on-primary-ink);
-  font-weight: 800;
-}
-
-.ssk-newsroom__day.is-story:hover {
-  box-shadow: var(--shadow-hover);
-}
-
-/* A day whose edition hasn't been written — present, dated, visibly inert. */
-.ssk-newsroom__day.is-scheduled {
-  color: var(--color-text-faint);
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      transparent 0 5px,
-      var(--ambient-grid) 5px 6px
-    );
-}
-
-.ssk-newsroom__day.is-outside {
-  color: var(--color-text-faint);
-  opacity: 0.34;
-  cursor: default;
-}
-
-.ssk-newsroom__day.is-selected:not(.is-outside) {
-  border-color: var(--color-primary);
-}
-
-.ssk-newsroom__day.is-today::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border: 1.5px solid currentColor;
-  border-radius: calc(var(--radius-sm) - 3px);
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.ssk-newsroom__dots {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.ssk-newsroom__dots i {
-  width: 4px;
-  height: 4px;
-  border-radius: 999px;
-  background: currentColor;
-}
-
-.ssk-newsroom__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--ssk-rule-soft);
-}
-
-.ssk-newsroom__legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.ssk-newsroom__swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-}
-
-.ssk-newsroom__swatch--story {
-  background: var(--color-primary);
-}
-
-.ssk-newsroom__swatch--edition {
-  background: var(--color-primary-light);
-  border: 1px solid var(--ambient-line-strong);
-}
-
-.ssk-newsroom__swatch--scheduled {
-  border: 1px solid var(--ambient-line-strong);
-  background: repeating-linear-gradient(-45deg, transparent 0 3px, var(--ambient-grid) 3px 4px);
-}
-
-/* ------------------------------------------------------------- day brief */
-
-.ssk-newsroom__brief {
-  position: sticky;
-  top: calc(var(--site-header-offset, 98px) + 1rem);
-  padding: clamp(1.2rem, 2.6vw, 1.8rem);
-  min-height: 16rem;
-}
-
-.ssk-newsroom__brief-body {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-}
-
-.ssk-newsroom__brief-kicker {
-  margin: 0;
-  color: var(--color-text-faint);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.ssk-newsroom__brief-date {
-  margin: 0;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: clamp(1.3rem, 2.4vw, 1.65rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.ssk-newsroom__brief-window {
-  margin: 0;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--ssk-rule-soft);
-  color: var(--color-text-muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.ssk-newsroom__stories {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.ssk-newsroom__story {
-  display: grid;
-  gap: 0.25rem;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--ssk-rule-soft);
-  border-radius: var(--radius-sm);
-  background: var(--ambient-surface);
-  text-decoration: none;
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.ssk-newsroom__story:hover {
-  border-color: var(--color-primary);
-  transform: translateY(-1px);
-}
-
-.ssk-newsroom__story-type {
-  color: var(--color-text-faint);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.ssk-newsroom__story-headline {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  color: var(--color-text);
-  font-size: 0.94rem;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.ssk-newsroom__story-headline svg {
-  flex: none;
-  align-self: center;
-  color: var(--color-primary);
-}
-
-.ssk-newsroom__brief-empty {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.94rem;
-  line-height: 1.6;
-}
-
-.ssk-newsroom__brief-cta {
-  justify-self: start;
-  margin-top: var(--space-2);
-}
-
-.ssk-newsroom__brief-edition {
-  margin: 0;
-  color: var(--color-text-faint);
-  font-size: 0.82rem;
-  line-height: 1.5;
-}
-
-.ssk-newsroom__brief-edition strong {
-  color: var(--color-text-muted);
-  font-weight: 700;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ssk-newsroom__day,
-  .ssk-newsroom__day:hover:not(.is-outside),
-  .ssk-newsroom__story:hover {
-    transition: none;
-    transform: none;
-  }
-}
-
-/* ------------------------------------------- monthly reviews + tools pages */
-/* The site loads no Tailwind utilities, so these pages style through tokens like the rest of the hub. */
-
-.ssk-review__back {
-  display: inline-flex;
-  margin-bottom: var(--space-4);
-}
-
-.ssk-review__lede {
-  margin-top: var(--space-4);
-}
+/* ----------------------------------------------------- monthly review pages */
 
 .ssk-review__article {
   max-width: 46rem;
@@ -1922,16 +2055,6 @@ html[data-hub-results] .hub-topic__count {
   line-height: 1.75;
 }
 
-.ssk-review__title {
-  margin: 0;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.4vw, 2.4rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-
 .ssk-review__heading {
   margin: var(--space-10) 0 0;
   padding-top: var(--space-5);
@@ -1942,14 +2065,6 @@ html[data-hub-results] .hub-topic__count {
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
-}
-
-.ssk-review__meta {
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .ssk-review__actions {
@@ -1997,31 +2112,6 @@ html[data-hub-results] .hub-topic__count {
   text-transform: uppercase;
 }
 
-.ssk-review__earlier {
-  display: grid;
-  gap: var(--space-3);
-  margin: var(--space-5) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ssk-review__tool {
-  max-width: 42rem;
-  margin-top: var(--space-8);
-}
-
-.ssk-review__tool > * + * {
-  margin-top: var(--space-4);
-}
-
-.ssk-review__tool h2 {
-  margin-bottom: 0;
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
 /* Breadcrumb strip above an embedded interactive document, and the CTA below it. */
 .ssk-experience__intro {
   padding-bottom: var(--space-6);
@@ -2040,8 +2130,7 @@ html[data-hub-results] .hub-topic__count {
   letter-spacing: -0.02em;
 }
 
-/* --------------------------------------------- monthly reviews archive (Aug–Nov) */
-/* Scoped to the Monthly Reviews pages; uses the shared tokens and card pattern. */
+/* --------------------------------------------- the November 2026 review */
 
 .ssk-review__article--native {
   margin-top: var(--space-4);
@@ -2084,224 +2173,10 @@ html[data-hub-results] .hub-topic__count {
   scroll-margin-top: var(--site-header-offset);
 }
 
-.ssk-month-feature {
-  display: grid;
-  gap: var(--space-6);
-  padding: var(--space-5);
-  overflow: hidden;
-}
-
-@media (min-width: 900px) {
-  .ssk-month-feature {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: center;
-    padding: var(--space-6);
-  }
-}
-
-.ssk-month-feature__media,
-.ssk-month-card__media {
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--ambient-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-alt);
-}
-
-.ssk-month-feature__body > * + * {
-  margin-top: var(--space-4);
-}
-
-.ssk-month-feature__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3.2vw, 2.25rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-
-.ssk-month-feature__title a,
-.ssk-month-card__title a {
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.ssk-month-feature__title a:hover,
-.ssk-month-card__title a:hover {
-  color: var(--color-primary);
-}
-
-.ssk-month-feature__lede {
-  margin-bottom: 0;
-  color: var(--color-text-muted);
-  font-size: 1.08rem;
-  line-height: 1.6;
-}
-
-.ssk-month-feature .ssk-glance {
-  margin: var(--space-4) 0 0;
-}
-
-.ssk-month-feature .ssk-glance li {
-  padding: 0.75rem 0.5rem;
-}
-
-.ssk-month-grid {
-  display: grid;
-  gap: var(--space-6);
-  margin-bottom: var(--space-8);
-}
-
-@media (min-width: 720px) {
-  .ssk-month-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1100px) {
-  .ssk-month-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.ssk-month-card {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: var(--space-4);
-  padding: var(--space-4);
-}
-
-.ssk-month-card__body {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-}
-
-.ssk-month-card__img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  transition: transform 0.35s ease;
-}
-
-.ssk-month-card__media:hover .ssk-month-card__img,
-.ssk-month-feature__media:hover .ssk-month-card__img {
-  transform: scale(1.02);
-}
-
-/* Typographic cover for a month without artwork. Fixed brand navy in both themes. */
-.ssk-month-card__panel {
-  display: grid;
-  align-content: end;
-  gap: 0.15rem;
-  aspect-ratio: 16 / 9;
-  padding: var(--space-5);
-  background:
-    radial-gradient(circle at 85% 15%, rgba(147, 180, 245, 0.28), transparent 55%),
-    linear-gradient(140deg, #1b2d5f 0%, #0f1a3a 100%);
-  color: #f8fbff;
-}
-
-.ssk-month-card__panel-kicker {
-  color: rgba(248, 251, 255, 0.72);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.ssk-month-card__panel-month {
-  font-family: var(--font-display);
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.ssk-month-card__panel-year {
-  color: #f2b544;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.ssk-month-card__rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin: 0;
-}
-
-.ssk-month-card__count {
-  color: var(--color-text-faint);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.ssk-month-card__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-}
-
-.ssk-month-card__summary,
-.ssk-month-card__stats,
-.ssk-month-card__foot {
-  margin: 0;
-}
-
-.ssk-month-card__summary {
-  color: var(--color-text-muted);
-  line-height: 1.55;
-}
-
-.ssk-month-card__stats {
-  color: var(--color-text-faint);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.ssk-month-card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-faint);
-  font-size: 0.82rem;
-}
-
-.ssk-month-card__badge {
-  padding: 0.1rem 0.55rem;
-  border: 1px solid var(--ambient-line-strong);
-  border-radius: var(--radius-pill);
-  color: var(--color-primary);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
 .ssk-month-pager {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3) var(--space-6);
   margin: var(--space-8) 0 var(--space-6);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ssk-month-card__img {
-    transition: none;
-  }
-
-  .ssk-month-card__media:hover .ssk-month-card__img,
-  .ssk-month-feature__media:hover .ssk-month-card__img {
-    transform: none;
-  }
 }

@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
-import Link from "next/link";
 
 import { developmentAnchor } from "@/lib/ssk-ai/anchors";
-import type { MonthlyArchiveEntry } from "@/lib/ssk-ai/monthly/archive";
 import { beyondModels, novemberClosing, novemberIntro, novemberStories } from "@/lib/ssk-ai/monthly/november-2026";
 
 type StoryProps = {
@@ -69,77 +66,5 @@ export function NovemberEditorial({ actions }: { actions?: ReactNode }) {
       <p>{novemberClosing}</p>
       {actions}
     </div>
-  );
-}
-
-/** Artwork for an archive card, or a typographic panel when a month has no cover. */
-export function MonthArt({ entry, sizes, priority = false }: { entry: MonthlyArchiveEntry; sizes: string; priority?: boolean }) {
-  if (entry.art) {
-    return (
-      <Image
-        src={entry.art.src}
-        alt=""
-        width={entry.art.width}
-        height={entry.art.height}
-        sizes={sizes}
-        preload={priority}
-        loading={priority ? "eager" : "lazy"}
-        className="ssk-month-card__img"
-      />
-    );
-  }
-  const [monthWord, year] = entry.label.split(" ");
-  return (
-    <span className="ssk-month-card__panel" aria-hidden="true">
-      <span className="ssk-month-card__panel-kicker">SSK AI Hub · Month in review</span>
-      <span className="ssk-month-card__panel-month">{monthWord}</span>
-      <span className="ssk-month-card__panel-year">{year}</span>
-    </span>
-  );
-}
-
-/** A month in the archive grid. The image is a decorative duplicate of the title link. */
-export function MonthCard({ entry, index, total }: { entry: MonthlyArchiveEntry; index: number; total: number }) {
-  return (
-    <article className="card ssk-month-card">
-      <Link className="ssk-month-card__media" href={entry.path} aria-hidden="true" tabIndex={-1}>
-        <MonthArt entry={entry} sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 380px" />
-      </Link>
-      <div className="ssk-month-card__body">
-        <p className="ssk-month-card__rule">
-          <span className="meta-pill">{entry.label}</span>
-          <span className="ssk-month-card__count">
-            Review {total - index} of {total}
-          </span>
-        </p>
-        <h3 className="ssk-month-card__title">
-          <Link href={entry.path}>{entry.title}</Link>
-        </h3>
-        <p className="ssk-month-card__summary">{entry.summary}</p>
-        {entry.stats.length > 0 ? (
-          <p className="ssk-month-card__stats">
-            {entry.stats.map((stat) => `${stat.value} ${stat.label}`).join(" · ")}
-          </p>
-        ) : null}
-        <p className="ssk-month-card__foot">
-          <time dateTime={entry.datePublished}>
-            {new Date(`${entry.datePublished}T12:00:00Z`).toLocaleDateString("en-US", {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-              timeZone: "UTC",
-            })}
-          </time>
-          {entry.badges.map((badge) => (
-            <span key={badge} className="ssk-month-card__badge">
-              {badge}
-            </span>
-          ))}
-        </p>
-        <Link className="inline-link" href={entry.path}>
-          Read the {entry.label} review <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-    </article>
   );
 }

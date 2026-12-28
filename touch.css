@@ -18,7 +18,6 @@
   .cert-layout .cert-card:hover:not(:active),
   .contact-action:hover:not(:active),
   .explore-card:hover:not(:active),
-  .blog-entry-card--visual:hover:not(:active) .blog-entry-card__media img,
   .article-related__card:hover:not(:active),
   .sport-gallery-item:hover:not(:active) img,
   .fitx .fbtn--primary:hover:not(:active),
@@ -28,9 +27,6 @@
   .fitx .frelated__card:hover:not(:active),
   .ssk-subscribe__button:hover:not(:active),
   .ssk-edition__media:hover:not(:active) img,
-  .ssk-calendar__media:hover:not(:active) img,
-  .ssk-newsroom__day:hover:not(:active):not(.is-outside),
-  .ssk-newsroom__story:hover:not(:active),
   .footer-visits:hover:not(:active),
   .footer-visits:hover:not(:active) .footer-visits__arrow {
     transform: none;

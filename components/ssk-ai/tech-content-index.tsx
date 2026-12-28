@@ -1,113 +1,87 @@
+import { LeadItem } from "@/components/ssk-ai/hub-lead";
+import { HubAbout, HubItem, HubListHead, HubOpening } from "@/components/ssk-ai/hub-section-page";
 import Link from "next/link";
 
-import { SSK_AI_HUB, TECH_CONTENT, techContentTopics, type TechContentArticle } from "@/lib/ssk-ai";
+import { TECH_CONTENT, type TechContentArticle } from "@/lib/ssk-ai";
+import { monthName } from "@/lib/ssk-ai/schedule";
 
-/**
- * The card markup mirrors explore.css's `.blog-entry-card--visual` treatment that the
- * old hand-written explore/blog.html used, so the visual language carries over intact —
- * it is driven from `techContentArticles` now instead of being duplicated per entry.
- */
-function ArticleCard({ article }: { article: TechContentArticle }) {
-  const href = `${TECH_CONTENT.path}/${article.slug}`;
-  const cardClass = article.featured
-    ? "blog-entry-card blog-entry-card--visual card card--hover"
-    : "blog-entry-card blog-entry-card--visual blog-entry-card--compact card card--hover";
-
+/** These covers are pre-sized .webp files, served as they are: the image optimizer would only add a step. */
+function Cover({ article, eager = false }: { article: TechContentArticle; eager?: boolean }) {
   return (
-    <article className={article.featured ? "blog-entry blog-entry--featured" : "blog-entry"}>
-      <Link className={cardClass} href={href} aria-label={`Read ${article.title}`}>
-        <div className="blog-entry-card__media">
-          {/* Every other image on the site is a pre-sized, pre-converted .webp served
-              as a plain <img> from the static HTML pages. Routing these five through
-              next/image would add an optimizer round-trip (and its per-image cost) for
-              assets that are already optimized, and would make this index the only
-              inconsistent one. Dimensions are explicit, so there is no layout shift. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={article.image.src}
-            alt={article.image.alt}
-            width={article.image.width}
-            height={article.image.height}
-            loading={article.featured ? "eager" : "lazy"}
-            decoding="async"
-            fetchPriority={article.featured ? "high" : undefined}
-          />
-          <span className="blog-entry-card__media-pill">{article.kind}</span>
-        </div>
-        <div className="blog-entry-card__content">
-          <div className="blog-feature-card__top">
-            <span className="meta-pill">{article.topic}</span>
-            <span className="blog-feature-card__source">{article.meta}</span>
-          </div>
-          <div className="blog-entry-card__main">
-            <div className="stack">
-              <h2 className="card-heading">{article.cardTitle}</h2>
-              <p className="card-copy">{article.cardCopy}</p>
-            </div>
-            <div className="blog-entry-card__facts" aria-label="Article details">
-              {article.facts.map((fact) => (
-                <span key={fact.label}>
-                  <strong>{fact.label}</strong> {fact.value}
-                </span>
-              ))}
-            </div>
-          </div>
-          {article.skills ? (
-            <div className="blog-entry-card__skills" aria-label="Topics covered">
-              {article.skills.map((skill) => (
-                <span key={skill}>{skill}</span>
-              ))}
-            </div>
-          ) : null}
-          <div className="blog-entry-card__footer">
-            <div>
-              <span className="blog-entry-card__label">Inside the article</span>
-              <p>{article.inside}</p>
-            </div>
-            <span className="blog-entry-card__action">{article.action}</span>
-          </div>
-        </div>
-      </Link>
-    </article>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={article.image.src}
+      alt=""
+      width={article.image.width}
+      height={article.image.height}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={eager ? "high" : undefined}
+    />
   );
 }
 
-export function TechContentIndex({ articles }: { articles: readonly TechContentArticle[] }) {
-  return (
-    <main id="main-content" className="page-shell ssk-page ssk-hub">
-      <section className="section section--tight">
-        <div className="container">
-          <p className="ssk-kicker">
-            <Link href={SSK_AI_HUB.path}>{SSK_AI_HUB.name}</Link>
-            <span aria-hidden="true"> · </span>
-            {TECH_CONTENT.name}
-          </p>
-          <div className="ssk-desk-head">
-            <div>
-              <h1 className="page-title ssk-desk-head__title">{TECH_CONTENT.tagline}</h1>
-              <p className="page-copy">{TECH_CONTENT.blurb}</p>
-            </div>
-            <div className="card ssk-desk-head__aside">
-              <span className="eyebrow">Topics</span>
-              <div className="meta-row">
-                {techContentTopics.map((topic) => (
-                  <span className="tag" key={topic}>
-                    {topic}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+/** "Nov 2025", then the reading time when the article states one. */
+function articleDetails({ datePublished, meta }: TechContentArticle) {
+  const [year, month] = datePublished.split("-").map(Number);
+  return [`${monthName(month).slice(0, 3)} ${year}`, ...(/\bmin\b/.test(meta) ? [meta] : [])];
+}
 
-      <section className="section section--tight content-list content-list--blog" aria-label="Articles">
-        <div className="container content-grid content-grid--blog-visual">
-          {articles.map((article) => (
-            <ArticleCard key={article.slug} article={article} />
-          ))}
+export function TechContentIndex({ articles }: { articles: readonly TechContentArticle[] }) {
+  const lead = articles.find((article) => article.featured) ?? articles[0];
+  const others = articles.filter((article) => article !== lead);
+  const leadHref = `${TECH_CONTENT.path}/${lead.slug}`;
+
+  return (
+    <main id="main-content" className="page-shell ssk-page hub-page">
+      <HubOpening title={TECH_CONTENT.name} line={TECH_CONTENT.tagline} count={`${articles.length} articles`} />
+
+      <LeadItem
+        titleId="ssk-content-lead"
+        href={leadHref}
+        media={<Cover article={lead} eager />}
+        label="Featured guide"
+        detail={lead.meta}
+        title={lead.cardTitle}
+        action={
+          <Link className="hub-button" href={leadHref}>
+            {lead.action}
+          </Link>
+        }
+      >
+        <p className="hub-lead__summary">{lead.cardCopy}</p>
+        <dl className="hub-facts">
+          {lead.facts
+            // The label above the title already says what type it is.
+            .filter(({ label }) => label !== "Type")
+            .map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+        </dl>
+      </LeadItem>
+
+      <section className="hub-stories" aria-labelledby="ssk-content-all">
+        <div className="container">
+          <HubListHead id="ssk-content-all" title="More articles" status={`${others.length} articles, newest first`} />
+          <ul className="hub-rows list-reset">
+            {others.map((article) => (
+              <HubItem
+                key={article.slug}
+                href={`${TECH_CONTENT.path}/${article.slug}`}
+                media={<Cover article={article} />}
+                title={article.cardTitle}
+                summary={article.cardCopy}
+                strong={article.kind}
+                details={articleDetails(article)}
+              />
+            ))}
+          </ul>
         </div>
       </section>
+      <HubAbout />
     </main>
   );
 }

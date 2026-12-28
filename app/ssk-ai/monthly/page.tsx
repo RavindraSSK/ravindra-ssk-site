@@ -1,25 +1,50 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { JsonLd } from "@/components/json-ld";
-import { LinkedInSubscribe } from "@/components/ssk-ai/linkedin-subscribe";
-import { MonthArt, MonthCard } from "@/components/ssk-ai/monthly-editorial";
-import { SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
-import { getMonthlyArchive, NOVEMBER_STATS } from "@/lib/ssk-ai/monthly/archive";
-import { novemberIntro, novemberTitle } from "@/lib/ssk-ai/monthly/november-2026";
+import { LeadItem } from "@/components/ssk-ai/hub-lead";
+import { HubAbout, HubItem, HubListHead, HubOpening, HubPanel } from "@/components/ssk-ai/hub-section-page";
+import { TECH_NEWS } from "@/lib/ssk-ai";
+import { getMonthlyArchive, type MonthlyArchiveEntry } from "@/lib/ssk-ai/monthly/archive";
+import { formatLongDate, formatMonthRange } from "@/lib/ssk-ai/schedule";
 import { DEFAULT_SITE_URL } from "@/lib/site-url";
-import { FINDER_PATH, MONTHLY_PATH, NOVEMBER_PATH, experienceMetadata } from "@/lib/ssk-ai/standalone-pages";
+import { FINDER_PATH, MONTHLY_PATH, experienceMetadata } from "@/lib/ssk-ai/standalone-pages";
+
+const archive = getMonthlyArchive();
+const [latest, ...earlier] = archive;
+const first = archive[archive.length - 1].month;
+const last = latest.month;
 
 const title = "Monthly AI Reviews | SSK AI Hub";
-const description =
-  "Explore monthly AI reviews from August to November 2026, including practical takeaways, visual summaries and the interactive November replay.";
+const description = `Explore monthly AI reviews from ${formatMonthRange(first, last, " to ")}, including practical takeaways, visual summaries and the interactive November replay.`;
 export const metadata = experienceMetadata(MONTHLY_PATH, title, description);
 
-export default function MonthlyReviewsPage() {
-  const archive = getMonthlyArchive();
-  const [latest] = archive;
+const statsLine = (entry: MonthlyArchiveEntry) => entry.stats.map((stat) => `${stat.value} ${stat.label}`).join(", ");
 
+/** The month's cover, or its calendar on the section color when it has none. */
+function MonthArt({ entry, sizes, lead = false }: { entry: MonthlyArchiveEntry; sizes: string; lead?: boolean }) {
+  const { art, month, label } = entry;
+  if (!art) {
+    const [name, year] = label.split(" ");
+    return <HubPanel month={month} title={name} detail={year} />;
+  }
   return (
-    <main id="main-content" className="page-shell ssk-page ssk-hub">
+    <Image
+      src={art.src}
+      alt=""
+      width={art.width}
+      height={art.height}
+      sizes={sizes}
+      preload={lead}
+      loading={lead ? "eager" : "lazy"}
+      fetchPriority={lead ? "high" : undefined}
+    />
+  );
+}
+
+export default function MonthlyReviewsPage() {
+  return (
+    <main id="main-content" className="page-shell ssk-page hub-page">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -46,92 +71,64 @@ export default function MonthlyReviewsPage() {
         }}
       />
 
-      <section className="section section--tight">
-        <div className="container">
-          <nav aria-label="Breadcrumb" className="ssk-kicker">
-            <Link href={SSK_AI_HUB.path}>{SSK_AI_HUB.name}</Link>
-            <span aria-hidden="true"> · </span>
-            <span aria-current="page">Monthly Reviews</span>
-          </nav>
-          <div className="ssk-masthead">
-            <p className="ssk-masthead__rule">
-              <span>{archive.length} monthly reviews</span>
-              <span aria-hidden="true">·</span>
-              <span>August–November 2026</span>
-              <span aria-hidden="true">·</span>
-              <span>Published at month end</span>
-            </p>
-            <h1 className="ssk-masthead__title">Monthly Reviews</h1>
-            <p className="ssk-masthead__tagline">The month in AI, with practical takeaways and interactive editions.</p>
-          </div>
-          <p className="ssk-hub__intro">
-            Each review reads a whole month as one arc: the developments that mattered, what you can actually do with
-            them, and links back to the weekly editions and primary sources. For the week-by-week record, see{" "}
-            <Link className="inline-link" href={TECH_NEWS.path}>
-              {TECH_NEWS.name}
+      <HubOpening
+        title="Monthly Reviews"
+        line="The month in AI, with practical takeaways and interactive editions."
+        count={`${archive.length} ${archive.length === 1 ? "review" : "reviews"}, ${formatMonthRange(first, last)}`}
+      />
+
+      <LeadItem
+        titleId="ssk-month-latest"
+        href={latest.path}
+        media={<MonthArt entry={latest} sizes="(max-width: 699px) 100vw, 620px" lead />}
+        label="Latest review"
+        detail={`Published ${formatLongDate(latest.datePublished)}`}
+        title={latest.title}
+        action={
+          <>
+            <Link className="hub-button" href={latest.path}>
+              Read the {latest.label.split(" ")[0]} review
             </Link>
-            .
+            {latest.extra ? (
+              <Link className="hub-lead__quiet" href={latest.extra.href}>
+                {latest.extra.label}
+              </Link>
+            ) : null}
+          </>
+        }
+      >
+        <p className="hub-lead__summary">{latest.summary}</p>
+        {latest.stats.length > 0 ? <p className="hub-lead__stats">{statsLine(latest)}</p> : null}
+      </LeadItem>
+
+      <section className="hub-stories" aria-labelledby="ssk-month-all">
+        <div className="container">
+          <HubListHead
+            id="ssk-month-all"
+            title="Earlier reviews"
+            status={`${earlier.length} ${earlier.length === 1 ? "review" : "reviews"}, newest first`}
+          />
+          <ul className="hub-rows list-reset">
+            {earlier.map((entry) => (
+              <HubItem
+                key={entry.month}
+                href={entry.path}
+                media={<MonthArt entry={entry} sizes="(max-width: 639px) 104px, 176px" />}
+                title={entry.title}
+                // October's theme is the second half of its title.
+                summary={entry.title.includes(entry.summary) ? statsLine(entry) : entry.summary}
+                strong={entry.label}
+                details={[`Published ${formatLongDate(entry.datePublished)}`]}
+              />
+            ))}
+          </ul>
+          <p className="hub-after">
+            For the week-by-week record, see <Link href={TECH_NEWS.path}>{TECH_NEWS.name}</Link>. Choosing a model?{" "}
+            <Link href={FINDER_PATH}>Find my AI model</Link>
           </p>
         </div>
       </section>
-
-      {latest ? (
-        <section className="section section--tight" aria-labelledby="ssk-month-latest">
-          <div className="container">
-            <h2 id="ssk-month-latest" className="ssk-hub__section-title">
-              Latest review
-            </h2>
-            <article className="card ssk-month-feature">
-              <Link className="ssk-month-feature__media" href={NOVEMBER_PATH} aria-hidden="true" tabIndex={-1}>
-                <MonthArt entry={latest} sizes="(max-width: 900px) 100vw, 640px" priority />
-              </Link>
-              <div className="ssk-month-feature__body">
-                <p className="ssk-month-card__rule">
-                  <span className="meta-pill">November 2026</span>
-                  <span className="ssk-month-card__count">New · Interactive</span>
-                </p>
-                <h3 className="ssk-month-feature__title">
-                  <Link href={NOVEMBER_PATH}>November 2026: {novemberTitle}</Link>
-                </h3>
-                <p className="ssk-month-feature__lede">{novemberIntro[0]}</p>
-                <ul className="ssk-glance ssk-glance--four" aria-label="November at a glance">
-                  {NOVEMBER_STATS.map((stat) => (
-                    <li key={stat.label}>
-                      <strong>{stat.value}</strong>
-                      <span>{stat.label}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="ssk-review__actions">
-                  <Link className="button button--primary" href={NOVEMBER_PATH}>
-                    Read the November review <span aria-hidden="true">→</span>
-                  </Link>
-                  <Link className="button button--secondary" href={`${NOVEMBER_PATH}#replay`}>
-                    Open the interactive replay
-                  </Link>
-                  <Link className="inline-link" href={FINDER_PATH}>
-                    Find my AI model <span aria-hidden="true">→</span>
-                  </Link>
-                </div>
-              </div>
-            </article>
-          </div>
-        </section>
-      ) : null}
-
-      <section className="section section--tight" aria-labelledby="ssk-month-all">
-        <div className="container">
-          <h2 id="ssk-month-all" className="ssk-hub__section-title">
-            All monthly reviews
-          </h2>
-          <div className="ssk-month-grid">
-            {archive.map((entry, index) => (
-              <MonthCard key={entry.month} entry={entry} index={index} total={archive.length} />
-            ))}
-          </div>
-          <LinkedInSubscribe />
-        </div>
-      </section>
+      <HubAbout />
     </main>
   );
 }

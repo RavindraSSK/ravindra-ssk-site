@@ -17,9 +17,7 @@ import { Search, X } from "lucide-react";
 
 import {
   countFacets,
-  displayTitle,
   earlierStories,
-  highlight,
   isSearch,
   searchHub,
   type HubEntry,
@@ -27,6 +25,7 @@ import {
   type HubFacets,
   type HubSearchData,
 } from "@/lib/hub-search";
+import { StoryRow } from "@/components/ssk-ai/story-row";
 import { getLoadedHubSearch, loadHubSearch } from "@/lib/hub-search-client";
 import { HUB_PATH, HUB_SEARCH_ID, HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
 
@@ -85,54 +84,6 @@ function AddressBar({ onChange }: { onChange: (params: URLSearchParams) => void 
   const params = useSearchParams();
   useLayoutEffect(() => onChange(new URLSearchParams(params.toString())), [params, onChange]);
   return null;
-}
-
-function Marked({ text, query, fuzzy }: { text: string; query: string; fuzzy: boolean }) {
-  if (!query) return text;
-  return highlight(text, query, fuzzy).map((part, index) =>
-    part.hit ? <mark key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>,
-  );
-}
-
-function StoryRow({
-  entry,
-  query,
-  fuzzy,
-  topicNames,
-}: {
-  entry: HubEntry;
-  query: string;
-  fuzzy: boolean;
-  topicNames: ReadonlyMap<string, string>;
-}) {
-  // A monthly development is dated by its month, not by the day it is sorted under.
-  const monthOnly = !/\d,/.test(entry.dateLabel);
-  return (
-    <li className="hub-row" data-hub-section={entry.section}>
-      <time className="hub-row__date" dateTime={monthOnly ? undefined : entry.date}>
-        {entry.dateLabel}
-      </time>
-      <div className="hub-row__main">
-        <h3 className="hub-row__title">
-          <Link href={entry.href} prefetch={false}>
-            <Marked text={displayTitle(entry.title)} query={query} fuzzy={fuzzy} />
-          </Link>
-        </h3>
-        {entry.summary ? (
-          <p className="hub-row__summary">
-            <Marked text={entry.summary} query={query} fuzzy={fuzzy} />
-          </p>
-        ) : null}
-      </div>
-      <p className="hub-row__meta">
-        <span className="hub-row__edition">
-          <span className="sr-only">{HUB_SECTIONS.find(({ id }) => id === entry.section)?.name}: </span>
-          {entry.edition}
-        </span>
-        <span className="hub-row__topics">{entry.topics.map((topic) => topicNames.get(topic)).join(", ")}</span>
-      </p>
-    </li>
-  );
 }
 
 function FilterSelect({

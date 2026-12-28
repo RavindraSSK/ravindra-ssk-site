@@ -18,7 +18,10 @@ export type MonthlyArchiveEntry = {
   summary: string;
   stats: readonly { value: string; label: string }[];
   art: { src: string; width: number; height: number; alt: string } | null;
+  /** What the review comes with, as search keywords. */
   badges: readonly string[];
+  /** A quieter second link for when this is the latest review. */
+  extra?: { label: string; href: string };
 };
 
 /** Branded November artwork (exact SSK monogram composited). Rendered only once the files exist. */
@@ -69,6 +72,7 @@ export function getMonthlyArchive(): MonthlyArchiveEntry[] {
     stats: NOVEMBER_STATS,
     art: availableArt(NOVEMBER_ART.hero),
     badges: ["Interactive replay", "AI Model Finder"],
+    extra: { label: "Open the interactive replay", href: `${NOVEMBER_PATH}#replay` },
   };
 
   const older = getMonthlyIssues().map((issue): MonthlyArchiveEntry => {

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 import type { DayCell, MonthCalendar } from "@/lib/ssk-ai/calendar";
 import { WEEKDAY_LABELS } from "@/lib/ssk-ai/calendar";
-import { formatLongDate } from "@/lib/ssk-ai/schedule";
+import { daysInMonth, formatLongDate } from "@/lib/ssk-ai/schedule";
 
 /**
  * The newsroom calendar. Click a day and it takes you to the news for that day:
@@ -39,6 +39,18 @@ export function NewsroomCalendar({
   const [today, setToday] = useState<string | null>(null);
   const [focusDay, setFocusDay] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  /** A day to focus in a month that is not on screen yet. */
+  const nextFocus = useRef<string | null>(null);
+
+  // The new month's grid mounts only once the old one has left, so a move across months
+  // hands the focus over here; otherwise it would fall back to the page body.
+  const attachGrid = useCallback((grid: HTMLDivElement | null) => {
+    gridRef.current = grid;
+    const day = nextFocus.current ? grid?.querySelector<HTMLElement>(`[data-iso="${nextFocus.current}"]`) : null;
+    if (!day) return;
+    nextFocus.current = null;
+    day.focus({ preventScroll: true });
+  }, []);
 
   const month = months[index];
 
@@ -86,15 +98,6 @@ export function NewsroomCalendar({
     setIndex((value) => Math.min(months.length - 1, Math.max(0, value + delta)));
   }
 
-  function focusIso(iso: string) {
-    setFocusDay(iso);
-    requestAnimationFrame(() => {
-      gridRef.current
-        ?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)
-        ?.focus();
-    });
-  }
-
   function moveFocus(fromIso: string, deltaDays: number) {
     const [y, m, d] = fromIso.split("-").map(Number);
     const target = new Date(Date.UTC(y, m - 1, d + deltaDays));
@@ -107,12 +110,24 @@ export function NewsroomCalendar({
     );
     if (targetIndex === -1) return;
 
-    if (targetIndex !== index) {
-      setDirection(targetIndex > index ? 1 : -1);
-      setIndex(targetIndex);
-    }
     setSelected(iso);
-    focusIso(iso);
+    setFocusDay(iso);
+    if (targetIndex === index) {
+      gridRef.current?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)?.focus();
+      return;
+    }
+    nextFocus.current = iso;
+    setDirection(targetIndex > index ? 1 : -1);
+    setIndex(targetIndex);
+  }
+
+  /** Page Up and Page Down: the same day of the neighbouring month, or its last day. */
+  function moveMonth(fromIso: string, delta: number) {
+    const target = months[index + delta];
+    if (!target) return;
+    const [y, m, d] = fromIso.split("-").map(Number);
+    const day = Math.min(d, daysInMonth(target.year, target.month));
+    moveFocus(fromIso, (Date.UTC(target.year, target.month - 1, day) - Date.UTC(y, m - 1, d)) / 86_400_000);
   }
 
   function onGridKeyDown(event: React.KeyboardEvent) {
@@ -129,10 +144,10 @@ export function NewsroomCalendar({
       moveFocus(iso, moves[event.key]);
     } else if (event.key === "PageDown") {
       event.preventDefault();
-      page(1);
+      moveMonth(iso, 1);
     } else if (event.key === "PageUp") {
       event.preventDefault();
-      page(-1);
+      moveMonth(iso, -1);
     } else if (event.key === "Home") {
       event.preventDefault();
       moveFocus(iso, 1 - Number(iso.slice(8)));
@@ -164,7 +179,7 @@ export function NewsroomCalendar({
 
   return (
     <div className="ssk-newsroom">
-      <div className="ssk-newsroom__calendar card">
+      <div className="ssk-newsroom__calendar">
         <div className="ssk-newsroom__toolbar">
           <div className="ssk-newsroom__month" aria-live="polite">
             <AnimatePresence mode="wait" initial={false}>
@@ -189,19 +204,20 @@ export function NewsroomCalendar({
               type="button"
               className="ssk-newsroom__nav-button"
               onClick={() => page(-1)}
-              disabled={index === 0}
+              // Not `disabled`: that would drop the focus of whoever just pressed it.
+              aria-disabled={index === 0}
               aria-label="Previous month"
             >
-              <ChevronLeft size={17} aria-hidden="true" />
+              <ChevronLeft size={20} aria-hidden="true" />
             </button>
             <button
               type="button"
               className="ssk-newsroom__nav-button"
               onClick={() => page(1)}
-              disabled={index === months.length - 1}
+              aria-disabled={index === months.length - 1}
               aria-label="Next month"
             >
-              <ChevronRight size={17} aria-hidden="true" />
+              <ChevronRight size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -215,7 +231,7 @@ export function NewsroomCalendar({
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={month.label}
-            ref={gridRef}
+            ref={attachGrid}
             className="ssk-newsroom__grid"
             role="grid"
             aria-label={`${month.label} newsroom calendar`}
@@ -287,7 +303,7 @@ export function NewsroomCalendar({
         </div>
       </div>
 
-      <aside className="ssk-newsroom__brief card" aria-label="Day brief" aria-live="polite">
+      <aside className="ssk-newsroom__brief" aria-label="Day brief" aria-live="polite">
         {selectedCell ? (
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -330,7 +346,7 @@ export function NewsroomCalendar({
               )}
 
               {selectedCell.href ? (
-                <Link className="button button--primary ssk-newsroom__brief-cta" href={selectedCell.href}>
+                <Link className="hub-button ssk-newsroom__brief-cta" href={selectedCell.href}>
                   <span>
                     {selectedCell.stories.length > 0 ? "Read the day’s news" : "Read the week’s edition"}
                   </span>

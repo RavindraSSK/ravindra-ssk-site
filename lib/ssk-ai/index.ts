@@ -32,7 +32,7 @@ import { MONTHLY_PATH } from "./standalone-pages";
 import type { SskAiIssue, SskAiPublication, SskAiSection } from "./types";
 
 export type { SskAiIssue, SskAiPublication, SskAiStory, ProjectConcept, SskAiEdition } from "./types";
-export { techContentArticles, techContentTopics, getTechContentArticle, getTechContentArticlesByDate } from "./tech-content";
+export { techContentArticles, getTechContentArticle, getTechContentArticlesByDate } from "./tech-content";
 export type { TechContentArticle } from "./tech-content";
 
 export const SSK_AI_HUB: SskAiPublication = {
