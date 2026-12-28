@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { LinkedInSubscribe } from "@/components/ssk-ai/linkedin-subscribe";
+import type { HubSectionId } from "@/lib/hub-search";
+import { HUB_PATH, HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
 import { daysInMonth } from "@/lib/ssk-ai/schedule";
 
 /** The parts the hub's section pages share: opening, list heading, rows and closing. */
@@ -21,13 +23,30 @@ export function HubOpening({ title, line, count }: { title: string; line: string
   );
 }
 
-export function HubListHead({ id, title, status }: { id: string; title: string; status: string }) {
+export function HubListHead({
+  id,
+  title,
+  status,
+  search,
+}: {
+  id: string;
+  title: string;
+  status: string;
+  /** Adds a link to the hub search, already filtered to this section. */
+  search?: HubSectionId;
+}) {
+  const section = HUB_SECTIONS.find((item) => item.id === search);
   return (
     <div className="hub-stories__head">
       <h2 id={id} className="hub-heading">
         {title}
       </h2>
       <p className="hub-stories__status">{status}</p>
+      {section ? (
+        <Link className="hub-stories__search hub-needs-js" href={`${HUB_PATH}?section=${section.id}`}>
+          Search {section.name}
+        </Link>
+      ) : null}
     </div>
   );
 }

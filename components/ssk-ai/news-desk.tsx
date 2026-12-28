@@ -115,6 +115,7 @@ function EditionList({ issues }: { issues: readonly SskAiIssue[] }) {
       <div className="container">
         <HubListHead
           id="ssk-archive-title"
+          search="tech-news"
           title="Earlier editions"
           status={`${plural(issues.length, "edition", "editions")}, newest first`}
         />

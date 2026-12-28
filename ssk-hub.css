@@ -1006,6 +1006,16 @@ html[data-hub-results] .hub-topic__count {
   font-variant-numeric: tabular-nums;
 }
 
+.hub-stories__search {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  color: var(--hub-accent);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
 .hub-stories__filters {
   display: grid;
   grid-column: 1 / -1;

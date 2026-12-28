@@ -65,7 +65,7 @@ export function TechContentIndex({ articles }: { articles: readonly TechContentA
 
       <section className="hub-stories" aria-labelledby="ssk-content-all">
         <div className="container">
-          <HubListHead id="ssk-content-all" title="More articles" status={`${others.length} articles, newest first`} />
+          <HubListHead id="ssk-content-all" search="tech-content" title="More articles" status={`${others.length} articles, newest first`} />
           <ul className="hub-rows list-reset">
             {others.map((article) => (
               <HubItem

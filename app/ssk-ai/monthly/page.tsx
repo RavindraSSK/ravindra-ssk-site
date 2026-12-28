@@ -107,6 +107,7 @@ export default function MonthlyReviewsPage() {
         <div className="container">
           <HubListHead
             id="ssk-month-all"
+            search="monthly"
             title="Earlier reviews"
             status={`${earlier.length} ${earlier.length === 1 ? "review" : "reviews"}, newest first`}
           />
