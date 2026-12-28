@@ -18,13 +18,13 @@ import { ReadingFrame } from "@/components/ssk-ai/reading-frame";
 import { RichText, richText } from "@/components/ssk-ai/rich-text";
 import { SourceNote, StorySection } from "@/components/ssk-ai/story";
 import { getIssueNeighbours, getKeepReadingForIssue } from "@/lib/reader";
-import { canonicalizeInternalHref, getIssuePath, getMonthKey, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
+import { canonicalizeInternalHref, getIssuePath, getMonthKey, TECH_NEWS } from "@/lib/ssk-ai";
 import { readingTimes, storyItem, type ContentsItem } from "@/lib/ssk-ai/reading";
 import { getRelatedStories } from "@/lib/ssk-ai/related";
 import type { SskAiIssue } from "@/lib/ssk-ai/types";
 
 /** The edition's index table: what was announced when, and the question it leaves. */
-function ReadingList({ issue, coverLine }: { issue: SskAiIssue; coverLine?: string }) {
+function ReadingList({ issue, coverLines }: { issue: SskAiIssue; coverLines: readonly string[] }) {
   const rows = issue.readingList ?? [];
   const labels = issue.readingListLabels;
   const anchors = new Set([...(issue.stories ?? []), ...(issue.briefs?.items ?? [])].map(({ id }) => id));
@@ -32,7 +32,9 @@ function ReadingList({ issue, coverLine }: { issue: SskAiIssue; coverLine?: stri
   return (
     <section className="hub-part" aria-labelledby="ssk-reading-list-title">
       <h2 id="ssk-reading-list-title">{glanceTitle(issue)}</h2>
-      {coverLine ? <p>{coverLine}</p> : null}
+      {coverLines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
       <DataTable
         labelledBy="ssk-reading-list-title"
         columns={["Development", "Announcement date", labels?.detail ?? "The question for builders"]}
@@ -51,14 +53,16 @@ function ReadingList({ issue, coverLine }: { issue: SskAiIssue; coverLine?: stri
 
 const glanceTitle = (issue: SskAiIssue) => issue.readingListLabels?.title ?? "This week's reading list";
 
-/** The cover's own words, unless the title above already says them. */
-function coverLine(issue: SskAiIssue) {
-  const said = `${SSK_AI_HUB.tagline} ${issue.heading ?? issue.title} ${issue.theme}`;
-  return [issue.poster.title, issue.poster.theme].filter((line) => !said.includes(line)).join(": ");
-}
-
-/** Longer than this, the cover line goes with the table instead of the contents list. */
+/** Longer than this, a cover line goes with the table instead of the contents list. */
 const SHORT_LINE = 80;
+
+/** The cover's own title and subtitle, unless the title above already says them. */
+function coverLines(issue: SskAiIssue) {
+  const said = `${issue.heading ?? issue.title} ${issue.theme}`;
+  const lines = [issue.poster.title, issue.poster.theme].filter((line) => !said.includes(line));
+  const isShort = (line: string) => !issue.readingList?.length || line.length <= SHORT_LINE;
+  return { short: lines.filter(isShort), long: lines.filter((line) => !isShort(line)) };
+}
 
 /** Everything a reader can jump to, in page order: the stories, then what follows them. */
 function contentsOf(issue: SskAiIssue): ContentsItem[] {
@@ -84,67 +88,16 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
 
   const stories = issue.stories ?? [];
   const briefs = issue.briefs?.items ?? [];
-  const times = readingTimes(issue);
-  const cover = coverLine(issue);
-  const listed = Boolean(issue.readingList?.length);
-  const withTable = listed && cover.length > SHORT_LINE;
+  const cover = coverLines(issue);
   const lab = issue.missionLab ?? issue.openingInteractive ?? issue.buildLab;
 
-  return (
-    <ReadingFrame
-      section={TECH_NEWS}
-      date={{ iso: issue.datePublished, label: issue.dateLabel }}
-      title={issue.heading ?? issue.title}
-      meta={[`Vol. ${issue.edition.volume}, Weekly No. ${issue.edition.number}`, issue.edition.periodLabel, `${times.full}\u00a0min\u00a0read`]}
-      theme={issue.theme}
-      hero={issue.hero}
-      covers={{ month: getMonthKey(issue), days: [issue.edition.periodStart, issue.edition.periodEnd].map((day) => Number(day.slice(8))) as [number, number] }}
-      times={times}
-      actions={
-        lab ? (
-          <a className="hub-cover__link" href={`#${lab.id}`}>
-            Go to the interactive: {lab.heading}
-          </a>
-        ) : null
-      }
-      contents={{
-        items: contentsOf(issue),
-        heading: issue.tocHeading ?? "In this edition",
-        note: withTable ? undefined : cover,
-        unit: "stories",
-      }}
-      end={
-        <ReadingEnd
-          path={getIssuePath(issue)}
-          title={issue.title}
-          noun="edition"
-          {...getIssueNeighbours(issue)}
-          more={getKeepReadingForIssue(issue)}
-          back={[{ href: TECH_NEWS.path, label: `Back to the ${TECH_NEWS.name} archive` }]}
-        />
-      }
-    >
+  /** The text, with or without the buttons that open a folded story. */
+  const text = (foldable: boolean) => (
+    <>
       <section className="hub-opening" aria-label="Opening">
         {(issue.opening ?? []).map((paragraph) => (
           <RichText key={paragraph.slice(0, 40)} text={paragraph} />
         ))}
-        {issue.relatedReading && issue.relatedReading.length > 0 ? (
-          <p>
-            {issue.relatedReading.map((part, index) =>
-              typeof part === "string" ? (
-                <span key={`related-text-${index}`}>{part}</span>
-              ) : part.href.startsWith("#") ? (
-                <a key={part.href} href={part.href}>
-                  {part.label}
-                </a>
-              ) : (
-                <Link key={part.href} href={canonicalizeInternalHref(part.href)}>
-                  {part.label}
-                </Link>
-              ),
-            )}
-          </p>
-        ) : null}
       </section>
 
       {stories.map((story) => (
@@ -154,7 +107,7 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
             story={story}
             labels={issue.storyLabels}
             related={getRelatedStories(issue, story.id)}
-            foldable={times.short !== null}
+            foldable={foldable}
           />
         </div>
       ))}
@@ -176,7 +129,7 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
         </section>
       ) : null}
 
-      {listed ? <ReadingList issue={issue} coverLine={withTable ? cover : undefined} /> : null}
+      {issue.readingList?.length ? <ReadingList issue={issue} coverLines={cover.long} /> : null}
 
       {issue.openingInteractive ? <InteractiveBlock block={issue.openingInteractive} level={2} /> : null}
 
@@ -243,6 +196,63 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
         </div>
         {issue.generalSourceNote ? <RichText text={issue.generalSourceNote} /> : null}
       </section>
+
+      {issue.relatedReading && issue.relatedReading.length > 0 ? (
+        <p className="hub-elsewhere">
+          {issue.relatedReading.map((part, index) =>
+            typeof part === "string" ? (
+              <span key={`related-text-${index}`}>{part}</span>
+            ) : part.href.startsWith("#") ? (
+              <a key={part.href} href={part.href}>
+                {part.label}
+              </a>
+            ) : (
+              <Link key={part.href} href={canonicalizeInternalHref(part.href)}>
+                {part.label}
+              </Link>
+            ),
+          )}
+        </p>
+      ) : null}
+    </>
+  );
+  const times = readingTimes(text(false));
+
+  return (
+    <ReadingFrame
+      section={TECH_NEWS}
+      date={{ iso: issue.datePublished, label: issue.dateLabel }}
+      title={issue.heading ?? issue.title}
+      meta={[`Vol. ${issue.edition.volume}, Weekly No. ${issue.edition.number}`, issue.edition.periodLabel, `${times.full}\u00a0min\u00a0read`]}
+      theme={issue.theme}
+      hero={issue.hero}
+      covers={{ month: getMonthKey(issue), days: [issue.edition.periodStart, issue.edition.periodEnd].map((day) => Number(day.slice(8))) as [number, number] }}
+      times={times}
+      actions={
+        lab ? (
+          <a className="hub-cover__link" href={`#${lab.id}`}>
+            Go to the interactive: {lab.heading}
+          </a>
+        ) : null
+      }
+      contents={{
+        items: contentsOf(issue),
+        heading: issue.tocHeading ?? "In this edition",
+        notes: cover.short,
+        unit: "stories",
+      }}
+      end={
+        <ReadingEnd
+          path={getIssuePath(issue)}
+          title={issue.title}
+          noun="edition"
+          {...getIssueNeighbours(issue)}
+          more={getKeepReadingForIssue()}
+          back={[{ href: TECH_NEWS.path, label: `Back to the ${TECH_NEWS.name} archive` }]}
+        />
+      }
+    >
+      {text(times.short !== null)}
     </ReadingFrame>
   );
 }

@@ -50,36 +50,8 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
   const thisMonth = monthName(issue.edition.periodStart);
   const nextMonth = monthName(issue.edition.periodStart, 1);
 
-  return (
-    <ReadingFrame
-      section={{ name: "Monthly Reviews", path: MONTHLY_PATH }}
-      date={{ iso: issue.datePublished, label: issue.dateLabel }}
-      title={issue.title}
-      meta={[`Vol. ${issue.edition.volume}, Month in Review`, issue.edition.periodLabel, `${minutesOf(monthly, issue.projects)}\u00a0min\u00a0read`]}
-      theme={issue.theme}
-      hero={issue.hero}
-      covers={{ month: getMonthKey(issue) }}
-      contents={{
-        items: contentsOf(monthly, issue, thisMonth, nextMonth),
-        heading: "In this review",
-        note: statsLine(monthly.atAGlance),
-        unit: "developments",
-      }}
-      end={
-        <ReadingEnd
-          path={getMonthlyPath(issue)}
-          title={issue.title}
-          noun="review"
-          {...getReviewNeighbours(getMonthKey(issue))}
-          back={[
-            { href: MONTHLY_PATH, label: "Back to all Monthly Reviews" },
-            { href: TECH_NEWS.path, label: `Weekly editions on ${TECH_NEWS.name}` },
-          ]}
-        >
-          <MonthWeeks id="ssk-monthly-weeks" month={getMonthKey(issue)} name={thisMonth} />
-        </ReadingEnd>
-      }
-    >
+  const text = (
+    <>
       <section className="hub-opening" aria-label="Introduction">
         {monthly.intro.map((paragraph) => (
           <p key={paragraph.slice(0, 40)}>{paragraph}</p>
@@ -258,6 +230,40 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
       ) : null}
 
       {issue.projects && issue.projects.length > 0 ? <WhatWeCanBuild issue={issue} /> : null}
+    </>
+  );
+
+  return (
+    <ReadingFrame
+      section={{ name: "Monthly Reviews", path: MONTHLY_PATH }}
+      date={{ iso: issue.datePublished, label: issue.dateLabel }}
+      title={issue.title}
+      meta={[`Vol. ${issue.edition.volume}, Month in Review`, issue.edition.periodLabel, `${minutesOf(text)}\u00a0min\u00a0read`]}
+      theme={issue.theme}
+      hero={issue.hero}
+      covers={{ month: getMonthKey(issue) }}
+      contents={{
+        items: contentsOf(monthly, issue, thisMonth, nextMonth),
+        heading: "In this review",
+        notes: [statsLine(monthly.atAGlance)],
+        unit: "developments",
+      }}
+      end={
+        <ReadingEnd
+          path={getMonthlyPath(issue)}
+          title={issue.title}
+          noun="review"
+          {...getReviewNeighbours(getMonthKey(issue))}
+          back={[
+            { href: MONTHLY_PATH, label: "Back to all Monthly Reviews" },
+            { href: TECH_NEWS.path, label: `Weekly editions on ${TECH_NEWS.name}` },
+          ]}
+        >
+          <MonthWeeks id="ssk-monthly-weeks" month={getMonthKey(issue)} name={thisMonth} />
+        </ReadingEnd>
+      }
+    >
+      {text}
     </ReadingFrame>
   );
 }

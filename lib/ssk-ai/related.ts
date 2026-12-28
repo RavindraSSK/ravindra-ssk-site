@@ -3,7 +3,8 @@
  * time. The bar is high on purpose: a story without a clear match shows nothing.
  *
  * Two stories belong together when
- *   1. their headlines name the same product line (LINES below), or
+ *   1. their headlines name the same product line (LINES below); a broad line, such as
+ *      Copilot, also needs two topics in common, or
  *   2. they share a company, a topic and a distinctive word of their headlines.
  *
  * `node scripts/list-related.mjs` prints the result for every story. Read it after adding
@@ -12,6 +13,7 @@
 import type { HubEntry } from "@/lib/hub-search";
 import { getIssuePath, getWeeklyIssues, type SskAiIssue } from "@/lib/ssk-ai";
 import { getHubIndex } from "./hub-index";
+import { linkTitle } from "./reading";
 
 export type RelatedStory = { title: string; href: string; dateLabel: string; when: "earlier" | "since" };
 
@@ -19,7 +21,7 @@ export type RelatedStory = { title: string; href: string; dateLabel: string; whe
  * Product lines a headline or cover line can name. `also` adds stories, by "<date>/<anchor>",
  * that are about the product without naming it there.
  */
-const LINES: readonly { match: RegExp; also?: readonly string[] }[] = [
+const LINES: readonly { match: RegExp; also?: readonly string[]; broad?: true }[] = [
   { match: /\bGPT-6(\.\d)? (Astra|Sol|Luna|Terra)\b/ },
   { match: /\bGemini [\d.]+ (Flash|Argon|Carbon|Hydrogen|Neon)\b|\bGemini Helium\b/ },
   { match: /\b(Fable|Mythos)\b/ },
@@ -33,9 +35,9 @@ const LINES: readonly { match: RegExp; also?: readonly string[] }[] = [
   { match: /\bWeatherNext\b/, also: ["2026-08-06/weathernext-cyclones"] },
   { match: /\bNVIDIA PAIR\b/ },
   { match: /\bQwen/ },
-  { match: /\bMuse\b/, also: ["2026-08-05/meta-muse-code"] },
-  { match: /\bDeepSeek\b/ },
-  { match: /\bCopilot\b/ },
+  { match: /\bMuse\b/, broad: true, also: ["2026-08-05/meta-muse-code"] },
+  { match: /\bDeepSeek\b/, broad: true },
+  { match: /\bCopilot\b/, broad: true },
   { match: /\bAgent (Skills|Plugins)\b/ },
   { match: /\bModel Hardware Standard\b/, also: ["2026-08-27/anthropic-mhs"] },
   { match: /\bClaude\b.*\b(physics|biomolecular|quantum|Conjectures)\b/ },
@@ -55,7 +57,7 @@ const COMMON = new Set(
 
 type Subject = {
   issue: string;
-  /** The cover line: it names the product more often than the headline does. */
+  /** How the link reads. */
   title: string;
   entry: HubEntry;
   /** Which LINES it belongs to. */
@@ -87,7 +89,7 @@ function subjects() {
         if (found.length > 0 || also?.includes(`${story.date}/${story.id}`)) lines.add(line);
         for (const name of found) for (const word of name.match(/[A-Z][a-z]+/g) ?? []) names.add(word);
       });
-      all.set(entry.href, { issue: issue.slug, title: story.posterHeadline, entry, lines, names, words: new Set(wordsOf(`${story.headline} ${story.posterHeadline}`)) });
+      all.set(entry.href, { issue: issue.slug, title: linkTitle(story), entry, lines, names, words: new Set(wordsOf(`${story.headline} ${story.posterHeadline}`)) });
     }
   }
   cached = all;
@@ -98,10 +100,11 @@ const shared = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>) => [...a].filter((value
 
 /** How closely two stories belong together; 0 when they do not. */
 function closeness(a: Subject, b: Subject, headlines: (word: string) => number) {
-  if (shared(a.lines, b.lines) > 0) return 10 + shared(a.names, b.names);
+  const topics = a.entry.topics.filter((id) => b.entry.topics.includes(id)).length;
+  const line = [...a.lines].some((id) => b.lines.has(id) && (!LINES[id].broad || topics > 1));
+  if (line) return 10 + shared(a.names, b.names);
   const company = a.entry.companies.some((id) => b.entry.companies.includes(id));
-  const topic = a.entry.topics.some((id) => b.entry.topics.includes(id));
-  if (!company || !topic) return 0;
+  if (!company || topics === 0) return 0;
   return [...a.words].filter((word) => b.words.has(word) && headlines(word) <= MAX_HEADLINES).length;
 }
 

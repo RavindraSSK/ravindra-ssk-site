@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 /** Makes the copy buttons in a static article work. The buttons are in the HTML already. */
 export function CopyCode() {
+  /** For screen readers, which do not read out a button's new label. */
+  const [said, setSaid] = useState("");
+
   useEffect(() => {
     const timers = new Set<number>();
     const onClick = async (event: MouseEvent) => {
@@ -13,12 +16,17 @@ export function CopyCode() {
       try {
         await navigator.clipboard.writeText(code.textContent ?? "");
         button.textContent = "Copied";
+        setSaid("Code copied");
       } catch {
         // No permission: select the text, so the reader's own copy command works.
         getSelection()?.selectAllChildren(code);
         button.textContent = "Selected";
+        setSaid("Code selected");
       }
-      timers.add(window.setTimeout(() => (button.textContent = "Copy"), 2000));
+      timers.add(window.setTimeout(() => {
+        button.textContent = "Copy";
+        setSaid("");
+      }, 2000));
     };
     document.addEventListener("click", onClick);
     return () => {
@@ -26,5 +34,9 @@ export function CopyCode() {
       timers.forEach((timer) => window.clearTimeout(timer));
     };
   }, []);
-  return null;
+  return (
+    <p className="sr-only" role="status">
+      {said}
+    </p>
+  );
 }

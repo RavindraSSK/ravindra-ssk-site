@@ -508,7 +508,7 @@ export type SskAiIssue = {
   /** Visible heading above the clickable in-page story list. */
   tocHeading?: string;
   /**
-   * A sentence with in-site links, rendered after the opening copy. String
+   * A sentence with in-site links, rendered last in the text. String
    * parts are plain text; `{ href, label }` parts become internal links.
    */
   relatedReading?: Array<string | { href: string; label: string }>;

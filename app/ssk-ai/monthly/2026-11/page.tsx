@@ -13,7 +13,7 @@ import { getReviewNeighbours } from "@/lib/reader";
 import { TECH_NEWS } from "@/lib/ssk-ai";
 import { developmentAnchor } from "@/lib/ssk-ai/anchors";
 import { availableArt, getMonthlyArchive, NOVEMBER_ART, NOVEMBER_STATS } from "@/lib/ssk-ai/monthly/archive";
-import { beyondModels, novemberClosing, novemberIntro, novemberStories, novemberTitle } from "@/lib/ssk-ai/monthly/november-2026";
+import { novemberStories, novemberTitle } from "@/lib/ssk-ai/monthly/november-2026";
 import { minutesOf, type ContentsItem } from "@/lib/ssk-ai/reading";
 import { DEFAULT_SITE_URL } from "@/lib/site-url";
 import { MONTHLY_PATH, NOVEMBER_PATH, FINDER_PATH, experienceMetadata, readReplayHtml } from "@/lib/ssk-ai/standalone-pages";
@@ -42,15 +42,45 @@ const CONTENTS: ContentsItem[] = [
   { id: "replay", title: "Replay November day by day" },
 ];
 
-const minutes = minutesOf(
-  novemberIntro,
-  [...novemberStories, ...beyondModels].map(({ title: name, body, action }) => [name, body, action]),
-  novemberClosing,
-);
-
 export default function NovemberReviewPage() {
   const archive = getMonthlyArchive();
   const position = archive.length - archive.findIndex((entry) => entry.month === "2026-11");
+
+  const text = (
+    <>
+      {overview ? (
+        <section className="hub-part" aria-labelledby="november-overview">
+          <h2 id="november-overview">November at a glance</h2>
+          <figure className="ssk-figure">
+            <Image
+              src={overview.src}
+              alt={overview.alt}
+              width={overview.width}
+              height={overview.height}
+              sizes="(max-width: 1099px) 100vw, 816px"
+              className="ssk-amie__image"
+            />
+            <figcaption>
+              Editorial grouping, not a ranking or benchmark. The 30 calendar entries and the replay&rsquo;s 45 events
+              are separate measures; the article below is the full text version of this graphic.
+            </figcaption>
+          </figure>
+        </section>
+      ) : null}
+      <NovemberEditorial
+        actions={
+          <p className="hub-actions">
+            <a className="hub-button" href="#replay">
+              Explore the November replay
+            </a>
+            <Link className="hub-button hub-button--quiet" href={FINDER_PATH}>
+              Find a model, estimate costs and check retirements
+            </Link>
+          </p>
+        }
+      />
+    </>
+  );
 
   return (
     <>
@@ -77,7 +107,7 @@ export default function NovemberReviewPage() {
         meta={[
           "Vol. 1, Month in Review",
           "November 1–30, 2026",
-          `${minutes}\u00a0min\u00a0read`,
+          `${minutesOf(text)}\u00a0min\u00a0read`,
           `Review ${position} of ${archive.length} in the archive`,
         ]}
         theme="Choose by results, not hype."
@@ -112,7 +142,7 @@ export default function NovemberReviewPage() {
             </a>
           </>
         }
-        contents={{ items: CONTENTS, heading: "In this review", note: statsLine(NOVEMBER_STATS), unit: "developments" }}
+        contents={{ items: CONTENTS, heading: "In this review", notes: [statsLine(NOVEMBER_STATS)], unit: "developments" }}
         after={
           <div className="hub-replay">
             <section id="replay" aria-labelledby="replay-title">
@@ -145,37 +175,7 @@ export default function NovemberReviewPage() {
           </ReadingEnd>
         }
       >
-        {overview ? (
-          <section className="hub-part" aria-labelledby="november-overview">
-            <h2 id="november-overview">November at a glance</h2>
-            <figure className="ssk-figure">
-              <Image
-                src={overview.src}
-                alt={overview.alt}
-                width={overview.width}
-                height={overview.height}
-                sizes="(max-width: 1099px) 100vw, 816px"
-                className="ssk-amie__image"
-              />
-              <figcaption>
-                Editorial grouping, not a ranking or benchmark. The 30 calendar entries and the replay&rsquo;s 45 events
-                are separate measures; the article below is the full text version of this graphic.
-              </figcaption>
-            </figure>
-          </section>
-        ) : null}
-        <NovemberEditorial
-          actions={
-            <p className="hub-actions">
-              <a className="hub-button" href="#replay">
-                Explore the November replay
-              </a>
-              <Link className="hub-button hub-button--quiet" href={FINDER_PATH}>
-                Find a model, estimate costs and check retirements
-              </Link>
-            </p>
-          }
-        />
+        {text}
       </ReadingFrame>
     </>
   );

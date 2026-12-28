@@ -201,7 +201,7 @@ export function ReaderFeedback({ path, noun = "edition" }: { path: string; noun?
         <>
           <p className="reader-feedback__title">Thank you — this helps shape the next {noun}.</p>
           <p className="reader-feedback__note">
-            Know someone who’d find it useful? Share it below.
+            Know someone who’d find it useful? Share it with them.
           </p>
         </>
       ) : null}

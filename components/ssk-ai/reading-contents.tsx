@@ -15,22 +15,28 @@ type Place = {
   past: boolean;
 };
 
+/** With more numbered items than this, the opening on a narrow screen shows the first few. */
+const LONG_LIST = 7;
+const FIRST_FEW = 5;
+
 /**
  * The contents list, drawn as the circuit trace: every item is a ring on the wire, and the
  * wire fills up to where the reader is. The filled part of the item being read is `--p`
  * (0 to 1), set on the element while scrolling; everything else is `data-state`.
  */
-function Trail({ items, current, open, listRef, onChoose }: {
+function Trail({ items, numbered, current = -1, open, listRef, onChoose }: {
   items: readonly ContentsItem[];
-  current: number;
+  /** Shows the numbers the items carry on the page. */
+  numbered: boolean;
+  current?: number;
   open?: number;
-  listRef: RefObject<HTMLOListElement | null>;
+  listRef?: RefObject<HTMLOListElement | null>;
   onChoose?: () => void;
 }) {
   // Only the stories have a number; the rest of the page hangs on a branch of the wire.
   const branch = items.findIndex((item) => item.number === undefined);
   return (
-    <ol className="hub-trail__list" ref={listRef}>
+    <ol className={numbered ? "hub-trail__list hub-trail__list--numbered" : "hub-trail__list"} ref={listRef}>
       {items.map((item, index) => (
         <li
           key={item.id}
@@ -45,6 +51,7 @@ function Trail({ items, current, open, listRef, onChoose }: {
             </svg>
           ) : null}
           <a href={`#${item.id}`} aria-current={index === current ? "location" : undefined} onClick={onChoose}>
+            {numbered && item.number ? <span className="hub-trail__number">{item.number}</span> : null}
             {/* The bold copy only holds the room, so a title never re-wraps when it becomes current. */}
             <span className="hub-trail__title" data-title={item.title}>
               <span>{item.title}</span>
@@ -58,13 +65,13 @@ function Trail({ items, current, open, listRef, onChoose }: {
   );
 }
 
-export function ReadingContents({ items, heading, note, unit }: {
+export function ReadingContents({ items, heading, notes = [], unit }: {
   items: readonly ContentsItem[];
   heading: string;
-  /** A quiet line under the heading. */
-  note?: string;
-  /** What is counted: "stories", "sections". */
-  unit: string;
+  /** Quiet lines under the heading. */
+  notes?: readonly string[];
+  /** What is counted. The sections of an article have no number of their own on the page. */
+  unit: "stories" | "developments" | "sections";
 }) {
   const [place, setPlace] = useState<Place>({ current: -1, open: -1, past: false });
   const [open, setOpen] = useState(false);
@@ -74,7 +81,12 @@ export function ReadingContents({ items, heading, note, unit }: {
   const bar = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
 
-  const total = items.filter((item) => item.number !== undefined).length;
+  const main = items.filter((item) => item.number !== undefined);
+  const total = main.length;
+  const long = total > LONG_LIST;
+  const numbered = unit !== "sections";
+  // "3 of 14" beside "1. The state of the market" would be two numbers for one thing.
+  const counted = numbered || !main.some(({ title }) => /^\d+\.\s/.test(title));
   const { current } = place;
   const item = items[current];
 
@@ -97,7 +109,9 @@ export function ReadingContents({ items, heading, note, unit }: {
       (each?.children[current] as HTMLElement | undefined)?.style.setProperty("--p", String(part));
     }
     strip.style.setProperty("--whole", String(whole));
-    const past = strip.getBoundingClientRect().top <= parseFloat(getComputedStyle(strip).top) + 1;
+    // On a narrow screen the list closes the opening, and the text begins right below it.
+    const top = parseFloat(getComputedStyle(strip).top);
+    const past = area.top <= top + 1 && area.bottom > top + strip.offsetHeight;
     const held = column.matches(":hover");
     setPlace((old) => {
       const shown = held ? old.open : current;
@@ -120,6 +134,9 @@ export function ReadingContents({ items, heading, note, unit }: {
     const observer = new ResizeObserver(schedule);
     const text = nav.current?.parentElement;
     if (text) observer.observe(text);
+    // The page may arrive in the middle of the text before the header has its final height.
+    const header = document.querySelector(".site-header");
+    if (header) observer.observe(header);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
@@ -177,20 +194,35 @@ export function ReadingContents({ items, heading, note, unit }: {
 
   return (
     <>
-      <nav className="hub-trail" aria-labelledby="ssk-toc-title" ref={nav} onPointerLeave={() => requestAnimationFrame(measure)}>
+      <nav className={long ? "hub-trail hub-trail--long" : "hub-trail"} aria-labelledby="ssk-toc-title" ref={nav} onPointerLeave={() => requestAnimationFrame(measure)}>
         <div className="hub-trail__head">
           <h2 className="hub-trail__heading" id="ssk-toc-title">
             {heading}
           </h2>
-          {note ? <p className="hub-trail__note">{note}</p> : null}
+          {notes.map((note) => (
+            <p className="hub-trail__note" key={note}>
+              {note}
+            </p>
+          ))}
         </div>
-        <Trail items={items} current={current} open={place.open} listRef={list} />
+        <Trail items={items} numbered={numbered} current={current} open={place.open} listRef={list} />
+        {long ? (
+          <div className="hub-trail__opening">
+            <Trail items={main.slice(0, FIRST_FEW)} numbered={numbered} />
+            <details>
+              <summary>
+                All {total} {unit}
+              </summary>
+              <Trail items={main.slice(FIRST_FEW)} numbered={numbered} />
+            </details>
+          </div>
+        ) : null}
       </nav>
 
       <div className="hub-bar hub-needs-js" ref={bar} data-past={place.past ? "" : undefined}>
         <button type="button" className="hub-bar__button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <span className="hub-bar__count">
-            {item ? item.number && `${item.number} of ${total}` : `${total} ${unit}`}
+            {item ? counted && item.number && `${item.number} of ${total}` : `${total} ${unit}`}
           </span>
           <span className="hub-bar__title">{item?.title ?? heading}</span>
           <ListTree size={22} aria-hidden="true" />
@@ -219,7 +251,7 @@ export function ReadingContents({ items, heading, note, unit }: {
                 <span className="sr-only">Close the contents list</span>
               </button>
             </div>
-            <Trail items={items} current={current} listRef={sheetList} onChoose={() => sheet.current?.close()} />
+            <Trail items={items} numbered={numbered} current={current} listRef={sheetList} onChoose={() => sheet.current?.close()} />
             <div className="hub-sheet__more" aria-hidden="true" />
           </div>
         ) : null}

@@ -51,6 +51,10 @@ export function VersionSwitch({ full, short }: { full: number; short: number }) 
       /* private mode */
     }
     apply(kept === "short" ? "short" : "full");
+    // The mark is on <html>, which outlives this page: the next one may have no switch.
+    return () => {
+      delete document.documentElement.dataset.read;
+    };
   }, []);
 
   useEffect(() => {
@@ -62,7 +66,8 @@ export function VersionSwitch({ full, short }: { full: number; short: number }) 
       const story = (event.target as Element | null)?.closest?.("[data-open-story]")?.closest<HTMLElement>("[data-story]");
       if (!story) return;
       openStory(story);
-      const first = story.querySelector<HTMLElement>("[data-more] h3, [data-more]");
+      // The first thing that was hidden and has a name: a step, a diagram with its caption, a heading.
+      const first = story.querySelector<HTMLElement>("[data-more] :is(dt, figure, h3)");
       if (!first) return;
       focusOn(first);
       first.scrollIntoView({ block: "start" });

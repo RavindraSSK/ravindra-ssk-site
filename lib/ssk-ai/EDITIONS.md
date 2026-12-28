@@ -167,7 +167,10 @@ desk page renders identically on every build.
    editions on the same subject. `node scripts/list-related.mjs` prints them for every
    story; the rules, and how to correct them, are in `lib/ssk-ai/related.ts`.
 
-6. **Check it renders.** `npm run dev`, then `/ssk-ai/tech-news` — the new edition
+6. **Check its reading time.** After a build, `node scripts/check-reading-times.mjs` compares
+   every stated time with the words on the page.
+
+7. **Check it renders.** `npm run dev`, then `/ssk-ai/tech-news` — the new edition
    should be the current one, and its calendar slot should flip from Scheduled to
    Published.
 
@@ -178,9 +181,13 @@ opening, the text beside its contents, the end of the page. What an edition's da
 
 - `posterHeadline` is the story's line on the cover. It becomes the second line of the
   contents entry, or the entry itself when it is a shorter version of the headline.
-- Reading times come from the text (`lib/ssk-ai/reading.ts`). The "Short version" switch
-  shows by itself when it saves four minutes or more; it keeps a story's headline,
-  picture, first block and "why it matters" (or the takeaway).
+- Reading times count what the page shows on arrival, labs included, sources folded
+  (`lib/ssk-ai/reading.ts`). The "Short version" switch shows by itself when it saves four
+  minutes or more; it keeps a story's headline, picture, first block and main block.
+- A story's main block is set larger than the others: "Why it matters", or the block an
+  edition gives that name with `storyLabels`, or the takeaway.
+- With more than seven stories, phones list the first five and fold the rest.
+- `relatedReading` closes the text, after the sources.
 - A picture taller than it is wide stands beside the first block; any other fills the column.
 - Everything a reader can jump to is listed in `contentsOf()` in `issue-page.tsx`. A new kind
   of block belongs there too.

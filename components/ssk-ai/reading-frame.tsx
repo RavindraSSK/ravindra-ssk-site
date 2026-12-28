@@ -24,6 +24,25 @@ export function MetaLine({ parts, className }: { parts: readonly ReactNode[]; cl
 }
 
 /**
+ * "SSK AI — … | August 8, 2026" is one title, but its date reads as a line of its own. The
+ * heading keeps every character; the bar between them is only read out.
+ */
+function Title({ text }: { text: string }) {
+  const [name, date] = text.split(" | ");
+  return (
+    <h1 className="hub-cover__title">
+      {name}
+      {date ? (
+        <>
+          <span className="sr-only"> | </span>
+          <span className="hub-cover__date">{date}</span>
+        </>
+      ) : null}
+    </h1>
+  );
+}
+
+/**
  * The page every weekly edition, monthly review and Tech Content article shares: an opening
  * on the field, then the text with its contents beside it (a bar on narrow screens), then
  * the end of the page across the full width.
@@ -58,7 +77,7 @@ export function ReadingFrame({
   /** With both reading times, the reader can choose the short version. */
   times?: { full: number; short: number | null };
   actions?: ReactNode;
-  contents: { items: readonly ContentsItem[]; heading: string; note?: string; unit: string };
+  contents: { items: readonly ContentsItem[]; heading: string; notes?: readonly string[]; unit: "stories" | "developments" | "sections" };
   /** Part of the article that needs the full width, below the text and its contents. */
   after?: ReactNode;
   end: ReactNode;
@@ -70,7 +89,8 @@ export function ReadingFrame({
   ) : (
     figure
   );
-  const side = picture ? "" : covers ? " hub-cover__grid--mark" : " hub-cover__grid--plain";
+  // A list of facts is too low to stand beside a title; a picture is not.
+  const wide = !hero && figure ? " hub-cover__grid--wide" : "";
 
   return (
     <main id="main-content" className="page-shell ssk-page hub-page hub-read">
@@ -89,9 +109,9 @@ export function ReadingFrame({
                 </>
               ) : null}
             </nav>
-            <h1 className="hub-cover__title">{title}</h1>
-            <MetaLine className="hub-cover__meta" parts={meta} />
-            <div className={`hub-cover__grid${side}`}>
+            <div className={`hub-cover__grid${wide}`}>
+              <Title text={title} />
+              <MetaLine className="hub-cover__meta" parts={meta} />
               <p className="hub-cover__theme">{theme}</p>
               {picture ? <div className="hub-cover__picture">{picture}</div> : null}
               {!picture && covers ? <HubMark className="hub-cover__mark" {...covers} /> : null}

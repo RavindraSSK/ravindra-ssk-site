@@ -1296,6 +1296,10 @@
   min-width: 0;
 }
 
+.hub-read__text .ssk-mlab__panel > div + p {
+  margin-top: 0.75rem;
+}
+
 .ssk-mlab__timeline,
 .ssk-mlab__seq {
   display: grid;

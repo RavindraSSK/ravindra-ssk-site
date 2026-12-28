@@ -6,7 +6,7 @@ import { AmieVisual } from "@/components/ssk-ai/amie-visual";
 import { DataTable } from "@/components/ssk-ai/data-table";
 import { InteractiveBlock } from "@/components/ssk-ai/interactives";
 import { RichText, richText } from "@/components/ssk-ai/rich-text";
-import { shortBlock } from "@/lib/ssk-ai/reading";
+import { mainBlock } from "@/lib/ssk-ai/reading";
 import type { RelatedStory } from "@/lib/ssk-ai/related";
 import type { BeforeChangeResult, SskAiStory, StoryApplication, StoryBlockLabels, StoryCopy } from "@/lib/ssk-ai/types";
 
@@ -34,9 +34,15 @@ function Paragraphs({ text }: { text: StoryCopy }) {
   );
 }
 
-function Block({ id, heading, children }: { id: string; heading: string; children: ReactNode }) {
+function Block({ id, heading, main = false, children }: {
+  id: string;
+  heading: string;
+  /** The one block of a story that has more weight than the others. */
+  main?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="hub-block">
+    <div className={main ? "hub-block hub-block--main" : "hub-block"}>
       <h3 id={id}>{heading}</h3>
       {children}
     </div>
@@ -77,10 +83,10 @@ function Applications({ applications }: { applications: StoryApplication[] }) {
   );
 }
 
-/** Before, change, result: three rings on one wire, the last one filled. */
+/** Before, change, result: three rings on one wire across the field, the last one filled. */
 function Steps({ steps }: { steps: BeforeChangeResult }) {
   return (
-    <dl className="hub-steps">
+    <dl className="hub-steps hub-field">
       {(
         [
           ["Before", steps.before],
@@ -173,21 +179,23 @@ export function StorySection({
   foldable?: boolean;
 }) {
   const heading = { ...DEFAULT_STORY_LABELS, ...labels };
-  const kept = shortBlock(story);
   const diagram = story.visual?.kind === "coded-diagram" ? story.visual : null;
   const photos = [story.leadImage, story.supportingImage, story.visual?.kind === "editorial-image" ? story.visual : null].filter(
     (photo) => photo != null,
   );
   // A tall picture stands beside the first block instead of filling the screen above it.
   const tall = photos.length === 1 && photos[0].height > photos[0].width * 0.9;
-  const takeaway = story.developerTakeaway ? (
-    <Block id={`${story.id}-takeaway`} heading={heading.takeaway}>
-      <Paragraphs text={story.developerTakeaway} />
-    </Block>
-  ) : null;
+  const main = mainBlock(story, heading);
+  const analysis = [
+    ["matters", story.whyItMatters && <Paragraphs text={story.whyItMatters} />],
+    ["apps", story.applications?.length ? <Applications applications={story.applications} /> : null],
+    ["example", <Paragraphs key="example" text={story.realWorldExample} />],
+    ["takeaway", story.developerTakeaway && <Paragraphs text={story.developerTakeaway} />],
+  ] as const;
+  const headings = { matters: heading.matters, apps: heading.applications, example: heading.example, takeaway: heading.takeaway };
 
   return (
-    <section className="hub-story" id={story.id} aria-labelledby={`${story.id}-title`} data-story="" suppressHydrationWarning>
+    <section className="hub-story" id={story.id} aria-labelledby={`${story.id}-title`} data-story={foldable ? "" : undefined} suppressHydrationWarning>
       <header className="hub-story__header">
         <p className="hub-story__number" aria-hidden="true">
           {story.rank}
@@ -231,25 +239,15 @@ export function StorySection({
         ) : null}
       </More>
 
-      {story.whyItMatters ? (
-        <Block id={`${story.id}-matters`} heading={heading.matters}>
-          <Paragraphs text={story.whyItMatters} />
-        </Block>
-      ) : null}
-
-      <More>
-        {story.applications && story.applications.length > 0 ? (
-          <Block id={`${story.id}-apps`} heading={heading.applications}>
-            <Applications applications={story.applications} />
+      {analysis.map(([key, text]) => {
+        if (!text) return null;
+        const block = (
+          <Block key={key} id={`${story.id}-${key}`} heading={headings[key]} main={key === main}>
+            {text}
           </Block>
-        ) : null}
-        <Block id={`${story.id}-example`} heading={heading.example}>
-          <Paragraphs text={story.realWorldExample} />
-        </Block>
-        {kept === "whyItMatters" ? takeaway : null}
-      </More>
-
-      {kept === "developerTakeaway" ? takeaway : null}
+        );
+        return key === main ? block : <More key={key}>{block}</More>;
+      })}
 
       {foldable ? (
         <button type="button" className="hub-button hub-button--quiet hub-story__open" data-open-story="">
