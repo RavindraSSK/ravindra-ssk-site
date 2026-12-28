@@ -33,11 +33,34 @@ const MIGRATED_MONTHLY_REVIEWS = [
   ["ai-october-2026-month-in-review", "2026-10"],
 ];
 
+/**
+ * sskaihub.ravindrassk.com is a short brand link into the hub, not a second site:
+ *
+ *   /                      -> ravindrassk.com/ssk-ai
+ *   /<hub section>/...     -> ravindrassk.com/ssk-ai/<hub section>/...
+ *   anything else          -> the same path on ravindrassk.com
+ *
+ * Temporary (307) on purpose: browsers cache permanent redirects, which would get in
+ * the way if the hub is ever hosted on this subdomain. These rules must stay first in
+ * redirects() so they win over the path-only rules below.
+ */
+const MAIN_SITE = "https://ravindrassk.com";
+const HUB_HOST = [{ type: "host", value: "sskaihub.ravindrassk.com" }];
+const HUB_REDIRECTS = [
+  { source: "/", destination: `${MAIN_SITE}/ssk-ai` },
+  {
+    source: "/:section(tech-content|tech-news|monthly|tools)/:path*",
+    destination: `${MAIN_SITE}/ssk-ai/:section/:path*`,
+  },
+  { source: "/:path*", destination: `${MAIN_SITE}/:path*` },
+].map((rule) => ({ ...rule, has: HUB_HOST, permanent: false }));
+
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   outputFileTracingExcludes: { "**/*": ["public/videos/**", "public/images/handball/**", "public/reports/**", "linkedin/**", "design/**"] },
   async redirects() {
     return [
+      ...HUB_REDIRECTS,
       { source: "/explore/blog", destination: "/ssk-ai/tech-content", permanent: true },
       ...MIGRATED_TECH_CONTENT.map((slug) => ({
         source: `/explore/${slug}`,
