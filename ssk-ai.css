@@ -1149,6 +1149,10 @@
 
 /* ------------------------------------------------- the Build-or-Skip Lab */
 
+.ssk-lab {
+  --line: color-mix(in srgb, var(--hub-ink) 45%, var(--hub-page));
+}
+
 .ssk-lab h2 + p {
   margin-top: 0.9rem;
 }
