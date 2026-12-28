@@ -15,13 +15,26 @@ import {
 } from "react";
 import { Search, X } from "lucide-react";
 
-import { earlierStories, highlight, searchHub, type HubEntry, type HubFacet, type HubFacets, type HubSearchData } from "@/lib/hub-search";
+import {
+  countFacets,
+  displayTitle,
+  earlierStories,
+  highlight,
+  isSearch,
+  searchHub,
+  type HubEntry,
+  type HubFacet,
+  type HubFacets,
+  type HubSearchData,
+} from "@/lib/hub-search";
 import { getLoadedHubSearch, loadHubSearch } from "@/lib/hub-search-client";
 import { HUB_PATH, HUB_SEARCH_ID, HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
 
 const FIRST_ROWS = 12;
 const MORE_ROWS = 24;
 const TYPING_PAUSE_MS = 300;
+/** Offered as buttons when a search finds nothing. */
+const EXAMPLES = ["GPT-6", "robotics", "Claude Haiku"];
 
 type FilterKey = "topic" | "company" | "section";
 type View = { q: string } & Record<FilterKey, string>;
@@ -34,6 +47,29 @@ let lastOpened = { query: "", rows: FIRST_ROWS };
 const rememberRows = (view: View, rows: number) => {
   lastOpened = { query: toQuery(view), rows };
 };
+
+/** The same across a reload, together with the scroll position, which only fits once the rows are back. */
+const RELOAD_KEY = "hub-list";
+const saveForReload = () => {
+  try {
+    window.sessionStorage.setItem(RELOAD_KEY, JSON.stringify({ ...lastOpened, y: window.scrollY }));
+  } catch {
+    /* private mode: a reload starts at the first rows */
+  }
+};
+/** Returns the scroll position to go back to, once, when this page view is a reload. */
+function restoreAfterReload(): number | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(RELOAD_KEY) ?? "null") as (typeof lastOpened & { y: number }) | null;
+    window.sessionStorage.removeItem(RELOAD_KEY);
+    const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    if (!saved || navigation?.type !== "reload" || saved.rows <= FIRST_ROWS) return null;
+    lastOpened = { query: saved.query, rows: saved.rows };
+    return saved.y;
+  } catch {
+    return null;
+  }
+}
 
 function toQuery(view: View) {
   const params = new URLSearchParams();
@@ -79,7 +115,7 @@ function StoryRow({
       <div className="hub-row__main">
         <h3 className="hub-row__title">
           <Link href={entry.href} prefetch={false}>
-            <Marked text={entry.title} query={query} fuzzy={fuzzy} />
+            <Marked text={displayTitle(entry.title)} query={query} fuzzy={fuzzy} />
           </Link>
         </h3>
         {entry.summary ? (
@@ -118,7 +154,7 @@ function FilterSelect({
       <select value={value} data-active={value ? "" : undefined} onChange={(event) => onChange(event.target.value, event.currentTarget)}>
         <option value="">{all}</option>
         {options.map((option) => (
-          <option key={option.id} value={option.id}>
+          <option key={option.id} value={option.id} disabled={option.count === 0 && option.id !== value}>
             {option.label} ({option.count})
           </option>
         ))}
@@ -155,6 +191,8 @@ export function HubExplorer({
   const [rows, setRows] = useState(FIRST_ROWS);
   const [data, setData] = useState<HubSearchData | null>(getLoadedHubSearch);
   const [failed, setFailed] = useState(false);
+  /** False until the address bar has been read, so a shared search is not mistaken for the plain page. */
+  const [ready, setReady] = useState(false);
 
   const input = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -165,22 +203,30 @@ export function HubExplorer({
   const typing = useRef<number | undefined>(undefined);
   /** Row to focus once "Show more" has rendered it. */
   const focusRow = useRef<number | null>(null);
+  /** Where a reloaded page was, until its rows are back. */
+  const scrollBack = useRef<number | null>(null);
   /** A control to hold still on screen while the lead edition above it folds or unfolds. */
   const hold = useRef<{ control: HTMLElement; top: number } | null>(null);
 
   const topicNames = useMemo(() => new Map(facets.topics.map(({ id, label }) => [id, label])), [facets]);
-  const query = view.q.trim();
+  const query = isSearch(view.q) ? view.q.trim() : "";
   const active = Boolean(query) || FILTER_KEYS.some((key) => view[key]);
 
-  const load = useCallback(() => {
-    loadHubSearch().then(
-      (index) => {
-        setData(index);
-        setFailed(false);
-      },
-      () => setFailed(true),
-    );
-  }, []);
+  const load = useCallback(
+    () =>
+      loadHubSearch().then(
+        (index) => {
+          setData(index);
+          setFailed(false);
+          return true;
+        },
+        () => {
+          setFailed(true);
+          return false;
+        },
+      ),
+    [],
+  );
 
   const write = useCallback((next: View, how: "push" | "replace") => {
     window.clearTimeout(typing.current);
@@ -204,8 +250,12 @@ export function HubExplorer({
         company: known("company", facets.companies),
         section: known("section", facets.sections),
       };
+      setReady(true);
       const text = toQuery(next);
-      if (text === lastOpened.query) setRows(lastOpened.rows);
+      if (text === lastOpened.query) {
+        setRows(lastOpened.rows);
+        if (lastOpened.rows > FIRST_ROWS) load();
+      }
       if (text === written.current) return;
       window.clearTimeout(typing.current);
       written.current = text;
@@ -217,6 +267,13 @@ export function HubExplorer({
   );
 
   useEffect(() => () => window.clearTimeout(typing.current), []);
+
+  // Runs before the address is read below, which then finds the rows to reopen.
+  useLayoutEffect(() => {
+    scrollBack.current = restoreAfterReload();
+    window.addEventListener("pagehide", saveForReload);
+    return () => window.removeEventListener("pagehide", saveForReload);
+  }, []);
 
   // Arriving from the "Search stories" link on another hub page.
   useEffect(() => {
@@ -292,8 +349,23 @@ export function HubExplorer({
     return { entries: data ? earlierStories(data.entries, leadPath) : [...initial], fuzzy: false };
   }, [data, query, view, active, initial, leadPath]);
 
+  const loading = active && !result && !failed;
+  // Hands over from the mark HubSearchBoot set before the first paint.
+  useLayoutEffect(() => {
+    if (ready && !loading) document.documentElement.removeAttribute("data-hub-results");
+  }, [ready, loading]);
+  // After the hand-over, so the rows already take up their space.
+  useLayoutEffect(() => {
+    if (scrollBack.current === null || !data || rows <= FIRST_ROWS) return;
+    window.scrollTo({ top: scrollBack.current, behavior: "instant" });
+    scrollBack.current = null;
+  }, [data, rows]);
+
+  const counts = useMemo(() => (data ? countFacets(data, query, view) : facets), [data, query, view, facets]);
   const matches = data || active ? (result?.entries.length ?? 0) : total;
   const visible = result?.entries.slice(0, rows) ?? [];
+  // When every row is from one section, its color would tell the reader nothing.
+  const mixed = visible.some((entry) => entry.section !== visible[0].section);
   const fuzzy = result?.fuzzy ?? false;
 
   const showMore = () => {
@@ -363,7 +435,7 @@ export function HubExplorer({
             )}
           </form>
           <div className="hub-topics hub-needs-js" role="group" aria-label="Topics" ref={topics}>
-            {facets.topics.map((topic) => (
+            {counts.topics.map((topic) => (
               <button
                 key={topic.id}
                 type="button"
@@ -371,7 +443,7 @@ export function HubExplorer({
                 aria-pressed={view.topic === topic.id}
                 onClick={() => filter({ topic: view.topic === topic.id ? "" : topic.id })}
               >
-                {topic.label} <span className="hub-topic__count">{topic.count}</span>
+                {topic.label} <span className="hub-topic__count" data-waiting={loading ? "" : undefined}>{topic.count}</span>
               </button>
             ))}
           </div>
@@ -380,7 +452,7 @@ export function HubExplorer({
 
       {active ? null : lead}
 
-      <section className="hub-stories" aria-labelledby="hub-stories-title" data-results={active ? "" : undefined}>
+      <section className="hub-stories" aria-labelledby="hub-stories-title" data-results={active ? "" : undefined} data-loading={loading ? "" : undefined}>
         <div className="container">
           <div className="hub-stories__head">
             <h2 id="hub-stories-title" className="hub-heading" ref={heading} tabIndex={-1}>
@@ -394,14 +466,14 @@ export function HubExplorer({
                 label="Company"
                 all="All companies"
                 value={view.company}
-                options={facets.companies}
+                options={counts.companies}
                 onChange={(company, control) => filter({ company }, control)}
               />
               <FilterSelect
                 label="Section"
                 all="All sections"
                 value={view.section}
-                options={facets.sections}
+                options={counts.sections}
                 onChange={(section, control) => filter({ section }, control)}
               />
             </div>
@@ -432,7 +504,7 @@ export function HubExplorer({
 
           {visible.length > 0 ? (
             // A click may come before the typing pause ends; save the search first so Back finds it.
-            <ol className="hub-rows list-reset" ref={list} onClickCapture={() => write(view, written.current ? "replace" : "push")}>
+            <ol className="hub-rows list-reset" data-mixed={mixed ? "" : undefined} ref={list} onClickCapture={() => write(view, written.current ? "replace" : "push")}>
               {visible.map((entry) => (
                 <StoryRow key={entry.href} entry={entry} query={query} fuzzy={fuzzy} topicNames={topicNames} />
               ))}
@@ -441,16 +513,40 @@ export function HubExplorer({
 
           {result && matches === 0 ? (
             <div className="hub-none">
-              <p className="hub-none__title">{query ? `Nothing matches “${query}”${chosen.length > 0 ? " with these filters" : ""}.` : "Nothing matches these filters together."}</p>
+              <p className="hub-none__title">{query ? `Nothing matches “${query}”${withoutFilters > 0 ? " with these filters" : ""}.` : "Nothing matches these filters together."}</p>
               {withoutFilters > 0 ? (
-                <button type="button" className="hub-button" onClick={() => filter({ ...EMPTY, q: view.q })}>
+                <button
+                  type="button"
+                  className="hub-button"
+                  onClick={() => {
+                    filter({ ...EMPTY, q: view.q });
+                    heading.current?.focus({ preventScroll: true });
+                  }}
+                >
                   Search all sections and topics ({withoutFilters})
                 </button>
               ) : (
-                <p>
-                  Try a company, a product name or a single word. You can also pick a topic above, or browse{" "}
-                  <Link href="/ssk-ai/tech-news">every weekly edition</Link> by date.
-                </p>
+                <>
+                  <p>
+                    Check the spelling, or try one of these. You can also browse{" "}
+                    <Link href="/ssk-ai/tech-news">every weekly edition</Link> by date.
+                  </p>
+                  <div className="hub-none__examples">
+                    {EXAMPLES.map((example) => (
+                      <button
+                        key={example}
+                        type="button"
+                        className="hub-button hub-button--quiet"
+                        onClick={() => {
+                          filter({ ...EMPTY, q: example });
+                          heading.current?.focus({ preventScroll: true });
+                        }}
+                      >
+                        {example}
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           ) : null}
@@ -458,7 +554,12 @@ export function HubExplorer({
           {failed && !data ? (
             <div className="hub-none">
               <p className="hub-none__title">Check your connection, then load the stories again.</p>
-              <button type="button" className="hub-button" onClick={load}>
+              <button
+                type="button"
+                className="hub-button"
+                // The button goes away once the stories are in; the heading takes the focus.
+                onClick={async () => (await load()) && heading.current?.focus({ preventScroll: true })}
+              >
                 Load stories
               </button>
             </div>

@@ -2,8 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { HubExplorer } from "@/components/ssk-ai/hub-explorer";
+import { HubSearchBoot } from "@/components/ssk-ai/hub-search-boot";
 import { LinkedInSubscribe } from "@/components/ssk-ai/linkedin-subscribe";
-import type { HubEntry, HubFacets, HubSectionId } from "@/lib/hub-search";
+import { displayTitle, type HubEntry, type HubFacets, type HubSectionId } from "@/lib/hub-search";
 import { getIssuePath, isEditorialImageAvailable, SSK_AI_HUB, type SskAiIssue } from "@/lib/ssk-ai";
 import { HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
 
@@ -40,7 +41,7 @@ function LeadEdition({ issue }: { issue: SskAiIssue }) {
             <strong>Latest edition</strong> <span>{issue.edition.periodLabel}</span>
           </p>
           <h2 id="ssk-hub-front" className="hub-lead__title">
-            <Link href={path}>{issue.heading ?? issue.cardTitle}</Link>
+            <Link href={path}>{issue.heading ?? displayTitle(issue.cardTitle)}</Link>
           </h2>
           {cover ? null : <p className="hub-lead__theme">{issue.theme}</p>}
           <Link className="hub-button" href={path}>
@@ -79,7 +80,7 @@ function SectionList({ sections }: { sections: Record<HubSectionId, HubSectionSu
           Browse by section
         </h2>
         <ul className="list-reset">
-          {HUB_SECTIONS.map(({ id, name, path, about, unit }) => {
+          {HUB_SECTIONS.map(({ id, name, path, about, unit, pick }) => {
             const { count, newest } = sections[id];
             return (
               <li key={id} className="hub-section" data-hub-section={id}>
@@ -89,7 +90,7 @@ function SectionList({ sections }: { sections: Record<HubSectionId, HubSectionSu
                 <div className="hub-section__text">
                   <p>{about}</p>
                   <p>
-                    Newest: <Link href={newest.href}>{newest.title}</Link>
+                    {pick}: <Link href={newest.href}>{displayTitle(newest.title)}</Link>
                   </p>
                 </div>
                 <p className="hub-section__count">
@@ -121,6 +122,7 @@ export function SskAiHubLanding({
 }) {
   return (
     <main id="main-content" className="page-shell ssk-page hub-home">
+      <HubSearchBoot />
       <HubExplorer
         initial={initial}
         facets={facets}

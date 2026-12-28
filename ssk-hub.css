@@ -29,13 +29,13 @@
 
 html[data-theme="dark"] {
   --hub-news: #fda172;
-  --hub-news-soft: #42241a;
+  --hub-news-soft: #2a201d;
   --hub-content: #93b4f5;
-  --hub-content-soft: #1e3569;
+  --hub-content-soft: #1a2745;
   --hub-monthly: #f29ac6;
-  --hub-monthly-soft: #4a1f3f;
+  --hub-monthly-soft: #2c2030;
   --hub-tools: #5edcc8;
-  --hub-tools-soft: #0d4443;
+  --hub-tools-soft: #132c30;
 }
 
 [data-hub-section="home"] {
@@ -164,8 +164,8 @@ html[data-theme="dark"] {
   color: var(--color-primary);
 }
 
-@media (max-width: 767px) {
-  /* Short names, so all five sections fit a 390px phone. Full ones stay for screen readers. */
+@media (max-width: 899px) {
+  /* Short names, so all five sections fit down to a 360px phone. Full ones stay for screen readers. */
   .hub-nav__name,
   .hub-nav__search span {
     position: absolute;
@@ -180,6 +180,14 @@ html[data-theme="dark"] {
     display: inline;
   }
 
+  .hub-nav__search {
+    justify-content: center;
+    min-width: 46px;
+    padding-left: 0.25rem;
+  }
+}
+
+@media (max-width: 599px) {
   .hub-nav__inner {
     gap: 0.25rem;
   }
@@ -190,16 +198,29 @@ html[data-theme="dark"] {
   }
 
   .hub-nav__link {
-    min-width: 44px;
     justify-content: center;
     padding: 0 0.4rem;
     font-size: 0.92rem;
   }
+}
 
-  .hub-nav__search {
-    justify-content: center;
-    min-width: 46px;
-    padding-left: 0.25rem;
+@media (max-width: 389px) {
+  .hub-nav__link {
+    padding: 0 0.26rem;
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 351px) {
+  /* Too narrow for all five: the last one fades, which says there is more to scroll to. */
+  .hub-nav__list {
+    padding-right: 1.5rem;
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  }
+
+  .hub-nav__link {
+    padding: 0 0.5rem;
   }
 }
 
@@ -231,6 +252,8 @@ html[data-theme="dark"] {
   --hub-line: var(--ambient-line-strong);
   --hub-line-soft: var(--ambient-line);
   padding-bottom: var(--space-12);
+  /* The list keeps its own place when rows open; the browser's correction would double it. */
+  overflow-anchor: none;
 }
 
 .hub-home a:not(.hub-button):not(.ssk-subscribe__button):hover {
@@ -418,16 +441,23 @@ html[data-theme="dark"] {
 }
 
 .hub-topic__count {
+  display: inline-block;
+  min-width: 2ch;
+  text-align: right;
   color: var(--color-text-muted);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.hub-topic__count[data-waiting] {
+  visibility: hidden;
 }
 
 .hub-topic[aria-pressed="true"] .hub-topic__count {
   color: inherit;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1120px) {
   /* Two even rows under the field, read like an index. */
   .hub-topics {
     display: grid;
@@ -602,17 +632,39 @@ html[data-theme="dark"] {
   padding-top: 0;
 }
 
+/* A shared search link: until its results are in, nothing that would jump away is shown.
+   The attribute on <html> comes from HubSearchBoot, before the first paint. */
+html[data-hub-results] .hub-lead,
+html[data-hub-results] .hub-stories ~ *,
+html[data-hub-results] .hub-rows,
+html[data-hub-results] .hub-rows ~ .hub-button,
+.hub-stories[data-loading] ~ * {
+  display: none;
+}
+
+html[data-hub-results] .hub-stories {
+  padding-top: 0;
+}
+
+html[data-hub-results] .hub-stories,
+.hub-stories[data-loading] {
+  min-height: 100vh;
+}
+
+html[data-hub-results] .hub-heading,
+html[data-hub-results] .hub-stories__status,
+html[data-hub-results] .hub-topic__count {
+  visibility: hidden;
+}
+
 .hub-stories__head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
   gap: 0.35rem var(--space-5);
   padding-bottom: var(--space-4);
   border-bottom: 3px solid var(--color-text);
 }
 
 .hub-stories__status {
-  grid-column: 1 / -1;
   margin: 0;
   color: var(--color-text-muted);
   font-size: 0.95rem;
@@ -627,24 +679,26 @@ html[data-theme="dark"] {
   margin-top: 0.5rem;
 }
 
-@media (min-width: 768px) {
-  .hub-stories__filters {
-    margin-top: 0;
-  }
-
+@media (min-width: 600px) {
   .hub-stories__head {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
   }
 
   .hub-stories__status {
-    grid-column: auto;
     padding-top: 0.35rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hub-stories__head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
   .hub-stories__filters {
-    display: flex;
     grid-column: auto;
+    grid-template-columns: repeat(2, 12.5rem);
+    margin-top: 0;
   }
 }
 
@@ -774,6 +828,12 @@ html[data-theme="dark"] {
   -webkit-line-clamp: 1;
 }
 
+@media (max-width: 639px) {
+  .hub-row__summary {
+    -webkit-line-clamp: 2;
+  }
+}
+
 .hub-row__meta {
   /* On a phone its parts flow on right after the date. */
   display: contents;
@@ -784,11 +844,15 @@ html[data-theme="dark"] {
 
 .hub-row__edition {
   justify-self: start;
+  font-weight: 600;
+}
+
+/* Color says which section a row is from, so it appears only when the list mixes them. */
+.hub-rows[data-mixed] .hub-row__edition {
   padding: 0.1rem 0.5rem;
   border-radius: 0.35rem;
   background: var(--hub-accent-soft);
   color: var(--hub-accent);
-  font-weight: 600;
 }
 
 .hub-row mark {
@@ -815,7 +879,7 @@ html[data-theme="dark"] {
   }
 }
 
-.hub-stories .hub-button--quiet {
+.hub-rows ~ .hub-button--quiet {
   margin-top: var(--space-6);
 }
 
@@ -843,6 +907,13 @@ html[data-theme="dark"] {
   color: var(--color-text);
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.hub-none__examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: var(--space-4);
 }
 
 /* Sections */
@@ -951,6 +1022,34 @@ html[data-theme="dark"] {
 
   .hub-section__count {
     text-align: right;
+  }
+}
+
+/* Windows high contrast drops background colors, so state and shape get a system color. */
+@media (forced-colors: active) {
+  .hub-nav__link[aria-current]::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .hub-topic[aria-pressed="true"],
+  .hub-chosen__item {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .hub-select select[data-active] {
+    border: 2px solid Highlight;
+  }
+
+  .hub-section {
+    border: 1px solid CanvasText;
+  }
+
+  .hub-lead {
+    border-block: 1px solid CanvasText;
   }
 }
 

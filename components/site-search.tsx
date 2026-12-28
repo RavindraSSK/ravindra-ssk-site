@@ -5,7 +5,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
 
-import { searchHub, type HubSearchData } from "@/lib/hub-search";
+import { displayTitle, isSearch, searchHub, type HubSearchData } from "@/lib/hub-search";
 import { getLoadedHubSearch, loadHubSearch } from "@/lib/hub-search-client";
 import type { SearchEntry } from "@/lib/search-index";
 
@@ -36,7 +36,7 @@ function score(entry: SearchEntry, terms: string[]) {
 
 /** Hub stories for a query, without anything the site results already list. */
 function findStories(data: HubSearchData | null, query: string, pages: readonly SearchEntry[]): SearchEntry[] {
-  if (!data || !query.trim()) return [];
+  if (!data || !isSearch(query)) return [];
   const { entries, fuzzy } = searchHub(data, query);
   // A one-letter-off guess helps only when nothing else was found.
   if (fuzzy && pages.length > 0) return [];
@@ -250,7 +250,7 @@ export function SiteSearch({ index, variant }: { index: SearchEntry[]; variant: 
                       }}
                     >
                       <span className="site-search__text">
-                        <span className="site-search__title">{entry.title}</span>
+                        <span className="site-search__title">{displayTitle(entry.title)}</span>
                         <span className="site-search__hint">{entry.hint}</span>
                       </span>
                       <span className="site-search__kind">{entry.kind}</span>
