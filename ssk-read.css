@@ -324,7 +324,7 @@ html[data-read="short"] .hub-version__button[data-version="short"] {
   --ring: 15px;
   /* The middle of a ring, from the top of its item: on the middle of the first line. */
   --mid: 1.36rem;
-  --mid-after: 1.06rem;
+  --mid-after: 1.375rem;
   /* Height of the bend where the branch leaves the wire. */
   --turn: 20px;
 }
@@ -418,7 +418,12 @@ html[data-read="short"] .hub-version__button[data-version="short"] {
 }
 
 .hub-trail__list--numbered {
-  --number: 1.65rem;
+  --number: 1.6rem;
+}
+
+/* Room for two digits, in every part of a list that has them. */
+:is(.hub-trail, .hub-sheet):has(.hub-trail__list > :nth-child(10) .hub-trail__number) .hub-trail__list--numbered {
+  --number: 1.95rem;
 }
 
 .hub-trail__list--numbered a {
@@ -491,15 +496,9 @@ p.hub-trail__note {
 /* After the stories: a branch for the rest of the page. */
 
 .hub-trail__item--after a {
-  min-height: 34px;
-  padding-block: 0.42rem;
+  min-height: 44px;
+  padding-block: 0.7rem;
   font-size: 0.95rem;
-}
-
-@media (pointer: coarse) {
-  .hub-trail__item--after a {
-    min-height: 44px;
-  }
 }
 
 .hub-trail__item--after .hub-trail__title {
@@ -679,8 +678,10 @@ p.hub-trail__note {
     border-left: var(--wire-w) solid var(--hub-accent);
   }
 
-  .hub-trail {
+  .hub-trail,
+  .hub-sheet {
     --mid: 1.22rem;
+    --mid-after: 1.2rem;
   }
 
   .hub-trail .hub-trail__item {

@@ -48,20 +48,23 @@ export function SiteInteractions({ pathname }: { pathname: string }) {
 
   useEffect(() => {
     const animated = Array.from(document.querySelectorAll<HTMLElement>(".animate-in"));
-    // threshold: 0 so tall articles (taller than the viewport) still become visible —
-    // a 0.12 ratio can never be reached when the element is >> viewport height.
+    // Only sections still below the screen wait for their entrance, so nothing the reader
+    // can already see is ever hidden. threshold: 0 so sections taller than the screen reveal too.
     const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("is-visible")),
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.remove("is-waiting");
+          observer.unobserve(entry.target);
+        }),
       { threshold: 0, rootMargin: "0px 0px -8% 0px" },
     );
-    animated.forEach((item) => observer.observe(item));
-    // Reveal anything already in view on first paint (covers hydration / tall cards).
-    requestAnimationFrame(() => {
-      animated.forEach((item) => {
-        const rect = item.getBoundingClientRect();
-        if (rect.top < window.innerHeight && rect.bottom > 0) item.classList.add("is-visible");
+    animated
+      .filter((item) => item.getBoundingClientRect().top > window.innerHeight)
+      .forEach((item) => {
+        item.classList.add("is-waiting");
+        observer.observe(item);
       });
-    });
 
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -427,6 +430,7 @@ export function SiteInteractions({ pathname }: { pathname: string }) {
 
     return () => {
       observer.disconnect();
+      animated.forEach((item) => item.classList.remove("is-waiting"));
       countObserver.disconnect();
       if (roleTimer) window.clearInterval(roleTimer);
       window.removeEventListener("scroll", onScrollProgress);

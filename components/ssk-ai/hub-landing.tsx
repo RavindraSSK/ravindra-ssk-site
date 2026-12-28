@@ -75,7 +75,7 @@ export function SskAiHubLanding({
           <div className="hub-masthead">
             {/* The owner's logo file as it is: no optimizer, no recoloring. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="hub-masthead__logo" src="/ssk-ai/2026-12-22/ssk-logo.png" alt="" width={200} height={200} />
+            <img className="hub-masthead__logo" src="/ssk-ai/2026-12-22/ssk-logo.png" alt="" width={200} height={200} fetchPriority="low" />
             <h1 className="hub-masthead__title">
               {SSK_AI_HUB.name}
               <span className="hub-masthead__tm" aria-hidden="true">

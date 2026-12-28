@@ -104,7 +104,7 @@ export const techContentArticles: readonly TechContentArticle[] = [
     datePublished: "2025-11-01",
     kind: "Research note",
     topic: "GeoAI",
-    meta: "4 min read",
+    meta: "2 min read",
     image: {
       src: "/images/blog/spatial-context-geoai.webp",
       alt: "Why spatial context changes model design article cover",
@@ -130,7 +130,7 @@ export const techContentArticles: readonly TechContentArticle[] = [
     datePublished: "2025-11-15",
     kind: "Model note",
     topic: "Explainability",
-    meta: "5 min read",
+    meta: "2 min read",
     image: {
       src: "/images/blog/grad-cam-flood-detection.webp",
       alt: "Grad-CAM for interpretable flood detection article cover",
@@ -156,7 +156,7 @@ export const techContentArticles: readonly TechContentArticle[] = [
     datePublished: "2025-10-01",
     kind: "Field note",
     topic: "Career path",
-    meta: "3 min read",
+    meta: "2 min read",
     image: {
       src: "/images/blog/civil-engineering-to-geoai.webp",
       alt: "From civil engineering to GeoAI article cover",
