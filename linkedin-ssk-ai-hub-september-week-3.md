@@ -16,7 +16,7 @@ In the September 15–21 edition of SSK AI Hub, I cover live voice agents, AI op
 Capability matters, but the next phase of AI will be defined by deployment, reliability, governance, and real-world usefulness.
 
 Read the September 15–21 briefing on SSK AI Hub:
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-september-22-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-september-22-2026
 
 Which of this week's shifts matters most for your work: live agents, scientific software, safety reporting, verified access, independent evaluation, assistive AI, or agentic engineering?
 
@@ -80,9 +80,9 @@ September 22, 2026
 
 ## Website link
 
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-september-22-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-september-22-2026
 
-Archive: https://ravindrassk.com/ssk-ai/tech-news
+Archive: https://sskaihub.ravindrassk.com/tech-news
 
 ---
 

@@ -656,7 +656,7 @@ GPT-6 Sol & Luna pushed frontier capability down the cost curve. Claude Opus 5.5
 In the September 22–28 edition of SSK AI Hub, I break down what changed technically, why it matters, practical applications, and what builders can do with it next.
 
 Read the September 22–28 briefing on SSK AI Hub:
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-september-29-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-september-29-2026
 
 Which of this week's shifts matters most for your work: cost and caching, efficient long-running agents, private memory, local/cloud routing, expressive voice, physical infrastructure, or AI-assisted science?
 

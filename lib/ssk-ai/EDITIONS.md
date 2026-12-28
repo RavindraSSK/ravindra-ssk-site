@@ -177,3 +177,13 @@ driven by `lib/ssk-ai/tech-content.ts` and each article body is static HTML in
 existing file — the app only reads what is inside `<main>`), add the entry to
 `techContentArticles`, and the index card, route, metadata, JSON-LD, and sitemap entry
 follow from it.
+
+## Which hub address to use
+
+In anything people share or read off the site (LinkedIn posts, newsletters, downloads,
+citations in edition copy) use the short address: `https://sskaihub.ravindrassk.com/tech-news/<slug>`,
+`/monthly/YYYY-MM`, `/tech-content/<slug>` or `/tools/<tool>`. It redirects to the matching
+`/ssk-ai/...` page. Share buttons already do this through `getShareUrl()` in `lib/site-url.ts`.
+
+Keep `/ssk-ai/...` for menus, in-site links, canonical URLs, the sitemap, the feed and
+JSON-LD, so readers skip the redirect and search engines see one address per page.

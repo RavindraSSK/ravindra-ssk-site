@@ -15,7 +15,7 @@ The bigger shift was the systems forming around models — agents that keep work
 I condensed the whole month into the SSK AI Hub August AI Capsule: ten developments, each explained in plain language, each linked to the full technical analysis — so you can understand what actually mattered without reading every headline.
 
 Read the Month in Review:
-https://ravindrassk.com/ssk-ai/tech-news/ai-august-2026-month-in-review
+https://sskaihub.ravindrassk.com/monthly/2026-08
 
 Read / subscribe to the newsletter:
 SSK AI Hub — AI Tech Briefing

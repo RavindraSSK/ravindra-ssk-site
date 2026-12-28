@@ -1,5 +1,5 @@
 # SSK AI Hub — Build-or-Skip Lab checklist
-November 15–21, 2026 edition · ravindrassk.com/ssk-ai/tech-news
+November 15–21, 2026 edition · sskaihub.ravindrassk.com/tech-news
 
 ## Reader challenge
 Pick a task you currently do manually. Run it 10 times with your current

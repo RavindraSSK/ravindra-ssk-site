@@ -9,7 +9,7 @@ Why this is better:
 
 Nothing is posted until you explicitly approve.
 
-Verified production desk: https://ravindrassk.com/ssk-ai/tech-news
+Verified production desk: https://sskaihub.ravindrassk.com/tech-news
 
 ---
 
@@ -28,7 +28,7 @@ Do not backdate. Frame Weeks 1 and 2 as editions that are now live on SSK AI Hub
 **Image:** `ai_tech_briefing_week_1_detail.png` (archived off-repo)  
 (Optional second image: `ai_tech_briefing_week_1.png`)
 
-**Edition URL:** https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-8-2026
+**Edition URL:** https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-8-2026
 
 **Copy:**
 
@@ -45,12 +45,12 @@ Two threads worth your attention:
 The common thread: the unit that matters is no longer the model. It's the system — model + harness + tools + packaging + policy + action.
 
 Full breakdown, scenarios and three buildable project concepts:  
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-8-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-8-2026
 
 #AI #MachineLearning #AIEngineering #AIAgents #LLM
 
 **Optional first comment:**  
-Week 1 desk: https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-8-2026
+Week 1 desk: https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-8-2026
 
 ---
 
@@ -59,7 +59,7 @@ Week 1 desk: https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-augu
 **Image:** `ai_tech_briefing_week_2_detail.png` (archived off-repo)  
 (Optional second image: `ai_tech_briefing_week_2.png`)
 
-**Edition URL:** https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-12-2026
+**Edition URL:** https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-12-2026
 
 **Copy:**
 
@@ -76,12 +76,12 @@ Two threads worth your attention:
 The common thread: AI is becoming a system of specialized models — reasoners, executors, domain specialists, multimodal systems — rather than one general model behind one API. If you build with AI, that changes your architecture more than any benchmark.
 
 Full breakdown, scenarios and three buildable project concepts:  
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-12-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-12-2026
 
 #AI #MachineLearning #AIEngineering #LLM #AIAgents
 
 **Optional first comment:**  
-Week 2 desk: https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-12-2026
+Week 2 desk: https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-12-2026
 
 ---
 
@@ -90,7 +90,7 @@ Week 2 desk: https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-augu
 **Image:** `ai_tech_briefing_week_3_detail.png` (archived off-repo)  
 (Optional second image: `ai_tech_briefing_week_3.png`)
 
-**Edition URL:** https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-22-2026
+**Edition URL:** https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-22-2026
 
 **Copy:**
 
@@ -107,12 +107,12 @@ Two threads worth your attention:
 The common thread: the agent is no longer a model that calls a few tools. It's becoming a full computing platform.
 
 Full breakdown, scenarios and three buildable project concepts:  
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-22-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-22-2026
 
 #AI #AIAgents #MachineLearning #AIEngineering #MCP
 
 **Optional first comment:**  
-Week 3 desk: https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-22-2026
+Week 3 desk: https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-22-2026
 
 ---
 

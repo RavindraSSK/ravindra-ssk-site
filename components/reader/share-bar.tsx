@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
 
-import { DEFAULT_SITE_URL } from "@/lib/site-url";
+import { getShareUrl } from "@/lib/site-url";
 
 /**
  * Share row for articles. On phones it leads with the native share sheet (iOS / Android);
@@ -17,7 +17,7 @@ const noNativeShareOnServer = () => false;
 export function ShareBar({ path, title }: { path: string; title: string }) {
   const [copied, setCopied] = useState(false);
   const canNativeShare = useSyncExternalStore(noopSubscribe, hasNativeShare, noNativeShareOnServer);
-  const url = `${DEFAULT_SITE_URL}${path}?ref=share`;
+  const url = `${getShareUrl(path)}?ref=share`;
   const encodedUrl = encodeURIComponent(url);
   const encodedTitle = encodeURIComponent(title);
 
