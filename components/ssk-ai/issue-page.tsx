@@ -95,7 +95,7 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
       section={TECH_NEWS}
       date={{ iso: issue.datePublished, label: issue.dateLabel }}
       title={issue.heading ?? issue.title}
-      meta={[`Vol. ${issue.edition.volume}, Weekly No. ${issue.edition.number}`, issue.edition.periodLabel, `${times.full} min read`]}
+      meta={[`Vol. ${issue.edition.volume}, Weekly No. ${issue.edition.number}`, issue.edition.periodLabel, `${times.full}\u00a0min\u00a0read`]}
       theme={issue.theme}
       hero={issue.hero}
       covers={{ month: getMonthKey(issue), days: [issue.edition.periodStart, issue.edition.periodEnd].map((day) => Number(day.slice(8))) as [number, number] }}

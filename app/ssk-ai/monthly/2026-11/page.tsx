@@ -77,7 +77,7 @@ export default function NovemberReviewPage() {
         meta={[
           "Vol. 1, Month in Review",
           "November 1–30, 2026",
-          `${minutes} min read`,
+          `${minutes}\u00a0min\u00a0read`,
           `Review ${position} of ${archive.length} in the archive`,
         ]}
         theme="Choose by results, not hype."

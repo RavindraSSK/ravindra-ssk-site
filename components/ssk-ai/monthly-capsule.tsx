@@ -55,7 +55,7 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
       section={{ name: "Monthly Reviews", path: MONTHLY_PATH }}
       date={{ iso: issue.datePublished, label: issue.dateLabel }}
       title={issue.title}
-      meta={[`Vol. ${issue.edition.volume}, Month in Review`, issue.edition.periodLabel, `${minutesOf(monthly, issue.projects)} min read`]}
+      meta={[`Vol. ${issue.edition.volume}, Month in Review`, issue.edition.periodLabel, `${minutesOf(monthly, issue.projects)}\u00a0min\u00a0read`]}
       theme={issue.theme}
       hero={issue.hero}
       covers={{ month: getMonthKey(issue) }}
