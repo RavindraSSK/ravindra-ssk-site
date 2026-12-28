@@ -5,9 +5,13 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
 
+import { searchHub, type HubSearchData } from "@/lib/hub-search";
+import { getLoadedHubSearch, loadHubSearch } from "@/lib/hub-search-client";
 import type { SearchEntry } from "@/lib/search-index";
 
 const MAX_RESULTS = 8;
+/** Hub stories listed under the site results; the rest are one link away, on the hub. */
+const MAX_STORIES = 6;
 
 /** Suggestions shown before the visitor types: the routes people most often look for. */
 const STARTERS = ["Projects", "Tech News", "Experience", "Contact"];
@@ -30,15 +34,43 @@ function score(entry: SearchEntry, terms: string[]) {
   return total;
 }
 
+/** Hub stories for a query, without anything the site results already list. */
+function findStories(data: HubSearchData | null, query: string, pages: readonly SearchEntry[]): SearchEntry[] {
+  if (!data || !query.trim()) return [];
+  const { entries, fuzzy } = searchHub(data, query);
+  // A one-letter-off guess helps only when nothing else was found.
+  if (fuzzy && pages.length > 0) return [];
+  const listed = new Set(pages.map((page) => page.href));
+  const stories = entries.filter((entry) => !entry.whole && !listed.has(entry.href));
+  const shown = stories.slice(0, MAX_STORIES).map((entry) => ({
+    title: entry.title,
+    href: entry.href,
+    kind: entry.edition,
+    hint: `${entry.dateLabel} — ${entry.summary}`,
+  }));
+  if (stories.length <= MAX_STORIES) return shown;
+  return [
+    ...shown,
+    {
+      title: `See all ${entries.length} matches in SSK AI Hub`,
+      href: `/ssk-ai?q=${encodeURIComponent(query.trim())}`,
+      kind: "Hub",
+      hint: "Filter them by topic, company and section",
+    },
+  ];
+}
+
 export function SiteSearch({ index, variant }: { index: SearchEntry[]; variant: "header" | "menu" }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const [hub, setHub] = useState<HubSearchData | null>(getLoadedHubSearch);
+  const [hubFailed, setHubFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const results = useMemo(() => {
+  const pages = useMemo(() => {
     const terms = normalise(query).split(/\s+/).filter(Boolean);
     if (!terms.length) {
       return STARTERS.map((title) => index.find((entry) => entry.title === title)).filter(
@@ -52,6 +84,8 @@ export function SiteSearch({ index, variant }: { index: SearchEntry[]; variant: 
       .slice(0, MAX_RESULTS)
       .map(({ entry }) => entry);
   }, [index, query]);
+  const stories = useMemo(() => findStories(hub, query, pages), [hub, query, pages]);
+  const results = useMemo(() => [...pages, ...stories], [pages, stories]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -75,6 +109,19 @@ export function SiteSearch({ index, variant }: { index: SearchEntry[]; variant: 
     return () => window.removeEventListener("keydown", onKey);
   }, [variant]);
 
+  // The hub's stories are a separate file, fetched the first time search is opened.
+  useEffect(() => {
+    if (!open || hub) return;
+    let current = true;
+    loadHubSearch().then(
+      (data) => current && setHub(data),
+      () => current && setHubFailed(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, [open, hub]);
+
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -97,16 +144,22 @@ export function SiteSearch({ index, variant }: { index: SearchEntry[]; variant: 
     router.push(entry.href);
   };
 
+  const move = (position: number) => {
+    setActive(position);
+    // Stories can make the list longer than the dialog.
+    document.getElementById(`site-search-option-${position}`)?.scrollIntoView({ block: "nearest" });
+  };
+
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       close();
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((value) => Math.min(value + 1, results.length - 1));
+      move(Math.min(active + 1, results.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((value) => Math.max(value - 1, 0));
+      move(Math.max(active - 1, 0));
     } else if (event.key === "Enter" && results[active]) {
       event.preventDefault();
       go(results[active]);
@@ -180,6 +233,9 @@ export function SiteSearch({ index, variant }: { index: SearchEntry[]; variant: 
               <ul className="site-search__results list-reset" id="site-search-results" role="listbox">
                 {results.map((entry, position) => (
                   <li key={`${entry.href}-${entry.title}`} role="presentation">
+                    {position === pages.length ? (
+                      <p className="site-search__label site-search__label--group">Stories from SSK AI Hub</p>
+                    ) : null}
                     <a
                       id={`site-search-option-${position}`}
                       role="option"
@@ -203,6 +259,8 @@ export function SiteSearch({ index, variant }: { index: SearchEntry[]; variant: 
                   </li>
                 ))}
               </ul>
+            ) : !hub && !hubFailed ? (
+              <p className="site-search__empty">Searching stories…</p>
             ) : (
               <p className="site-search__empty">
                 Nothing matched “{query}”. Try a skill (PyTorch, SHAP), a project, or a topic like “LLM evaluation”.
