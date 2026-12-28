@@ -16,7 +16,7 @@ In the September 8–14 edition of SSK AI Hub, I cover agent workflows, live voi
 The focus is what changed, why it matters and what developers and AI learners can take into their own work—with source links and clear distinctions between launches, research claims and proposals.
 
 Read the September 8–14 briefing on SSK AI Hub:
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-september-15-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-september-15-2026
 
 Which area are you watching most closely: agents, live voice, visual AI, scientific research or AI oversight?
 
@@ -115,7 +115,7 @@ Google's ToolGrad explainer examines generating tool-use examples from valid too
 
 The most useful question is becoming: can this system do worthwhile work dependably enough for the context in which we want to use it?
 
-[Read the complete briefing, individual illustrations, practical examples and source links on SSK AI Hub](https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-september-15-2026).
+[Read the complete briefing, individual illustrations, practical examples and source links on SSK AI Hub](https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-september-15-2026).
 
 Which change matters most for your work right now: agents, live voice, visual AI, scientific research or stronger oversight?
 
@@ -179,9 +179,9 @@ September 15, 2026
 
 ## Website link
 
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-september-15-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-september-15-2026
 
-Archive: https://ravindrassk.com/ssk-ai/tech-news
+Archive: https://sskaihub.ravindrassk.com/tech-news
 
 ---
 

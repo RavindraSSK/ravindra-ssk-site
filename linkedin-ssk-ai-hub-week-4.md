@@ -29,7 +29,7 @@ Stable, semver’d GPU APIs for the language AI already runs on — plus a two-c
 Taken together, the model is becoming the constant. What keeps changing is what it can touch — and how reliably we can measure it.
 
 **Full Week 4 briefing on SSK AI Hub:**
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-29-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-29-2026
 
 The full edition includes the technical context, practical impact, real-world applications, and developer takeaways behind each story.
 
@@ -67,7 +67,7 @@ August 29, 2026
 
 ## Website Link
 
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-29-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-29-2026
 
 ---
 
@@ -79,7 +79,7 @@ https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-29-2026
 
 ## Optional First Comment
 
-Week 4 desk: https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-august-29-2026
+Week 4 desk: https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-august-29-2026
 
 ---
 

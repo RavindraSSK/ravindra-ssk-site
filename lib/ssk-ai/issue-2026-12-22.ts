@@ -563,7 +563,7 @@ export const issueDecember22_2026: SskAiIssue = {
       eyebrow: "Keep exploring",
       heading: "More from SSK AI Hub",
       body: [
-        "[Explore SSK AI Hub Tech News](https://ravindrassk.com/ssk-ai/tech-news), read the [Monthly Reviews](https://ravindrassk.com/ssk-ai/monthly), or [subscribe on LinkedIn](https://www.linkedin.com/build-relation/newsletter-follow?entityUrn=7499897597944410112).",
+        "[Explore SSK AI Hub Tech News](https://sskaihub.ravindrassk.com/tech-news), read the [Monthly Reviews](https://sskaihub.ravindrassk.com/monthly), or [subscribe on LinkedIn](https://www.linkedin.com/build-relation/newsletter-follow?entityUrn=7499897597944410112).",
       ],
     },
   ],

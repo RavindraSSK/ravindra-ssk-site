@@ -22,7 +22,7 @@ Each main story explains what changed, why it matters and a practical workflow t
 My question for this week: when an agent takes on more work, how do we decide that the result is actually good enough?
 
 Read the September Week 1 briefing in the AI Tech News archive:
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-september-8-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-september-8-2026
 
 #ArtificialIntelligence #AIAgents #AIEngineering #SSKAIHub
 
@@ -70,9 +70,9 @@ September 8, 2026 (expanded the same day; see `dateModified` in the edition file
 
 ## Website link
 
-https://ravindrassk.com/ssk-ai/tech-news/ai-technology-updates-september-8-2026
+https://sskaihub.ravindrassk.com/tech-news/ai-technology-updates-september-8-2026
 
-Archive: https://ravindrassk.com/ssk-ai/tech-news
+Archive: https://sskaihub.ravindrassk.com/tech-news
 
 ---
 

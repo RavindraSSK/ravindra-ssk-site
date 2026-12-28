@@ -92,8 +92,8 @@ Evaluation and safety: whether more labs submit models to tests they cannot see 
 
 For the deeper technical breakdowns, examples and original sources:
 
-https://ravindrassk.com/ssk-ai/tech-news/ai-august-2026-month-in-review
+https://sskaihub.ravindrassk.com/monthly/2026-08
 
 All four August weekly editions:
 
-https://ravindrassk.com/ssk-ai/tech-news
+https://sskaihub.ravindrassk.com/tech-news

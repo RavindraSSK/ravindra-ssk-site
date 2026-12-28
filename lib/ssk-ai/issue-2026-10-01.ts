@@ -276,7 +276,7 @@ My September Top 10 includes the OpenAI Agents API, OpenAI Dots, GPT-6, NVIDIA +
 The common thread: AI is moving from assistants to persistent systems that can plan, act, remember and keep working.
 
 Full Month in Review:
-https://ravindrassk.com/ssk-ai/tech-news/ai-september-2026-month-in-review
+https://sskaihub.ravindrassk.com/monthly/2026-09
 
 #AI #AIEngineering #AIAgents #MachineLearning #GenerativeAI`,
 };
