@@ -151,7 +151,14 @@ desk page renders identically on every build.
    Sorting, the archive, the calendar, `generateStaticParams`, the sitemap, and the
    Open Graph image all read from that one array.
 
-4. **Check it renders.** `npm run dev`, then `/ssk-ai/tech-news` — the new edition
+4. **Check its tags.** Every story, brief and monthly development joins the hub's search
+   and filters by itself. Topics and companies come from keyword rules in
+   `lib/ssk-ai/topics.ts`; run `npm run build && node scripts/check-hub-index.mjs --tags`
+   to list the newest edition's tags and to prove every search link opens a real page and
+   anchor. Correct a wrong tag in `TOPIC_OVERRIDES` or `COMPANY_OVERRIDES`, not by bending
+   a rule.
+
+5. **Check it renders.** `npm run dev`, then `/ssk-ai/tech-news` — the new edition
    should be the current one, and its calendar slot should flip from Scheduled to
    Published.
 
