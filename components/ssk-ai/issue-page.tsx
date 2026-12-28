@@ -5,6 +5,7 @@ import { BuildOrSkipLab } from "@/components/ssk-ai/build-lab";
 import { DataTable } from "@/components/ssk-ai/data-table";
 import { CodedDiagram } from "@/components/ssk-ai/diagrams";
 import {
+  CostPerResultBlock,
   EditionChecklistBlock,
   EditionExperimentBlock,
   EditionQuizBlock,
@@ -141,7 +142,8 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
         </section>
       ) : null}
 
-      {issue.experiment ? <EditionExperimentBlock experiment={issue.experiment} /> : null}
+      {issue.experiment && "kind" in issue.experiment ? <CostPerResultBlock experiment={issue.experiment} /> : null}
+      {issue.experiment && !("kind" in issue.experiment) ? <EditionExperimentBlock experiment={issue.experiment} /> : null}
 
       {issue.checklist ? <EditionChecklistBlock checklist={issue.checklist} /> : null}
 

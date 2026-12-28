@@ -129,10 +129,15 @@ desk page renders identically on every build.
    - `openingInteractive` (after the at-a-glance table) and `story.interactive` (after a story)
      take an `EditionInteractive`: `discovery-map`, `layer-editor`,
      `router-simulator` or `decision-check` (with an optional fictional `evidence` card).
-   - `experiment` (reader-run Build-or-Skip notebook; fields start empty),
+   - `story.lab` takes one too, shown with the diagram before the analysis. Two kinds were
+     added for it in `issue-2026-12-28.ts`: `comparison-bars` (figures a source reports, on
+     one scale; `note` must name the source) and `shared-memory` (one representation, several tasks).
+   - `experiment` (reader-run Build-or-Skip notebook, or `kind: "cost-per-result"` for two
+     workflows on the same tasks; fields start empty),
      `checklist` and `quiz` (answer reveal, per-question dots, restart) render after
      the stories and before `closingSections`.
-   - Everything is client-only: no network calls, no storage, synthetic numbers only.
+   - Everything is client-only: no network calls, no storage, and synthetic numbers
+     only, except the sourced figures in `comparison-bars`.
 
 2. **Fill in the `edition` block.** This is what places the edition on the calendar:
 

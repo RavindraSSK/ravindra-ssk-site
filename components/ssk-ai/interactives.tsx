@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 
 import type {
+  ComparisonBarsInteractive,
+  CostPerResultExperiment,
   DecisionCheckInteractive,
   DiscoveryMapInteractive,
   EditionChecklist,
@@ -29,6 +31,7 @@ import type {
   EditionQuiz,
   LayerEditorInteractive,
   RouterSimulatorInteractive,
+  SharedMemoryInteractive,
 } from "@/lib/ssk-ai/types";
 
 /**
@@ -42,12 +45,13 @@ import type {
  * - Native buttons, checkboxes and range inputs, so Tab / Enter / Space / arrow keys
  *   work without custom key handling; state is announced through polite live regions
  *   and never conveyed by colour alone.
- * - Every number is synthetic or typed by the reader; nothing is vendor data.
+ * - Every number is synthetic or typed by the reader. The one exception is the comparison
+ *   bars, which show figures a source reports and name that source.
  * - Motion is transform/opacity only (150–200 ms) and off under prefers-reduced-motion.
  */
 
 type HeadingLevel = 2 | 3;
-type Variant = "map" | "editor" | "router" | "case" | "lab" | "mission" | "quiz";
+type Variant = "map" | "editor" | "router" | "case" | "bars" | "memory" | "lab" | "mission" | "quiz";
 
 function Frame({
   id,
@@ -365,7 +369,7 @@ function DecisionCheck({ block, level }: { block: DecisionCheckInteractive; leve
 
   return (
     <Frame {...block} level={level} variant="case">
-      <div className="ssk-ix__case">
+      <div className={block.evidence ? "ssk-ix__case" : undefined}>
         {block.evidence ? (
           <div className="ssk-ix__file">
             <p className="ssk-ix__file-title">{block.evidence.title}</p>
@@ -410,8 +414,10 @@ function DecisionCheck({ block, level }: { block: DecisionCheckInteractive; leve
                 <>
                   <strong>{option.correct ? "Correct." : "Not quite."}</strong> {option.feedback}
                 </>
-              ) : (
+              ) : block.evidence ? (
                 "Read the file, then make a decision."
+              ) : (
+                "Choose an answer."
               )}
             </p>
           </div>
@@ -420,6 +426,109 @@ function DecisionCheck({ block, level }: { block: DecisionCheckInteractive; leve
               Try again
             </button>
           ) : null}
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 05 · Comparison bars — figures a source reports, on one scale       */
+/* ------------------------------------------------------------------ */
+
+function ComparisonBars({ block, level }: { block: ComparisonBarsInteractive; level: HeadingLevel }) {
+  const [active, setActive] = useState(0);
+  const mode = block.modes[active];
+
+  return (
+    <Frame {...block} level={level} variant="bars">
+      {block.modes.length > 1 ? (
+        <div className="ssk-ix__swatches" role="group" aria-label="What to compare">
+          {block.modes.map((entry, index) => (
+            <button
+              key={entry.label}
+              type="button"
+              className="ssk-ix__swatch"
+              aria-pressed={active === index}
+              onClick={() => setActive(index)}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div aria-live="polite">
+        <dl className="ssk-ix__meters">
+          {mode.rows.map((row) => (
+            <div key={row.label}>
+              <dt>{row.label}</dt>
+              <dd>
+                <span className="ssk-ix__meter-value">{row.display}</span>
+                {row.condition ? <span className="ssk-ix__meter-math">{row.condition}</span> : null}
+                <span className="ssk-ix__bar" aria-hidden="true">
+                  <span style={{ transform: `scaleX(${row.value / mode.max})` }} />
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p>{mode.caption}</p>
+      </div>
+    </Frame>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 06 · Shared memory — one representation, several readers            */
+/* ------------------------------------------------------------------ */
+
+function SharedMemory({ block, level }: { block: SharedMemoryInteractive; level: HeadingLevel }) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const task = chosen === null ? null : block.tasks[chosen];
+
+  return (
+    <Frame {...block} level={level} variant="memory">
+      <div className="ssk-ix__case">
+        <div className="ssk-ix__file">
+          <p className="ssk-ix__file-title">What every task reads</p>
+          <dl>
+            {block.shared.map((row) => (
+              <div key={row.label}>
+                <dt>{row.label}</dt>
+                <dd>{row.value}</dd>
+              </div>
+            ))}
+            <div>
+              <dt>Decoder in use</dt>
+              <dd>{task ? task.label : "None yet"}</dd>
+            </div>
+          </dl>
+        </div>
+        <div>
+          <div className="ssk-ix__swatches" role="group" aria-label={block.prompt}>
+            {block.tasks.map((entry, index) => (
+              <button
+                key={entry.label}
+                type="button"
+                className="ssk-ix__swatch"
+                aria-pressed={chosen === index}
+                onClick={() => setChosen(index)}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+          <div className="ssk-ix__output" aria-live="polite">
+            <p>
+              {task ? (
+                <>
+                  <strong>{task.label}.</strong> {task.detail}
+                </>
+              ) : (
+                block.prompt
+              )}
+            </p>
+          </div>
         </div>
       </div>
     </Frame>
@@ -436,6 +545,10 @@ export function InteractiveBlock({ block, level = 3 }: { block: EditionInteracti
       return <RouterSimulator block={block} level={level} />;
     case "decision-check":
       return <DecisionCheck block={block} level={level} />;
+    case "comparison-bars":
+      return <ComparisonBars block={block} level={level} />;
+    case "shared-memory":
+      return <SharedMemory block={block} level={level} />;
     default:
       return null;
   }
@@ -826,6 +939,135 @@ export function EditionExperimentBlock({ experiment }: { experiment: EditionExpe
           setThreshold(String(experiment.defaultThreshold));
         }}
       >
+        Clear my numbers
+      </button>
+    </Frame>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Cost per accepted result — two workflows on the same tasks          */
+/* ------------------------------------------------------------------ */
+
+const COST_FIELDS = [
+  { key: "spend", label: "Model and infrastructure spend", unit: "$" },
+  { key: "review", label: "Human review cost", unit: "$" },
+  { key: "accepted", label: "Accepted and authorized results", unit: "#" },
+  { key: "retries", label: "Retries", unit: "#" },
+  { key: "escalations", label: "Human escalations", unit: "#" },
+] as const;
+
+type CostKey = (typeof COST_FIELDS)[number]["key"];
+type CostFields = Record<CostKey, string>;
+
+const EMPTY_COSTS: CostFields = { spend: "", review: "", accepted: "", retries: "", escalations: "" };
+const isCount = (key: CostKey) => key !== "spend" && key !== "review";
+
+/** Why a typed value cannot be used, or null when it can (an empty field is not an error). */
+export function costFieldError(key: CostKey, value: string, tasks: number) {
+  if (value.trim() === "") return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) return "Use zero or a positive number.";
+  if (isCount(key) && !Number.isInteger(number)) return "Use a whole number.";
+  if (key === "accepted" && number > tasks) return `There are only ${tasks} tasks.`;
+  return null;
+}
+
+/** Null while a field it needs is empty or wrong; "undefined" when nothing was accepted. */
+export function costPerResult(fields: CostFields, tasks: number): number | "undefined" | null {
+  const needed = ["spend", "review", "accepted"] as const;
+  if (needed.some((key) => fields[key].trim() === "" || costFieldError(key, fields[key], tasks))) return null;
+  const accepted = Number(fields.accepted);
+  return accepted === 0 ? "undefined" : (Number(fields.spend) + Number(fields.review)) / accepted;
+}
+
+export function CostPerResultBlock({ experiment }: { experiment: CostPerResultExperiment }) {
+  const baseId = useId();
+  const [workflows, setWorkflows] = useState<[CostFields, CostFields]>([EMPTY_COSTS, EMPTY_COSTS]);
+  const results = workflows.map((fields) => costPerResult(fields, experiment.tasks));
+  const isTouched = workflows.some((fields) => Object.values(fields).some((value) => value !== ""));
+
+  const sentence = (index: 0 | 1) => {
+    const result = results[index];
+    const { retries, escalations } = workflows[index];
+    if (result === null) return "Fill in spend, review cost and accepted results.";
+    const cost =
+      result === "undefined"
+        ? "undefined, because no result was accepted. That is not the same as free."
+        : `$${result.toFixed(2)} per accepted result.`;
+    const extra = [
+      retries !== "" && !costFieldError("retries", retries, experiment.tasks) ? `Retries: ${Number(retries)}.` : "",
+      escalations !== "" && !costFieldError("escalations", escalations, experiment.tasks) ? `Escalations: ${Number(escalations)}.` : "",
+    ];
+    return [cost, ...extra].filter(Boolean).join(" ");
+  };
+
+  return (
+    <Frame {...experiment} level={2} variant="lab">
+      <ol className="ssk-ix__protocol">
+        {experiment.protocol.map((step, index) => (
+          <li key={step}>
+            <span className="ssk-ix__step" aria-hidden="true">
+              {index + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <p className="ssk-ix__lab-hint">The fields start empty, and nothing you type leaves this page.</p>
+      <div className="ssk-ix__columns">
+        {([0, 1] as const).map((index) => (
+          <fieldset className="ssk-ix__fieldset" key={experiment.workflows[index]}>
+            <legend>{experiment.workflows[index]}</legend>
+            {COST_FIELDS.map(({ key, label, unit }) => {
+              const id = `${baseId}-${index}-${key}`;
+              const error = costFieldError(key, workflows[index][key], experiment.tasks);
+              return (
+                <div className="ssk-ix__field" key={key}>
+                  <label htmlFor={id}>{label}</label>
+                  <span className="ssk-ix__input-wrap">
+                    <input
+                      id={id}
+                      type="number"
+                      inputMode={isCount(key) ? "numeric" : "decimal"}
+                      min={0}
+                      max={key === "accepted" ? experiment.tasks : undefined}
+                      step={isCount(key) ? 1 : "any"}
+                      value={workflows[index][key]}
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? `${id}-error` : undefined}
+                      onChange={(event) => {
+                        const { value } = event.target;
+                        setWorkflows((state) => {
+                          const next: [CostFields, CostFields] = [...state];
+                          next[index] = { ...state[index], [key]: value };
+                          return next;
+                        });
+                      }}
+                    />
+                    <span className="ssk-ix__unit" aria-hidden="true">
+                      {unit}
+                    </span>
+                  </span>
+                  {error ? (
+                    <strong id={`${id}-error`} role="alert">
+                      {error}
+                    </strong>
+                  ) : null}
+                </div>
+              );
+            })}
+          </fieldset>
+        ))}
+      </div>
+      <div className="ssk-ix__output" aria-live="polite">
+        {([0, 1] as const).map((index) => (
+          <p key={experiment.workflows[index]}>
+            <strong>{experiment.workflows[index]}:</strong> {sentence(index)}
+          </p>
+        ))}
+      </div>
+      <button type="button" className="ssk-ix__ghost" disabled={!isTouched} onClick={() => setWorkflows([EMPTY_COSTS, EMPTY_COSTS])}>
         Clear my numbers
       </button>
     </Frame>

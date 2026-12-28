@@ -130,6 +130,23 @@ function buildDay(
   const monthly = findMonthly(issues, date.slice(0, 7));
   const edition = weekly ?? monthly;
 
+  // Week 4 can end before the month does. Those last days wait for the month's recap; saying
+  // the weekly edition covers them would claim more than it does.
+  if (weekly && !monthly && date > weekly.edition.periodEnd) {
+    const recap = getMonthEditionWindows(year, month).find((each) => each.kind === "monthly")!;
+    return {
+      iso: date,
+      day,
+      inMonth: true,
+      state: "scheduled",
+      href: null,
+      windowLabel: `${recap.label} · ${recap.periodLabel}`,
+      editionTitle: null,
+      timing: `Due ${formatLongDate(recap.publishOn)}`,
+      stories: [],
+    };
+  }
+
   if (!edition) {
     return {
       iso: date,

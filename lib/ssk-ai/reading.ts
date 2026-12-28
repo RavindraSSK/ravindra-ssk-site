@@ -19,9 +19,12 @@ const minutes = (words: number) => Math.max(1, Math.round(words / WORDS_PER_MINU
 /** What an interactive only shows after an answer, and what is not text. */
 const NOT_SHOWN = new Set(["id", "storyId", "kind", "icon", "color", "href", "fileName", "explanation", "feedback", "detail", "buildText", "skipText", "changedStatus"]);
 /** One of these shows at a time. */
-const ONE_AT_A_TIME = new Set(["questions", "paths"]);
+const ONE_AT_A_TIME = new Set(["questions", "paths", "modes"]);
 /** Labels an interactive writes itself: buttons, units, headings of its fields. */
 const OWN_LABELS = 25;
+/** Interactives that write almost nothing of their own around their data. */
+const FEW_LABELS = 5;
+const PLAIN_KINDS = new Set(["decision-check", "comparison-bars", "shared-memory"]);
 /** The Mission Lab's missions are part of the component; this is its first screen. */
 const MISSION_LAB_WORDS = 150;
 
@@ -67,7 +70,9 @@ function wordsIn(node: ReactNode, skipFolded: boolean): number {
   const { block, lab, quiz, checklist, experiment } = props as Record<string, unknown>;
   const data = block ?? lab ?? quiz ?? checklist ?? experiment;
   if (!data) return inside();
-  const ownWords = "paths" in (data as object) || !lab ? OWN_LABELS : MISSION_LAB_WORDS;
+  const { kind } = data as { kind?: string };
+  const labels = kind && PLAIN_KINDS.has(kind) ? FEW_LABELS : OWN_LABELS;
+  const ownWords = "paths" in (data as object) || !lab ? labels : MISSION_LAB_WORDS;
   return dataWords(data) + ownWords;
 }
 
