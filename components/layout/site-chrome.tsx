@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { MotionConfig, motion } from "framer-motion";
 import { ArrowRight, ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
 
 import { Logo, brandName, brandRole } from "@/components/brand/logo";
@@ -164,6 +163,7 @@ function Dropdown({
 
 export function SiteChrome({ children, searchIndex }: { children: ReactNode; searchIndex: SearchEntry[] }) {
   const pathname = usePathname();
+  const [firstPath] = useState(pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
   const menuState = (key: string) => ({
@@ -264,20 +264,14 @@ export function SiteChrome({ children, searchIndex }: { children: ReactNode; sea
   }, [mobileOpen, pathname]);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       {mobileOpen ? <div className="nav-backdrop" aria-hidden="true" onClick={() => setMobileOpen(false)} /> : null}
-      <motion.header
-        className="site-header"
-        role="banner"
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-      >
+      <header className="site-header" role="banner">
         <div className="container">
           <div className="site-header__inner">
-            <Link className="brand" href="/" aria-label={`${brandName} home`}>
+            <Link className="brand" href="/">
               <span className="brand__mark"><Logo /></span>
-              <span className="brand__text"><span className="brand__name">{brandName}</span><span className="brand__role">{brandRole}</span></span>
+              <span className="brand__text"><span className="brand__name">{brandName}</span><span className="brand__role">{brandRole}</span><span className="sr-only"> home</span></span>
             </Link>
             <SiteSearch index={searchIndex} variant="header" />
             <button className="nav-toggle" type="button" aria-expanded={mobileOpen} aria-controls="primary-navigation" aria-label={mobileOpen ? "Close navigation" : "Open navigation"} onClick={() => setMobileOpen((value) => !value)}>{mobileOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}</button>
@@ -298,23 +292,12 @@ export function SiteChrome({ children, searchIndex }: { children: ReactNode; sea
             </nav>
           </div>
         </div>
-      </motion.header>
-      <motion.div
-        key={pathname}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      >
+      </header>
+      {/* The first page must show before any script runs, so only later pages ease in. */}
+      <div key={pathname} className={pathname === firstPath ? undefined : "page-enter"}>
         {children}
-      </motion.div>
-      <motion.footer
-        className="site-footer"
-        role="contentinfo"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.5 }}
-      >
+      </div>
+      <footer className="site-footer" role="contentinfo">
         <div className="container"><div className="site-footer__inner">
           <div className="site-footer__brand">
             <Link className="site-footer__brand-link" href="/" aria-label={`${brandName} home`}>
@@ -324,12 +307,12 @@ export function SiteChrome({ children, searchIndex }: { children: ReactNode; sea
             <p className="site-footer__copy">{brandRole} | St. Louis, MO</p>
             <p className="site-footer__legal">© {new Date().getFullYear()} {brandName}. All rights reserved. · <Link href="/privacy">Privacy</Link> · <a href="/feed.xml">RSS</a></p>
           </div>
-          <div className="social-links"><a className="icon-link" href="https://ravindrassk.com">Website</a><a className="icon-link" href="mailto:ravindrassk1304@gmail.com">Email</a><a className="icon-link" href="https://github.com/RavindraSSK" target="_blank" rel="noopener noreferrer">GitHub</a><a className="icon-link" href="https://www.linkedin.com/in/ravindra-ssk-medicharla-45ba44123/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a className="icon-link" href="https://www.researchgate.net/profile/Ravindra-Ssk-Medicharla" target="_blank" rel="noopener noreferrer">ResearchGate</a><a className="icon-link" href="https://www.instagram.com/ravindra_ssk_m_/" target="_blank" rel="noopener noreferrer">Instagram</a></div>
+          <div className="social-links"><a className="icon-link" href="https://ravindrassk.com">Website</a><a className="icon-link" href="mailto:ravindrassk1304@gmail.com">Email</a><a className="icon-link" href="https://github.com/RavindraSSK" target="_blank" rel="noopener noreferrer">GitHub</a><a className="icon-link" href="https://www.linkedin.com/in/ravindrassk/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a className="icon-link" href="https://www.researchgate.net/profile/Ravindra-Ssk-Medicharla" target="_blank" rel="noopener noreferrer">ResearchGate</a><a className="icon-link" href="https://www.instagram.com/ravindra_ssk_m_/" target="_blank" rel="noopener noreferrer">Instagram</a></div>
         </div>
         <FooterVisits />
         </div>
-      </motion.footer>
+      </footer>
       <SiteInteractions pathname={pathname} />
-    </MotionConfig>
+    </>
   );
 }

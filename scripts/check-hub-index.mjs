@@ -21,7 +21,8 @@ const data = JSON.parse(source);
 const problems = [];
 
 const zipped = gzipSync(source).length / 1000;
-if (zipped > 120) problems.push(`The index is ${zipped.toFixed(0)} KB gzipped; keep it under 120.`);
+// It loads only when someone searches. An edition adds about 5 KB, so 200 lasts until about mid-2027.
+if (zipped > 200) problems.push(`The index is ${zipped.toFixed(0)} KB gzipped; keep it under 200.`);
 console.log(`Size: ${(source.length / 1000).toFixed(0)} KB, ${zipped.toFixed(0)} KB gzipped.`);
 
 // 1. Every link opens a built page, and its anchor is there exactly once.

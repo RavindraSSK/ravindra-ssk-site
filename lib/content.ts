@@ -191,7 +191,7 @@ export const personSchema = {
   ],
   sameAs: [
     "https://github.com/RavindraSSK",
-    "https://www.linkedin.com/in/ravindra-ssk-medicharla-45ba44123/",
+    "https://www.linkedin.com/in/ravindrassk/",
     "https://www.researchgate.net/profile/Ravindra-Ssk-Medicharla",
   ],
 } as const;
