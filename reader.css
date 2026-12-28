@@ -151,6 +151,10 @@
   color: var(--color-text-muted);
 }
 
+.site-search__label--group {
+  padding-inline: 0.75rem;
+}
+
 .site-search__results {
   overflow-y: auto;
   overscroll-behavior: contain;

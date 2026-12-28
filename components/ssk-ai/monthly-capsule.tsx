@@ -6,6 +6,7 @@ import { AmieVisual } from "@/components/ssk-ai/amie-visual";
 import { LinkedInSubscribe } from "@/components/ssk-ai/linkedin-subscribe";
 import { WhatWeCanBuild } from "@/components/ssk-ai/projects";
 import { canonicalizeInternalHref, getIssuePath, getIssuesByKind, getMonthKey, getMonthlyPath, SSK_AI_HUB, TECH_NEWS } from "@/lib/ssk-ai";
+import { developmentAnchor } from "@/lib/ssk-ai/anchors";
 import { getMonthlyNeighbours } from "@/lib/ssk-ai/monthly/archive";
 import { MONTHLY_PATH } from "@/lib/ssk-ai/standalone-pages";
 import type { MonthlyCapsule, SskAiIssue } from "@/lib/ssk-ai/types";
@@ -134,7 +135,7 @@ export function MonthlyCapsulePage({ issue, monthly }: { issue: SskAiIssue; mont
             </h2>
             <ol className="ssk-mdev-grid">
               {monthly.developments.map((dev, index) => (
-                <li className="card ssk-mdev" key={dev.name}>
+                <li className="card ssk-mdev" id={developmentAnchor(dev.name)} key={dev.name}>
                   <p className="ssk-mdev__num">
                     <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                     {dev.lane ? <span className="ssk-lane">{dev.lane}</span> : null}

@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { developmentAnchor } from "@/lib/ssk-ai/anchors";
 import type { MonthlyArchiveEntry } from "@/lib/ssk-ai/monthly/archive";
 import { beyondModels, novemberClosing, novemberIntro, novemberStories } from "@/lib/ssk-ai/monthly/november-2026";
 
 type StoryProps = {
+  /** In-page anchor, from `developmentAnchor()`. */
+  id: string;
   title: string;
   body: string;
   action: string;
@@ -13,9 +16,9 @@ type StoryProps = {
 };
 
 /** One development: what happened, the action line, and its primary sources. */
-export function ReviewStory({ title, body, action, sources }: StoryProps) {
+export function ReviewStory({ id, title, body, action, sources }: StoryProps) {
   return (
-    <section className="ssk-review__story">
+    <section className="ssk-review__story" id={id}>
       <h3>{title}</h3>
       <p className="ssk-review__story-body">{body}</p>
       <p className="ssk-review__action">{action}</p>
@@ -50,14 +53,14 @@ export function NovemberEditorial({ actions }: { actions?: ReactNode }) {
         10 developments worth your attention
       </h2>
       {novemberStories.map((story, index) => (
-        <ReviewStory key={story.title} {...story} title={`${index + 1}. ${story.title}`} />
+        <ReviewStory key={story.title} {...story} id={developmentAnchor(story.title)} title={`${index + 1}. ${story.title}`} />
       ))}
 
       <h2 className="ssk-review__heading" id="beyond-the-models">
         Beyond the models
       </h2>
       {beyondModels.map((story) => (
-        <ReviewStory key={story.title} {...story} />
+        <ReviewStory key={story.title} {...story} id={developmentAnchor(story.title)} />
       ))}
 
       <h2 className="ssk-review__heading" id="make-december-practical">
