@@ -16,13 +16,14 @@ import type { EditorialImageVisual, SskAiIssue, SskAiStory } from "./types";
  * - The math manuscripts are claims. No headline, caption or description calls them proved.
  * - The package's "related" developments are briefs, so each keeps its own date and sources.
  * - Images keep the package's file names. Its manifest pairs them with stories by subject,
- *   not by number.
+ *   not by number. The cover and share card are Ravi's own replacement (2400×1260), used
+ *   whole; it takes the place of the package's 00-cover and 08-linkedin-cover.
  */
 
 const IMG = "/ssk-ai/2026-12-28";
 
 const COVER_ALT =
-  "SSK AI Hub Weekly 20 cover, AI That Adapts, December 22–28, 2026, early snapshot: a miniature AI workshop with a looping conveyor, a sound desk and a small landscape. Conceptual artwork.";
+  "SSK AI Hub Weekly Briefing, Issue 20, December 2026 Week 4: AI That Adapts. Faster systems. Smarter worlds. Accountable agents. 22–28 December, 10 technology stories. Beside the text, a blue path winds past server racks, a half-wireframe room, a glass vault, open math books, a sound studio and a small landscape. Conceptual artwork.";
 
 const CONCEPTUAL = "Conceptual AI-generated artwork, not a product screenshot or a measured result.";
 
@@ -772,13 +773,13 @@ export const issueDecember28_2026: SskAiIssue = {
     "December 22–28, 2026, in ten sourced AI stories: faster serving, looped models, spatial memory, Gemini safeguards, unverified math claims, sound and generated worlds.",
   schemaType: "NewsArticle",
   tocHeading: "Table of contents",
-  theme: "Flexible compute. Accountable agents.",
+  theme: "Faster systems. Smarter worlds. Accountable agents.",
   hero: {
     kind: "editorial-image",
     src: `${IMG}/00-cover.webp`,
-    width: 1672,
-    height: 941,
-    alt: "Miniature AI systems workshop with computation, sound and world stations",
+    width: 2400,
+    height: 1260,
+    alt: COVER_ALT,
     caption: "Week 4: AI That Adapts. Original conceptual artwork, not product images.",
     description: "Original SSK AI Hub editorial cover for the December 22–28, 2026 edition. Conceptual artwork, not official product images.",
   },
