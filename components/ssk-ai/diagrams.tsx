@@ -894,6 +894,168 @@ export function MotionControlLoopDiagram() {
   );
 }
 
+export function LoopDepthDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Token",
+        "Input block — 14 layers, runs once",
+        "Shared block — 24 layers, runs one to four times with the same weights",
+        "Output block — 14 layers, runs once",
+        "Next token",
+      ]}
+    />
+  );
+}
+
+export function OfficeAgentGateDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Document",
+        "Proposed action",
+        "Approval",
+        "Logged outcome",
+      ]}
+      branch={{
+        afterIndex: 2,
+        paths: [
+          "Approved — act, then verify the result",
+          "Denied — stop, change nothing",
+        ],
+      }}
+    />
+  );
+}
+
+export function EvidenceWorkflowDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Your question",
+        "A person checks the source or the match",
+      ]}
+      branch={{
+        afterIndex: 0,
+        paths: [
+          "Ling — image, text or video goes to the selected experts, which write a candidate response",
+          "DeepSeek Search API — a query image or text retrieves existing images that may match",
+        ],
+      }}
+    />
+  );
+}
+
+export function SceneMemoryDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Several camera views",
+        "One shared scene memory",
+        "Check each task on scenes it has not seen",
+      ]}
+      branch={{
+        afterIndex: 1,
+        paths: [
+          "Reconstruction",
+          "Tracking",
+          "Grounding",
+          "Navigation",
+          "Novel views",
+        ],
+      }}
+    />
+  );
+}
+
+export function DefensiveScopeDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Security request",
+        "Policy check",
+        "Record the decision and its scope",
+      ]}
+      branch={{
+        afterIndex: 1,
+        paths: [
+          "Authorized defensive work — bounded support, then a qualified reviewer approves any real change",
+          "Harmful request — refused",
+        ],
+      }}
+    />
+  );
+}
+
+export function ProofReviewDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Dated preprint — these manuscripts are here",
+        "Identify the exact theorem and its assumptions",
+        "Independent review",
+        "Cite it only with its version and its review status",
+      ]}
+      branch={{
+        afterIndex: 2,
+        paths: [
+          "Validated",
+          "Unresolved",
+          "Rejected",
+        ],
+      }}
+    />
+  );
+}
+
+export function AgentOversightDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Authorized task",
+        "Scoped tool",
+        "Action log",
+        "Independent check",
+        "Unauthorized successes do not count as passes",
+      ]}
+      branch={{
+        afterIndex: 3,
+        paths: [
+          "Recover",
+          "Stop",
+          "Continue",
+        ],
+      }}
+    />
+  );
+}
+
+export function SoundCueSheetDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Original cue sheet — scene, start, duration, purpose",
+        "Newly generated sound, one layer at a time",
+        "Project timeline",
+        "Listen and check — loudness, clarity, rights, captions",
+      ]}
+    />
+  );
+}
+
+export function WorldTurnsDiagram() {
+  return (
+    <SequenceDiagram
+      steps={[
+        "Input action",
+        "Generated scene",
+        "Observe — did it follow, and did objects stay put?",
+        "Next action",
+      ]}
+    />
+  );
+}
+
 const diagrams = {
   "qwen-moe": QwenMoeDiagram,
   "mai-thinking": MaiThinkingDiagram,
@@ -942,6 +1104,15 @@ const diagrams = {
   "open-weight-fit": OpenWeightFitDiagram,
   "cost-per-success": CostPerSuccessDiagram,
   "motion-control-loop": MotionControlLoopDiagram,
+  "loop-depth": LoopDepthDiagram,
+  "office-agent-gate": OfficeAgentGateDiagram,
+  "evidence-workflow": EvidenceWorkflowDiagram,
+  "scene-memory": SceneMemoryDiagram,
+  "defensive-scope": DefensiveScopeDiagram,
+  "proof-review": ProofReviewDiagram,
+  "agent-oversight": AgentOversightDiagram,
+  "sound-cue-sheet": SoundCueSheetDiagram,
+  "world-turns": WorldTurnsDiagram,
 } satisfies Record<CodedDiagramId, () => ReactElement>;
 
 export function CodedDiagram({ id, caption }: { id: CodedDiagramId; caption: string }) {

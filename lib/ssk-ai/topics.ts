@@ -111,6 +111,12 @@ const MAX_COMPANIES = 4;
 /** Hand corrections, keyed "<story date>/<anchor>", or "<YYYY-MM>/<anchor>" for a monthly development. */
 export const TOPIC_OVERRIDES: Readonly<Record<string, readonly TopicId[]>> = {
   // December 2026
+  "2026-12-25/brief-2026-12-25-kling-4-5-preview": ["images-video"],
+  "2026-12-24/tencent-hy-4-1-flash": ["agents", "open-models"],
+  "2026-12-24/ling-3-3-flash": ["open-models", "models"],
+  "2026-12-23/memor-spatial-memory": ["science-research", "images-video"],
+  "2026-12-23/brief-2026-12-23-glm-5-4-weights": ["open-models", "coding"],
+  "2026-12-22/nvidia-dory-2": ["models", "open-models"],
   "2026-12-21/openai-voyager": ["models", "business-careers"],
   "2026-12-04/qwen4-minimax-m4": ["open-models", "models"],
   "2026-12-02/brief-2026-12-02-mistral-content-authenticity": ["safety-security", "images-video"],
@@ -162,6 +168,7 @@ export const TOPIC_OVERRIDES: Readonly<Record<string, readonly TopicId[]>> = {
 
 /** Mostly companies a story mentions only in passing, taken back out. */
 export const COMPANY_OVERRIDES: Readonly<Record<string, readonly string[]>> = {
+  "2026-12-22/agent-safety-publications": ["openai", "anthropic"],
   "2026-12-17/open-weights": ["mistral", "meta"],
   "2026-10-20/deepseek-deepinfer": ["deepseek"],
   "2026-10-16/chatgpt-slides": ["openai"],

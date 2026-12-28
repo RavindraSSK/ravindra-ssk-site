@@ -61,7 +61,16 @@ export type CodedDiagramId =
   | "conjecture-evidence"
   | "open-weight-fit"
   | "cost-per-success"
-  | "motion-control-loop";
+  | "motion-control-loop"
+  | "loop-depth"
+  | "office-agent-gate"
+  | "evidence-workflow"
+  | "scene-memory"
+  | "defensive-scope"
+  | "proof-review"
+  | "agent-oversight"
+  | "sound-cue-sheet"
+  | "world-turns";
 
 export type StoryVisual =
   | {
@@ -203,6 +212,11 @@ export type SskAiStory = {
    * or synthetic only: no network calls, no storage, no vendor data.
    */
   interactive?: EditionInteractive;
+  /**
+   * Optional interactive that explains the change itself, shown with the diagram before the
+   * analysis. It may carry numbers the source reports, and then says whose they are.
+   */
+  lab?: EditionInteractive;
   /**
    * Optional full-width editorial image shown under the story header, in addition
    * to `visual` (then a coded diagram after the first block).
@@ -401,11 +415,38 @@ export type DecisionCheckInteractive = InteractiveFrame & {
   options: { label: string; correct: boolean; feedback: string }[];
 };
 
+/**
+ * Two or more bars on one scale, for a comparison a source reports. With several modes a
+ * button switches the scale. The numbers are the source's, so `note` names it.
+ */
+export type ComparisonBarsInteractive = InteractiveFrame & {
+  kind: "comparison-bars";
+  modes: {
+    label: string;
+    /** What the bars measure, and which direction is better. */
+    caption: string;
+    /** The value a full bar stands for. */
+    max: number;
+    rows: { label: string; value: number; display: string; condition?: string }[];
+  }[];
+};
+
+/** One shared representation, and what each task that reads it returns. */
+export type SharedMemoryInteractive = InteractiveFrame & {
+  kind: "shared-memory";
+  prompt: string;
+  /** What stays the same whichever task is chosen. */
+  shared: { label: string; value: string }[];
+  tasks: { label: string; detail: string }[];
+};
+
 export type EditionInteractive =
   | DiscoveryMapInteractive
   | LayerEditorInteractive
   | RouterSimulatorInteractive
-  | DecisionCheckInteractive;
+  | DecisionCheckInteractive
+  | ComparisonBarsInteractive
+  | SharedMemoryInteractive;
 
 /** Multiple-choice quiz with per-question answer reveal, score and restart. */
 export type EditionQuiz = InteractiveFrame & {
@@ -438,6 +479,18 @@ export type EditionExperiment = InteractiveFrame & {
   defaultThreshold: number;
   buildText: string;
   skipText: string;
+};
+
+/**
+ * Cost per accepted result for two workflows on the same tasks. The fields start empty and
+ * the sums use only the reader's own numbers. No accepted results means no answer, not zero.
+ */
+export type CostPerResultExperiment = InteractiveFrame & {
+  kind: "cost-per-result";
+  protocol: string[];
+  workflows: [string, string];
+  /** Size of the fixed task set, the most results either workflow can have accepted. */
+  tasks: number;
 };
 
 export type SskAiIssue = {
@@ -524,7 +577,7 @@ export type SskAiIssue = {
   /** Optional seven-mission lab, rendered after the at-a-glance table; the opening links to it. */
   missionLab?: MissionLab;
   /** Optional reader-run Build-or-Skip experiment, rendered after the stories. */
-  experiment?: EditionExperiment;
+  experiment?: EditionExperiment | CostPerResultExperiment;
   /** Optional client-only checklist, rendered after the experiment. */
   checklist?: EditionChecklist;
   /** Optional interactive quiz with answer reveal, rendered after the checklist and before the closing sections. */

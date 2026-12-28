@@ -10,6 +10,7 @@ import {
   TECH_NEWS,
 } from "@/lib/ssk-ai";
 import { buildCalendarRange, defaultMonthIndex, defaultSelectedDate } from "@/lib/ssk-ai/calendar";
+import { getMonthlyArchive } from "@/lib/ssk-ai/monthly/archive";
 
 export const metadata: Metadata = buildSectionMetadata(TECH_NEWS);
 
@@ -17,7 +18,7 @@ export default function TechNewsPage() {
   // The desk, calendar and plan are weekly-only; monthly reviews have their own archive.
   // Days outside a published weekly window show no edition rather than a monthly recap.
   const issues = getWeeklyIssues();
-  const months = buildCalendarRange(issues, TECH_NEWS.path);
+  const months = buildCalendarRange(issues, TECH_NEWS.path, new Set(getMonthlyArchive().map(({ month }) => month)));
 
   return (
     <>

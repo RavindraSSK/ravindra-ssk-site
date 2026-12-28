@@ -181,7 +181,7 @@ export function buildMonthPlan(
     slug: string;
     cardTitle: string;
     datePublished: string;
-    edition: { kind: EditionKind; periodEnd: string };
+    edition: { kind: EditionKind; periodEnd: string; periodLabel: string };
   }[],
 ): PlannedEdition[] {
   return getMonthEditionWindows(year, month).map((window) => {
@@ -198,6 +198,8 @@ export function buildMonthPlan(
     return match
       ? {
           ...window,
+          // What the edition covers, which can be less than the window it fills.
+          periodLabel: match.edition.periodLabel,
           slug: match.slug,
           title: match.cardTitle,
           publishedOn: match.datePublished,

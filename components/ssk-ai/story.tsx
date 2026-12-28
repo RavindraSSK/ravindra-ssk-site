@@ -227,6 +227,7 @@ export function StorySection({
       <More>
         {story.beforeChangeResult ? <Steps steps={story.beforeChangeResult} /> : null}
         {diagram ? <CodedDiagram id={diagram.diagram} caption={diagram.caption} /> : null}
+        {story.lab ? <InteractiveBlock block={story.lab} level={3} /> : null}
         {(story.updates ?? []).map((update, index) => (
           <Block key={update.heading} id={`${story.id}-update-${index + 1}`} heading={update.heading}>
             <Paragraphs text={update.body} />
