@@ -6,16 +6,17 @@ import { StoryRow } from "@/components/ssk-ai/story-row";
 import { DEFAULT_SITE_URL } from "@/lib/site-url";
 import { getHubFacets, getHubIndex } from "@/lib/ssk-ai/hub-index";
 import { HUB_PATH } from "@/lib/ssk-ai/hub-sections";
+import { EDITION_LABEL } from "@/lib/ssk-ai/finder/data";
 import { TOOLS_PATH, FINDER_PATH, experienceMetadata } from "@/lib/ssk-ai/standalone-pages";
 
 const description = "Free interactive AI utilities for students, researchers and developers, starting with the AI Model Finder.";
 export const metadata = experienceMetadata(TOOLS_PATH, "AI Tools | SSK AI Hub", description);
 
-/** What the Model Finder's three tabs do. */
+/** What the Model Finder answers. */
 const ANSWERS = [
-  { question: "Which model fits my work?", how: "Pick a task, a budget and a priority to get a shortlist." },
-  { question: "What will the API cost?", how: "Enter messages per day and words per message to see the daily, monthly and yearly price." },
-  { question: "Will something I use be retired?", how: "Select your services to see the dates and what to do next." },
+  { question: "Which model fits my work?", how: "Answer five questions to get one pick, the reasons, and cheaper or stronger options." },
+  { question: "What will the API cost?", how: "Enter your requests and words to price every text model for the same work." },
+  { question: "Will something I use stop working?", how: "Search for a model to see its date and what to move to." },
 ] as const;
 
 const TOPIC = "models";
@@ -47,7 +48,7 @@ export default function ToolsPage() {
           <div className="hub-lead__story">
             <div>
               <p className="hub-lead__edition">
-                <strong>Free tool</strong> <span>Edition 01, December 2026</span>
+                <strong>Free tool</strong> <span>{EDITION_LABEL}</span>
               </p>
               <h2 id="ssk-tools-lead" className="hub-lead__title">
                 <Link href={FINDER_PATH}>AI Model Finder</Link>

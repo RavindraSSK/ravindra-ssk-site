@@ -1,3 +1,4 @@
+import { CHECKED } from "@/lib/ssk-ai/finder/data";
 import type { MetadataRoute } from "next";
 
 import { exploreArticles, exploreCategories, staticPageDates } from "@/lib/content";
@@ -28,7 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/ssk-ai/monthly`, lastModified: toDate("2026-12-01"), changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/ssk-ai/monthly/2026-11`, lastModified: toDate("2026-12-01"), changeFrequency: "yearly", priority: 0.7 },
     { url: `${siteUrl}/ssk-ai/tools`, lastModified: toDate("2026-12-01"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${siteUrl}/ssk-ai/tools/ai-model-finder`, lastModified: toDate("2026-12-01"), changeFrequency: "monthly", priority: 0.8 },
+    { url: `${siteUrl}/ssk-ai/tools/ai-model-finder`, lastModified: toDate(CHECKED), changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/`, lastModified: toDate(staticPageDates.home), changeFrequency: "monthly", priority: 1 },
     { url: `${siteUrl}/about`, lastModified: toDate(staticPageDates.about), changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/privacy`, lastModified: new Date("2026-12-07"), changeFrequency: "yearly", priority: 0.2 },

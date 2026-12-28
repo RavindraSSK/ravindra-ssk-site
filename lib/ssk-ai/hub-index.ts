@@ -20,6 +20,7 @@ import { HUB_SECTIONS } from "./hub-sections";
 import { getMonthlyArchive } from "./monthly/archive";
 import { beyondModels, novemberStories } from "./monthly/november-2026";
 import { plain, proseIn, textOfHtml } from "./prose";
+import { CHANGES, CHECKED, MEDIA_MODELS, TEXT_MODELS } from "./finder/data";
 import { FINDER_PATH, NOVEMBER_PATH } from "./standalone-pages";
 import { COMPANIES, tagCompanies, tagTopics, TOPICS } from "./topics";
 
@@ -257,13 +258,13 @@ const finder: HubEntry = {
   title: "AI Model Finder",
   href: FINDER_PATH,
   section: "tools",
-  date: "2026-12-01",
+  date: CHECKED,
   dateLabel: "December 2026",
   edition: "Free tool",
-  summary: "Find models for your task, estimate API costs and check retirement dates. No account required.",
+  summary: "Answer five questions and get one clear model pick with the reasons, cheaper and stronger options, a monthly cost estimate and shutdown dates.",
   topics: ["models"],
   companies: [],
-  keywords: "tool compare models pricing price cost calculator tokens budget retirement deprecation choose",
+  keywords: `tool compare models pricing price cost calculator tokens budget retirement deprecation shutdown choose which best ${[...TEXT_MODELS, ...MEDIA_MODELS].map(({ name }) => name).join(" ")} ${CHANGES.map(({ ids }) => ids).join(" ")}`,
 };
 
 let cached: readonly HubEntry[] | null = null;
