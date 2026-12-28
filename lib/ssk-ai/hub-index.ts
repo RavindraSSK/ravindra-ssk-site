@@ -19,45 +19,11 @@ import { developmentAnchor } from "./anchors";
 import { HUB_SECTIONS } from "./hub-sections";
 import { getMonthlyArchive } from "./monthly/archive";
 import { beyondModels, novemberStories } from "./monthly/november-2026";
+import { plain, proseIn, textOfHtml } from "./prose";
 import { FINDER_PATH, NOVEMBER_PATH } from "./standalone-pages";
 import { COMPANIES, tagCompanies, tagTopics, TOPICS } from "./topics";
 
 const SUMMARY_LENGTH = 190;
-
-/** Edition copy without its inline markup: links keep their label, `**bold**` its words. */
-function plain(text: string) {
-  return text
-    // A link standing on its own after a sentence is a source citation, not part of the text.
-    .replace(/([.!?]["”]?)\s*(?:\[[^\]]+\]\([^)\s]+\)[.;,]?\s*)+/g, "$1 ")
-    .replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1")
-    .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/(^|[\s(])\*(\S.*?)\*/g, "$1$2")
-    .replace(/`/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** Fields that are not text a reader sees. */
-const NOT_PROSE = new Set(["id", "href", "src", "alt", "description", "kind", "icon", "color", "diagram", "storyId", "date", "isoDate", "additionalDates"]);
-
-/** All the text inside a story, brief or development, whatever fields it uses. */
-function proseIn(value: unknown): string {
-  if (typeof value === "string") return plain(value);
-  if (Array.isArray(value)) return value.map(proseIn).join(" ");
-  if (value === null || typeof value !== "object") return "";
-  return Object.entries(value)
-    .filter(([key]) => !NOT_PROSE.has(key))
-    .map(([, inner]) => proseIn(inner))
-    .join(" ");
-}
-
-/** An article's own text, without markup, contents list or links to other articles (all in <nav>). */
-function articleText(slug: string) {
-  return getPageContent(slug as SiteContentKey)
-    .replace(/<(script|style|svg|nav)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&#?\w+;/g, " ");
-}
 
 /** Adds the words of the full text that nothing else in the entry holds. */
 const withBody = (entry: HubEntry, text: string): HubEntry => ({
@@ -283,7 +249,7 @@ function articles(): HubEntry[] {
       topics: tagTopics(entryKey(article.datePublished, article.slug), input),
       companies: [],
       keywords: [article.kind, article.topic, article.inside, ...(article.skills ?? []), ...article.facts.map((fact) => fact.value)].join(" "),
-    }, articleText(article.slug));
+    }, textOfHtml(getPageContent(article.slug as SiteContentKey)));
   });
 }
 
