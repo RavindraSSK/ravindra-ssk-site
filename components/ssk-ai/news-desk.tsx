@@ -1,25 +1,35 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { FoldMemory } from "@/components/ssk-ai/fold-memory";
-import { HubIndexHead, HubItem, HubSubscribe } from "@/components/ssk-ai/hub-index";
-import { LeadEdition } from "@/components/ssk-ai/hub-lead-edition";
+import { LeadEdition } from "@/components/ssk-ai/hub-lead";
+import { HubMonths } from "@/components/ssk-ai/hub-months";
+import { HubAbout, HubItem, HubListHead, HubOpening, HubPanel } from "@/components/ssk-ai/hub-section-page";
 import { NewsroomCalendar } from "@/components/ssk-ai/newsroom-calendar";
 import { displayTitle } from "@/lib/hub-search";
-import { getIssuePath, isEditorialImageAvailable, TECH_NEWS, type SskAiIssue } from "@/lib/ssk-ai";
+import { getIssuePath, getMonthKey, isEditorialImageAvailable, TECH_NEWS, type SskAiIssue } from "@/lib/ssk-ai";
 import type { MonthCalendar } from "@/lib/ssk-ai/calendar";
+import { HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
 import type { EditorialImageVisual } from "@/lib/ssk-ai/types";
-import { WEEKLY_CADENCE_RULES, formatLongDate, monthName, type PlannedEdition } from "@/lib/ssk-ai/schedule";
+import { MONTHLY_PATH } from "@/lib/ssk-ai/standalone-pages";
+import {
+  WEEKLY_CADENCE_RULES,
+  formatLongDate,
+  formatMonthRange,
+  monthName,
+  type PlannedEdition,
+} from "@/lib/ssk-ai/schedule";
 
-function editionLabel(issue: SskAiIssue) {
-  return issue.edition.kind === "monthly" ? "Month in review" : `Weekly No. ${issue.edition.number}`;
-}
+/** How many months of the list start open. The rest stay in the page, folded. */
+const OPEN_MONTHS = 2;
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** The edition's hero artwork, when it has one and the file actually exists. */
 function editionArt(issue: SskAiIssue): EditorialImageVisual | null {
   return issue.hero && isEditorialImageAvailable(issue.hero.src) ? issue.hero : null;
 }
 
+/** An edition as a card: the November 2026 review lists its four weeks this way. */
 export function EditionCard({ issue }: { issue: SskAiIssue }) {
   const href = getIssuePath(issue);
   const art = editionArt(issue);
@@ -27,7 +37,7 @@ export function EditionCard({ issue }: { issue: SskAiIssue }) {
   return (
     <article className="card ssk-edition">
       <div className="ssk-edition__rule">
-        <span className="meta-pill">{editionLabel(issue)}</span>
+        <span className="meta-pill">Weekly No. {issue.edition.number}</span>
         <span className="ssk-edition__period">{issue.edition.periodLabel}</span>
       </div>
       {art ? (
@@ -50,9 +60,7 @@ export function EditionCard({ issue }: { issue: SskAiIssue }) {
       <p className="ssk-edition__byline">
         Published <time dateTime={issue.datePublished}>{formatLongDate(issue.datePublished)}</time>
         <span aria-hidden="true"> · </span>
-        {issue.monthly
-          ? `${issue.monthly.developments.length} developments`
-          : `${(issue.stories ?? []).length} ${(issue.stories ?? []).length === 1 ? "story" : "stories"}`}
+        {plural(issue.stories?.length ?? 0, "story", "stories")}
       </p>
       <Link className="inline-link" href={href}>
         <span>Read this edition</span>
@@ -62,111 +70,155 @@ export function EditionCard({ issue }: { issue: SskAiIssue }) {
   );
 }
 
-/** Newest first, one group per month the edition's week ends in. */
-function groupByMonth(issues: readonly SskAiIssue[]) {
-  const groups: { key: string; label: string; issues: SskAiIssue[] }[] = [];
-  for (const issue of issues) {
-    const key = issue.edition.periodEnd.slice(0, 7);
-    const last = groups[groups.length - 1];
-    if (last?.key === key) {
-      last.issues.push(issue);
-    } else {
-      const [year, month] = key.split("-").map(Number);
-      groups.push({ key, label: `${monthName(month)} ${year}`, issues: [issue] });
-    }
-  }
-  return groups;
+function EditionRow({ issue }: { issue: SskAiIssue }) {
+  const art = editionArt(issue);
+  const { number, periodLabel, periodStart, periodEnd } = issue.edition;
+  const briefs = issue.briefs?.items.length ?? 0;
+
+  return (
+    <HubItem
+      href={getIssuePath(issue)}
+      heading="h4"
+      title={displayTitle(issue.cardTitle)}
+      summary={issue.theme}
+      strong={`No. ${number}`}
+      details={[
+        // The month heading above already gives the year.
+        periodLabel.replace(/, \d{4}$/, ""),
+        plural(issue.stories?.length ?? 0, "story", "stories") + (briefs ? `, ${plural(briefs, "brief", "briefs")}` : ""),
+      ]}
+      media={
+        art ? (
+          <Image src={art.src} alt="" width={art.width} height={art.height} sizes="(max-width: 639px) 104px, 176px" />
+        ) : (
+          <HubPanel
+            month={getMonthKey(issue)}
+            days={[Number(periodStart.slice(8)), Number(periodEnd.slice(8))]}
+            title={`No. ${number}`}
+          />
+        )
+      }
+    />
+  );
 }
 
-/** Months open from the newest until at least this many editions show; the rest start closed. */
-const EDITIONS_IN_VIEW = 5;
+/** Every edition before the lead one, by the month it covers, newest first. */
+function EditionList({ issues }: { issues: readonly SskAiIssue[] }) {
+  const months = new Map<string, SskAiIssue[]>();
+  for (const issue of issues) {
+    const key = getMonthKey(issue);
+    months.set(key, [...(months.get(key) ?? []), issue]);
+  }
 
-function EarlierEditions({ issues }: { issues: readonly SskAiIssue[] }) {
-  const groups = groupByMonth(issues);
   return (
-    <section className="hub-index__section" aria-labelledby="ssk-archive-title">
+    <section className="hub-stories" aria-labelledby="ssk-archive-title">
       <div className="container">
-        <h2 id="ssk-archive-title" className="hub-heading">
-          Earlier editions
-        </h2>
-        <FoldMemory name="tech-news">
-          {groups.map((group, index) => {
-            const shownBefore = groups.slice(0, index).reduce((total, { issues: list }) => total + list.length, 0);
-            return (
-              <details className="hub-fold" key={group.key} data-fold={group.key} open={shownBefore < EDITIONS_IN_VIEW}>
-                <summary>
-                  <h3>{group.label}</h3>
-                  <span className="hub-fold__count">
-                    {group.issues.length} {group.issues.length === 1 ? "edition" : "editions"}
-                  </span>
-                </summary>
-                <ul className="hub-items list-reset">
-                  {group.issues.map((issue) => {
-                    const stories = issue.stories?.length ?? 0;
-                    return (
-                      <HubItem
-                        key={issue.slug}
-                        href={getIssuePath(issue)}
-                        title={displayTitle(issue.cardTitle)}
-                        label={issue.edition.periodLabel}
-                        summary={issue.theme}
-                        count={`${stories} ${stories === 1 ? "story" : "stories"}`}
-                        level={4}
-                      />
-                    );
-                  })}
-                </ul>
-              </details>
-            );
-          })}
-        </FoldMemory>
+        <HubListHead
+          id="ssk-archive-title"
+          search="tech-news"
+          title="Earlier editions"
+          status={`${plural(issues.length, "edition", "editions")}, newest first`}
+        />
+        <HubMonths>
+          {[...months].map(([month, editions], index) => (
+            // Native <details>: folded months are still in the page for search engines and find-in-page.
+            <details className="hub-fold" key={month} data-month={month} open={index < OPEN_MONTHS} suppressHydrationWarning>
+              <summary>
+                <h3 className="hub-fold__title">{formatMonthRange(month, month)}</h3>
+                <span className="hub-fold__count">{plural(editions.length, "edition", "editions")}</span>
+              </summary>
+              <ul className="hub-rows list-reset">
+                {editions.map((issue) => (
+                  <EditionRow key={issue.slug} issue={issue} />
+                ))}
+              </ul>
+            </details>
+          ))}
+        </HubMonths>
+        <p className="hub-after">
+          Looking for month-end recaps? <Link href={MONTHLY_PATH}>Browse Monthly Reviews</Link>
+        </p>
       </div>
     </section>
   );
 }
 
-/** Reference material, closed by default: this month's plan and the weekly publishing rules. */
-function PublishingSchedule({ year, month, windows }: { year: number; month: number; windows: PlannedEdition[] }) {
+/** The publishing rhythm and this month's plan, folded: useful to know, never in the way. */
+function PublishingNotes({ year, month, windows }: { year: number; month: number; windows: readonly PlannedEdition[] }) {
   return (
-    <section className="hub-index__section" aria-labelledby="ssk-cadence-title">
+    <section className="hub-notes" aria-labelledby="ssk-cadence-title">
       <div className="container">
-        <details className="hub-fold hub-fold--lone">
+        <details className="hub-fold hub-fold--notes">
           <summary>
-            <h2 id="ssk-cadence-title">Publishing schedule</h2>
+            <h2 id="ssk-cadence-title" className="hub-fold__title">
+              How this desk publishes
+            </h2>
           </summary>
-          <h3 id="ssk-calendar-title" className="hub-fold__title">
-            {monthName(month)} {year}
-          </h3>
-          <ol className="hub-plan list-reset">
-            {windows.map((window) => (
-              <li key={`${window.kind}-${window.index}`}>
-                <span>{window.periodLabel}</span>
-                <span>
-                  {window.slug && window.title ? (
-                    <Link href={`${TECH_NEWS.path}/${window.slug}`}>{displayTitle(window.title)}</Link>
-                  ) : (
-                    "Not written yet"
-                  )}
-                </span>
-                <span>
-                  {window.status === "published"
-                    ? `Published ${formatLongDate(window.publishedOn ?? window.publishOn)}`
-                    : `Due ${formatLongDate(window.publishOn)}`}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <h3 className="hub-fold__title">Every month</h3>
-          <dl className="hub-rules">
-            {WEEKLY_CADENCE_RULES.map((rule) => (
-              <div key={rule.window}>
-                <dt>{rule.window}</dt>
-                <dd>
-                  <strong>{rule.publishes}</strong> {rule.note}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="hub-notes__body">
+            <div>
+              <p>
+                {TECH_NEWS.tagline}. {TECH_NEWS.blurb}
+              </p>
+              <table className="hub-table">
+                <caption>
+                  News is collected while its window runs and goes out the morning after the window closes, the way a
+                  paper dates an edition rather than a feed timestamping a post.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Coverage window</th>
+                    <th scope="col">Publishes</th>
+                    <th scope="col">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {WEEKLY_CADENCE_RULES.map((rule) => (
+                    <tr key={rule.window}>
+                      <th scope="row">{rule.window}</th>
+                      <td>{rule.publishes}</td>
+                      <td>{rule.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <h3 id="ssk-calendar-title" className="hub-notes__title">
+                {monthName(month)} {year} desk
+              </h3>
+              <p>
+                Every window this month, and what is filling it. A window stays marked scheduled until its edition is
+                written — nothing is auto-generated.
+              </p>
+              <ol className="hub-plan list-reset">
+                {windows.map((window) => {
+                  const published = window.status === "published";
+                  return (
+                    <li key={window.index}>
+                      <p className="hub-plan__window">
+                        <strong>{window.label}</strong> <span>{window.periodLabel}</span>
+                      </p>
+                      <p>
+                        <span className="hub-plan__status" data-status={window.status}>
+                          {published ? "Published" : "Scheduled"}
+                        </span>{" "}
+                        {published
+                          ? formatLongDate(window.publishedOn ?? window.publishOn)
+                          : `for ${formatLongDate(window.publishOn)}`}
+                      </p>
+                      {window.slug && window.title ? (
+                        <Link href={`${TECH_NEWS.path}/${window.slug}`} prefetch={false}>
+                          {displayTitle(window.title)}
+                        </Link>
+                      ) : (
+                        <p>Awaiting the edition for this window.</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </div>
         </details>
       </div>
     </section>
@@ -178,32 +230,36 @@ export function TechNewsDesk({
   plan,
   calendar,
 }: {
+  /** Weekly editions, newest first. */
   issues: readonly SskAiIssue[];
   plan: { year: number; month: number; windows: PlannedEdition[] };
   calendar: { months: MonthCalendar[]; initialIndex: number; initialSelected: string | null };
 }) {
-  const [latest, ...previous] = issues;
+  const [latest, ...earlier] = issues;
+  const about = HUB_SECTIONS.find(({ id }) => id === "tech-news")?.about ?? TECH_NEWS.tagline;
 
   return (
-    <main id="main-content" className="page-shell ssk-page ssk-hub hub-index">
-      <HubIndexHead
+    <main id="main-content" className="page-shell ssk-page hub-page">
+      <HubOpening
         title={TECH_NEWS.name}
-        tagline={TECH_NEWS.tagline}
-        search={{ section: "tech-news", label: "Search Tech News" }}
+        line={about}
+        count={`${plural(issues.length, "weekly edition", "weekly editions")}, ${formatMonthRange(getMonthKey(issues[issues.length - 1]), getMonthKey(latest))}`}
       />
-      {latest ? <LeadEdition issue={latest} headingId="ssk-front-title" /> : null}
-      {previous.length > 0 ? <EarlierEditions issues={previous} /> : null}
-      <section className="hub-index__section" aria-labelledby="ssk-newsroom-title">
+      <LeadEdition issue={latest} titleId="ssk-front-title" onField />
+      {earlier.length > 0 ? <EditionList issues={earlier} /> : null}
+      <section className="hub-dates" aria-labelledby="ssk-newsroom-title">
         <div className="container">
           <h2 id="ssk-newsroom-title" className="hub-heading">
             Browse by date
           </h2>
-          <p className="hub-index__note">Pick a day to open its news. Days without an edition yet show when it is due.</p>
+          <p className="hub-dates__note">
+            Pick a day to open its story. A day without one opens that week&rsquo;s edition.
+          </p>
           <NewsroomCalendar {...calendar} />
         </div>
       </section>
-      <PublishingSchedule {...plan} />
-      <HubSubscribe />
+      <PublishingNotes {...plan} />
+      <HubAbout />
     </main>
   );
 }

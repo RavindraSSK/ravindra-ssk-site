@@ -31,6 +31,12 @@ the interactive replay. The August–October reviews used to live at
 `/ssk-ai/tech-news/<slug>`; those URLs are 308-redirected in `next.config.js`
 (`MIGRATED_MONTHLY_REVIEWS`), so keep that list in sync if a monthly slug changes.
 
+The Monthly Reviews page leads with the newest entry of that archive and works out its
+month range from it, so a new review needs no change there. An entry can name its
+interactive `replay` (November has one): the link and the mention in the page description
+show while it is the latest. A month without cover art
+gets a drawn panel (`HubPanel`), and so does a weekly edition in the Tech News list.
+
 The rules live in `lib/ssk-ai/schedule.ts` (`CADENCE_RULES`, `getMonthEditionWindows`).
 They are pure date arithmetic in UTC with no reference to the current clock, so the
 desk page renders identically on every build.
@@ -182,8 +188,8 @@ The other desk, `/ssk-ai/tech-content`, is long-form and has no schedule. Its in
 driven by `lib/ssk-ai/tech-content.ts` and each article body is static HTML in
 `ssk-ai/tech-content/<slug>.html`. To add one: write the HTML (copy the structure of an
 existing file — the app only reads what is inside `<main>`), add the entry to
-`techContentArticles`, and the index card, route, metadata, JSON-LD, and sitemap entry
-follow from it.
+`techContentArticles`, and the index row, route, metadata, JSON-LD, and sitemap entry
+follow from it. The entry marked `featured` leads the page; without one the newest does.
 
 ## Which hub address to use
 

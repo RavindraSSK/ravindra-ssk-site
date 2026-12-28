@@ -17,9 +17,7 @@ import { Search, X } from "lucide-react";
 
 import {
   countFacets,
-  displayTitle,
   earlierStories,
-  highlight,
   isSearch,
   searchHub,
   type HubEntry,
@@ -27,6 +25,8 @@ import {
   type HubFacets,
   type HubSearchData,
 } from "@/lib/hub-search";
+import { LogoTrace } from "@/components/ssk-ai/hub-trace";
+import { StoryRow } from "@/components/ssk-ai/story-row";
 import { getLoadedHubSearch, loadHubSearch } from "@/lib/hub-search-client";
 import { HUB_PATH, HUB_SEARCH_ID, HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
 
@@ -85,54 +85,6 @@ function AddressBar({ onChange }: { onChange: (params: URLSearchParams) => void 
   const params = useSearchParams();
   useLayoutEffect(() => onChange(new URLSearchParams(params.toString())), [params, onChange]);
   return null;
-}
-
-function Marked({ text, query, fuzzy }: { text: string; query: string; fuzzy: boolean }) {
-  if (!query) return text;
-  return highlight(text, query, fuzzy).map((part, index) =>
-    part.hit ? <mark key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>,
-  );
-}
-
-function StoryRow({
-  entry,
-  query,
-  fuzzy,
-  topicNames,
-}: {
-  entry: HubEntry;
-  query: string;
-  fuzzy: boolean;
-  topicNames: ReadonlyMap<string, string>;
-}) {
-  // A monthly development is dated by its month, not by the day it is sorted under.
-  const monthOnly = !/\d,/.test(entry.dateLabel);
-  return (
-    <li className="hub-row" data-hub-section={entry.section}>
-      <time className="hub-row__date" dateTime={monthOnly ? undefined : entry.date}>
-        {entry.dateLabel}
-      </time>
-      <div className="hub-row__main">
-        <h3 className="hub-row__title">
-          <Link href={entry.href} prefetch={false}>
-            <Marked text={displayTitle(entry.title)} query={query} fuzzy={fuzzy} />
-          </Link>
-        </h3>
-        {entry.summary ? (
-          <p className="hub-row__summary">
-            <Marked text={entry.summary} query={query} fuzzy={fuzzy} />
-          </p>
-        ) : null}
-      </div>
-      <p className="hub-row__meta">
-        <span className="hub-row__edition">
-          <span className="sr-only">{HUB_SECTIONS.find(({ id }) => id === entry.section)?.name}: </span>
-          {entry.edition}
-        </span>
-        <span className="hub-row__topics">{entry.topics.map((topic) => topicNames.get(topic)).join(", ")}</span>
-      </p>
-    </li>
-  );
 }
 
 function FilterSelect({
@@ -205,7 +157,7 @@ export function HubExplorer({
   const focusRow = useRef<number | null>(null);
   /** Where a reloaded page was, until its rows are back. */
   const scrollBack = useRef<number | null>(null);
-  /** A control to hold still on screen while the lead edition above it folds or unfolds. */
+  /** A control to hold still on screen while something above it folds or unfolds. */
   const hold = useRef<{ control: HTMLElement; top: number } | null>(null);
 
   const topicNames = useMemo(() => new Map(facets.topics.map(({ id, label }) => [id, label])), [facets]);
@@ -310,8 +262,14 @@ export function HubExplorer({
     rememberRows(forView, amount);
   };
 
+  /** The opening shrinks and the lead edition leaves while a search is on; keep the control in use where it is. */
+  const holdStill = (control: HTMLElement | null) => {
+    if (control) hold.current = { control, top: control.getBoundingClientRect().top };
+  };
+
   const type = (q: string) => {
     const next = { ...view, q };
+    holdStill(input.current);
     setView(next);
     openRows(FIRST_ROWS, next);
     load();
@@ -323,7 +281,7 @@ export function HubExplorer({
 
   const filter = (changes: Partial<View>, control?: HTMLElement) => {
     const next = { ...view, ...changes };
-    if (control) hold.current = { control, top: control.getBoundingClientRect().top };
+    holdStill(control ?? input.current);
     setView(next);
     openRows(FIRST_ROWS, next);
     write(next, "push");
@@ -338,7 +296,10 @@ export function HubExplorer({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!query) return;
+    if (!query) {
+      input.current?.focus();
+      return;
+    }
     write(view, "push");
     // Moves on to the results, and closes the keyboard on a phone.
     heading.current?.focus();
@@ -364,8 +325,6 @@ export function HubExplorer({
   const counts = useMemo(() => (data ? countFacets(data, query, view) : facets), [data, query, view, facets]);
   const matches = data || active ? (result?.entries.length ?? 0) : total;
   const visible = result?.entries.slice(0, rows) ?? [];
-  // When every row is from one section, its color would tell the reader nothing.
-  const mixed = visible.some((entry) => entry.section !== visible[0].section);
   const fuzzy = result?.fuzzy ?? false;
 
   const showMore = () => {
@@ -395,14 +354,14 @@ export function HubExplorer({
         <AddressBar onChange={readAddress} />
       </Suspense>
 
-      <section className="hub-open" aria-label="Search the hub">
-        <div className="container">
+      <section className="hub-open hub-open--home hub-field" aria-label="Search the hub" data-results={active ? "" : undefined}>
+        <div className="container hub-open__body">
           {masthead}
+          <LogoTrace />
           <form className="hub-search hub-needs-js" role="search" action={HUB_PATH} onSubmit={submit}>
             <label className="sr-only" htmlFor={HUB_SEARCH_ID}>
               Search every story
             </label>
-            <Search className="hub-search__icon" size={22} aria-hidden="true" />
             <input
               ref={input}
               id={HUB_SEARCH_ID}
@@ -423,7 +382,7 @@ export function HubExplorer({
                 aria-label="Clear the search text"
                 onClick={() => {
                   filter({ q: "" });
-                  input.current?.focus();
+                  input.current?.focus({ preventScroll: true });
                 }}
               >
                 <X size={20} aria-hidden="true" />
@@ -433,6 +392,10 @@ export function HubExplorer({
                 Try GPT-6, robotics or Claude Haiku
               </span>
             )}
+            <button className="hub-button hub-search__go" type="submit">
+              <Search size={20} aria-hidden="true" />
+              <span>Search</span>
+            </button>
           </form>
           <div className="hub-topics hub-needs-js" role="group" aria-label="Topics" ref={topics}>
             {counts.topics.map((topic) => (
@@ -441,7 +404,7 @@ export function HubExplorer({
                 type="button"
                 className="hub-topic"
                 aria-pressed={view.topic === topic.id}
-                onClick={() => filter({ topic: view.topic === topic.id ? "" : topic.id })}
+                onClick={(event) => filter({ topic: view.topic === topic.id ? "" : topic.id }, event.currentTarget)}
               >
                 {topic.label} <span className="hub-topic__count" data-waiting={loading ? "" : undefined}>{topic.count}</span>
               </button>
@@ -504,7 +467,7 @@ export function HubExplorer({
 
           {visible.length > 0 ? (
             // A click may come before the typing pause ends; save the search first so Back finds it.
-            <ol className="hub-rows list-reset" data-mixed={mixed ? "" : undefined} ref={list} onClickCapture={() => write(view, written.current ? "replace" : "push")}>
+            <ol className="hub-rows list-reset" ref={list} onClickCapture={() => write(view, written.current ? "replace" : "push")}>
               {visible.map((entry) => (
                 <StoryRow key={entry.href} entry={entry} query={query} fuzzy={fuzzy} topicNames={topicNames} />
               ))}

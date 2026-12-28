@@ -8,8 +8,8 @@ import { Search } from "lucide-react";
 import { HUB_PATH, HUB_SEARCH_ID, HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
 
 /**
- * Wraps every hub page: one slim section bar under the site header, and the
- * `data-hub-section` attribute that gives the page its section color (ssk-hub.css).
+ * Wraps every hub page: one slim section bar under the site header. The
+ * hub's colors and shapes are the tokens at the top of ssk-hub.css.
  */
 export function HubFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -34,14 +34,14 @@ export function HubFrame({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="hub-frame" data-hub-section={section?.id ?? "home"}>
+    <div className="hub-frame">
       <nav className="hub-nav" aria-label="SSK AI Hub">
         <div className="container hub-nav__inner">
           <ul className="hub-nav__list list-reset" ref={scroller}>
             {items.map((item) => {
               const active = item.id === (section?.id ?? "home");
               return (
-                <li key={item.id} data-hub-section={item.id}>
+                <li key={item.id}>
                   <Link
                     className="hub-nav__link"
                     href={item.path}

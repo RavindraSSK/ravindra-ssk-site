@@ -87,6 +87,16 @@ export function formatPeriodLabel(periodStart: string, periodEnd: string) {
   return `${monthName(startMonth)} ${startDay}, ${startYear} – ${monthName(endMonth)} ${endDay}, ${endYear}`;
 }
 
+/** "August–November 2026", "November 2026 – January 2027", or "August 2026" when both are the same "YYYY-MM". */
+export function formatMonthRange(first: string, last: string, joiner: "–" | " to " = "–") {
+  const [startYear, startMonth] = first.split("-").map(Number);
+  const [endYear, endMonth] = last.split("-").map(Number);
+  const end = `${monthName(endMonth)} ${endYear}`;
+  if (first === last) return end;
+  if (startYear === endYear) return `${monthName(startMonth)}${joiner}${end}`;
+  return `${monthName(startMonth)} ${startYear}${joiner === "–" ? " – " : joiner}${end}`;
+}
+
 /** "August 12, 2026" */
 export function formatLongDate(isoDate: string) {
   const [year, month, day] = isoDate.split("-").map(Number);

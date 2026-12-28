@@ -6,9 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 
+import { displayTitle } from "@/lib/hub-search";
 import type { DayCell, MonthCalendar } from "@/lib/ssk-ai/calendar";
 import { WEEKDAY_LABELS } from "@/lib/ssk-ai/calendar";
-import { formatLongDate } from "@/lib/ssk-ai/schedule";
+import { daysInMonth, formatLongDate } from "@/lib/ssk-ai/schedule";
 
 /**
  * The newsroom calendar. Click a day and it takes you to the news for that day:
@@ -39,23 +40,18 @@ export function NewsroomCalendar({
   const [today, setToday] = useState<string | null>(null);
   const [focusDay, setFocusDay] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
-  const pendingFocus = useRef<string | null>(null);
+  /** A day to focus in a month that is not on screen yet. */
+  const nextFocus = useRef<string | null>(null);
 
-  const takeFocus = useCallback(() => {
-    const day = gridRef.current?.querySelector<HTMLElement>(`[data-iso="${pendingFocus.current}"]`);
+  // The new month's grid mounts only once the old one has left, so a move across months
+  // hands the focus over here; otherwise it would fall back to the page body.
+  const attachGrid = useCallback((grid: HTMLDivElement | null) => {
+    gridRef.current = grid;
+    const day = nextFocus.current ? grid?.querySelector<HTMLElement>(`[data-iso="${nextFocus.current}"]`) : null;
     if (!day) return;
-    pendingFocus.current = null;
-    day.focus();
+    nextFocus.current = null;
+    day.focus({ preventScroll: true });
   }, []);
-
-  // A new month's grid mounts only after the old one has animated out, so focus waits for it.
-  const attachGrid = useCallback(
-    (node: HTMLDivElement | null) => {
-      gridRef.current = node;
-      if (node) takeFocus();
-    },
-    [takeFocus],
-  );
 
   const month = months[index];
 
@@ -103,12 +99,6 @@ export function NewsroomCalendar({
     setIndex((value) => Math.min(months.length - 1, Math.max(0, value + delta)));
   }
 
-  function focusIso(iso: string) {
-    setFocusDay(iso);
-    pendingFocus.current = iso;
-    requestAnimationFrame(takeFocus);
-  }
-
   function moveFocus(fromIso: string, deltaDays: number) {
     const [y, m, d] = fromIso.split("-").map(Number);
     const target = new Date(Date.UTC(y, m - 1, d + deltaDays));
@@ -121,20 +111,24 @@ export function NewsroomCalendar({
     );
     if (targetIndex === -1) return;
 
-    if (targetIndex !== index) {
-      setDirection(targetIndex > index ? 1 : -1);
-      setIndex(targetIndex);
-    }
     setSelected(iso);
-    focusIso(iso);
+    setFocusDay(iso);
+    if (targetIndex === index) {
+      gridRef.current?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)?.focus();
+      return;
+    }
+    nextFocus.current = iso;
+    setDirection(targetIndex > index ? 1 : -1);
+    setIndex(targetIndex);
   }
 
-  /** The same day one month over, or that month's last day when it is shorter. */
+  /** Page Up and Page Down: the same day of the neighbouring month, or its last day. */
   function moveMonth(fromIso: string, delta: number) {
+    const target = months[index + delta];
+    if (!target) return;
     const [y, m, d] = fromIso.split("-").map(Number);
-    const lastDay = new Date(Date.UTC(y, m + delta, 0)).getUTCDate();
-    const target = Date.UTC(y, m - 1 + delta, Math.min(d, lastDay));
-    moveFocus(fromIso, Math.round((target - Date.UTC(y, m - 1, d)) / 86_400_000));
+    const day = Math.min(d, daysInMonth(target.year, target.month));
+    moveFocus(fromIso, (Date.UTC(target.year, target.month - 1, day) - Date.UTC(y, m - 1, d)) / 86_400_000);
   }
 
   function onGridKeyDown(event: React.KeyboardEvent) {
@@ -186,7 +180,7 @@ export function NewsroomCalendar({
 
   return (
     <div className="ssk-newsroom">
-      <div className="ssk-newsroom__calendar card">
+      <div className="ssk-newsroom__calendar">
         <div className="ssk-newsroom__toolbar">
           <div className="ssk-newsroom__month" aria-live="polite">
             <AnimatePresence mode="wait" initial={false}>
@@ -211,19 +205,20 @@ export function NewsroomCalendar({
               type="button"
               className="ssk-newsroom__nav-button"
               onClick={() => page(-1)}
-              disabled={index === 0}
+              // Not `disabled`: that would drop the focus of whoever just pressed it.
+              aria-disabled={index === 0}
               aria-label="Previous month"
             >
-              <ChevronLeft size={17} aria-hidden="true" />
+              <ChevronLeft size={20} aria-hidden="true" />
             </button>
             <button
               type="button"
               className="ssk-newsroom__nav-button"
               onClick={() => page(1)}
-              disabled={index === months.length - 1}
+              aria-disabled={index === months.length - 1}
               aria-label="Next month"
             >
-              <ChevronRight size={17} aria-hidden="true" />
+              <ChevronRight size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -309,7 +304,7 @@ export function NewsroomCalendar({
         </div>
       </div>
 
-      <aside className="ssk-newsroom__brief card" aria-label="Day brief" aria-live="polite">
+      <aside className="ssk-newsroom__brief" aria-label="Day brief" aria-live="polite">
         {selectedCell ? (
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -361,7 +356,7 @@ export function NewsroomCalendar({
               ) : null}
               {selectedCell.editionTitle ? (
                 <p className="ssk-newsroom__brief-edition">
-                  In <strong>{selectedCell.editionTitle}</strong> · {selectedCell.timing}
+                  In <strong>{displayTitle(selectedCell.editionTitle)}</strong> · {selectedCell.timing}
                 </p>
               ) : null}
             </motion.div>

@@ -16,9 +16,14 @@ export type MonthlyArchiveEntry = {
   path: string;
   datePublished: string;
   summary: string;
+  /** The review's own first paragraph, for when it leads the page. */
+  intro: string;
   stats: readonly { value: string; label: string }[];
   art: { src: string; width: number; height: number; alt: string } | null;
+  /** What the review comes with, as search keywords. */
   badges: readonly string[];
+  /** Its interactive replay, when it has one; linked while it is the latest review. */
+  replay?: string;
 };
 
 /** Branded November artwork (exact SSK monogram composited). Rendered only once the files exist. */
@@ -66,9 +71,11 @@ export function getMonthlyArchive(): MonthlyArchiveEntry[] {
     path: NOVEMBER_PATH,
     datePublished: "2026-12-01",
     summary: novemberIntro[0],
+    intro: novemberIntro[0],
     stats: NOVEMBER_STATS,
     art: availableArt(NOVEMBER_ART.hero),
     badges: ["Interactive replay", "AI Model Finder"],
+    replay: `${NOVEMBER_PATH}#replay`,
   };
 
   const older = getMonthlyIssues().map((issue): MonthlyArchiveEntry => {
@@ -81,6 +88,7 @@ export function getMonthlyArchive(): MonthlyArchiveEntry[] {
       path: getMonthlyPath(issue),
       datePublished: issue.datePublished,
       summary: issue.theme,
+      intro: issue.monthly?.intro[0] ?? issue.theme,
       stats: issue.monthly?.atAGlance ?? [],
       art: art && isEditorialImageAvailable(art.src) ? { src: art.src, width: art.width, height: art.height, alt: art.alt } : null,
       badges: ["Month in review"],

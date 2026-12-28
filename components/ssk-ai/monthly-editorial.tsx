@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
-import Link from "next/link";
 
 import { developmentAnchor } from "@/lib/ssk-ai/anchors";
-import type { MonthlyArchiveEntry } from "@/lib/ssk-ai/monthly/archive";
 import { beyondModels, novemberClosing, novemberIntro, novemberStories } from "@/lib/ssk-ai/monthly/november-2026";
 
 type StoryProps = {
@@ -69,31 +66,5 @@ export function NovemberEditorial({ actions }: { actions?: ReactNode }) {
       <p>{novemberClosing}</p>
       {actions}
     </div>
-  );
-}
-
-/** Artwork for an archive card, or a typographic panel when a month has no cover. */
-export function MonthArt({ entry, sizes, priority = false }: { entry: MonthlyArchiveEntry; sizes: string; priority?: boolean }) {
-  if (entry.art) {
-    return (
-      <Image
-        src={entry.art.src}
-        alt=""
-        width={entry.art.width}
-        height={entry.art.height}
-        sizes={sizes}
-        preload={priority}
-        loading={priority ? "eager" : "lazy"}
-        className="ssk-month-card__img"
-      />
-    );
-  }
-  const [monthWord, year] = entry.label.split(" ");
-  return (
-    <span className="ssk-month-card__panel" aria-hidden="true">
-      <span className="ssk-month-card__panel-kicker">SSK AI Hub · Month in review</span>
-      <span className="ssk-month-card__panel-month">{monthWord}</span>
-      <span className="ssk-month-card__panel-year">{year}</span>
-    </span>
   );
 }

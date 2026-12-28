@@ -1,18 +1,13 @@
+import { LeadItem } from "@/components/ssk-ai/hub-lead";
+import { HubAbout, HubItem, HubListHead, HubOpening } from "@/components/ssk-ai/hub-section-page";
 import Link from "next/link";
 
-import { HubIndexHead, HubItem, HubSubscribe } from "@/components/ssk-ai/hub-index";
-import { SSK_AI_HUB, TECH_CONTENT, type TechContentArticle } from "@/lib/ssk-ai";
+import { TECH_CONTENT, type TechContentArticle } from "@/lib/ssk-ai";
+import { monthName } from "@/lib/ssk-ai/schedule";
 
-const articlePath = (article: TechContentArticle) => `${TECH_CONTENT.path}/${article.slug}`;
-
-/** "Research note · GeoAI · 4 min read"; the hub's own name is not a topic, so it is left out. */
-const articleLabel = (article: TechContentArticle) =>
-  [article.kind, article.topic, article.meta].filter((part) => !part.startsWith(SSK_AI_HUB.name)).join(" · ");
-
-function ArticleImage({ article, eager = false }: { article: TechContentArticle; eager?: boolean }) {
+/** These covers are pre-sized .webp files, served as they are: the image optimizer would only add a step. */
+function Cover({ article, eager = false }: { article: TechContentArticle; eager?: boolean }) {
   return (
-    // The covers are already sized .webp files, so they skip the image optimizer.
-    // The title link carries the name, so the picture has no text of its own.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={article.image.src}
@@ -26,60 +21,67 @@ function ArticleImage({ article, eager = false }: { article: TechContentArticle;
   );
 }
 
+/** "Nov 2025", then the reading time when the article states one. */
+function articleDetails({ datePublished, meta }: TechContentArticle) {
+  const [year, month] = datePublished.split("-").map(Number);
+  return [`${monthName(month).slice(0, 3)} ${year}`, ...(/\bmin\b/.test(meta) ? [meta] : [])];
+}
+
 export function TechContentIndex({ articles }: { articles: readonly TechContentArticle[] }) {
   const lead = articles.find((article) => article.featured) ?? articles[0];
-  const rest = articles.filter((article) => article !== lead);
+  const others = articles.filter((article) => article !== lead);
+  const leadHref = `${TECH_CONTENT.path}/${lead.slug}`;
 
   return (
-    <main id="main-content" className="page-shell ssk-page hub-index">
-      <HubIndexHead
-        title={TECH_CONTENT.name}
-        tagline="Career guides, tutorials and research notes that stay useful"
-        search={{ section: "tech-content", label: "Search Tech Content" }}
-      />
+    <main id="main-content" className="page-shell ssk-page hub-page">
+      <HubOpening title={TECH_CONTENT.name} line={TECH_CONTENT.tagline} count={`${articles.length} articles`} />
 
-      {lead ? (
-        <section className="hub-lead" aria-labelledby="ssk-content-lead">
-          <div className="container hub-lead__grid hub-lead__grid--split">
-            <Link className="hub-lead__media" href={articlePath(lead)} aria-hidden="true" tabIndex={-1}>
-              <ArticleImage article={lead} eager />
-            </Link>
-            <div>
-              <p className="hub-lead__edition">
-                <strong>{lead.kind}</strong> <span>{lead.meta}</span>
-              </p>
-              <h2 id="ssk-content-lead" className="hub-lead__title">
-                <Link href={articlePath(lead)}>{lead.cardTitle}</Link>
-              </h2>
-              <p className="hub-lead__theme">{lead.cardCopy}</p>
-              <Link className="hub-button" href={articlePath(lead)}>
-                {lead.action}
-              </Link>
-            </div>
-          </div>
-        </section>
-      ) : null}
+      <LeadItem
+        titleId="ssk-content-lead"
+        href={leadHref}
+        media={<Cover article={lead} eager />}
+        label="Featured guide"
+        detail={lead.meta}
+        title={lead.cardTitle}
+        action={
+          <Link className="hub-button" href={leadHref}>
+            {lead.action}
+          </Link>
+        }
+      >
+        <p className="hub-lead__summary">{lead.cardCopy}</p>
+        <dl className="hub-facts">
+          {lead.facts
+            // The label above the title already says what type it is.
+            .filter(({ label }) => label !== "Type")
+            .map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+        </dl>
+      </LeadItem>
 
-      <section className="hub-index__section" aria-labelledby="ssk-content-all">
+      <section className="hub-stories" aria-labelledby="ssk-content-all">
         <div className="container">
-          <h2 id="ssk-content-all" className="hub-heading">
-            More articles
-          </h2>
-          <ul className="hub-items hub-items--first list-reset">
-            {rest.map((article) => (
+          <HubListHead id="ssk-content-all" search="tech-content" title="More articles" status={`${others.length} articles, newest first`} />
+          <ul className="hub-rows list-reset">
+            {others.map((article) => (
               <HubItem
                 key={article.slug}
-                href={articlePath(article)}
+                href={`${TECH_CONTENT.path}/${article.slug}`}
+                media={<Cover article={article} />}
                 title={article.cardTitle}
-                label={articleLabel(article)}
                 summary={article.cardCopy}
-                media={<ArticleImage article={article} />}
+                strong={article.kind}
+                details={articleDetails(article)}
               />
             ))}
           </ul>
         </div>
       </section>
-      <HubSubscribe />
+      <HubAbout />
     </main>
   );
 }
