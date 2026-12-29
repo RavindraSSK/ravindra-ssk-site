@@ -1,0 +1,722 @@
+/**
+ * SSK AI Hub tools: the AI Model Finder. Colors, corners and the cut come from the --hub-*
+ * tokens in ssk-hub.css, so both themes and any later theme need no change here.
+ */
+
+.finder-page {
+  --line: color-mix(in srgb, var(--hub-ink) 45%, var(--hub-page));
+}
+
+.finder-parts ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  border-block: 1px solid var(--hub-rule);
+}
+
+.finder-parts a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--hub-accent);
+  font-weight: 700;
+}
+
+.finder-parts a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.finder-part {
+  padding-top: clamp(2.75rem, 6vw, 4.5rem);
+  scroll-margin-top: 5rem;
+}
+
+.finder-part#find {
+  padding-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.finder-part > h2 {
+  margin: 0;
+  color: var(--hub-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.finder-part > h2.sr-only {
+  margin: -1px;
+}
+
+.finder-part > h3 {
+  margin: 2.75rem 0 1.25rem;
+  color: var(--hub-ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.finder-part p {
+  margin: 0;
+  color: var(--hub-ink);
+  line-height: 1.6;
+}
+
+.finder-part .finder-part__intro {
+  max-width: 44rem;
+  margin: 0.75rem 0 1.75rem;
+  color: var(--hub-muted);
+  font-size: 1.05rem;
+}
+
+.finder-part .finder-part__note {
+  max-width: 44rem;
+  margin-top: 1.25rem;
+  color: var(--hub-muted);
+}
+
+.finder-page .hub-data {
+  font-variant-numeric: tabular-nums;
+}
+
+.finder-page .hub-data small {
+  display: block;
+  color: var(--hub-muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------- questions, answer */
+
+.finder {
+  display: grid;
+  gap: 2rem;
+}
+
+.finder__ask {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+
+.finder__answer {
+  min-width: 0;
+  scroll-margin-top: 5rem;
+}
+
+.finder-ask {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.finder-ask legend {
+  margin-bottom: 0.6rem;
+  padding: 0;
+  color: var(--hub-ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.finder-ask__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.finder-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+/* The real radio or checkbox stays on top of the button, invisible, so it keeps its keys. */
+.finder-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.finder-option > span {
+  display: grid;
+  align-content: center;
+  height: 100%;
+  min-height: 48px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--hub-corner);
+  color: var(--hub-ink);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.finder-option small {
+  color: var(--hub-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.finder-option:hover > span {
+  border-color: var(--hub-accent);
+  box-shadow: inset 0 0 0 1px var(--hub-accent);
+}
+
+.finder-option input:checked + span {
+  border-color: var(--hub-action);
+  background: var(--hub-action);
+  color: var(--hub-action-ink);
+}
+
+.finder-option input:checked + span small {
+  color: inherit;
+}
+
+.finder-option input:focus-visible + span {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.finder-now {
+  position: sticky;
+  z-index: 2;
+  bottom: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  align-items: center;
+  min-height: 56px;
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--hub-page);
+  border-radius: var(--hub-corner);
+  background: var(--hub-field);
+  color: var(--hub-field-ink);
+  font-weight: 800;
+}
+
+/* The site's link hover would put cobalt on navy. */
+.hub-page a.finder-now:not(.hub-button):hover {
+  color: var(--hub-field-ink);
+}
+
+.finder-now span + span {
+  color: var(--hub-field-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The answer: the one solid field on the page, with the logo's cut corner. */
+
+.finder-pick {
+  --cut: 2.25rem;
+  padding: clamp(1.35rem, 3.5vw, 2.25rem);
+  border-radius: var(--hub-corner);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut) * 0.577), calc(100% - var(--cut)) 100%, 0 100%);
+}
+
+.finder-pick p {
+  color: var(--hub-ink);
+}
+
+.finder-pick .finder-pick__kicker {
+  color: var(--hub-accent);
+  font-weight: 700;
+}
+
+.finder-pick__name {
+  margin: 0.35rem 0 0;
+  color: var(--hub-ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5vw, 3.1rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.finder-pick .finder-pick__company {
+  margin-top: 0.6rem;
+  color: var(--hub-muted);
+}
+
+.finder-pick .finder-pick__brief {
+  max-width: 34rem;
+  margin-top: 1rem;
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+
+.finder-pick h4 {
+  margin: 1.5rem 0 0.3rem;
+  color: var(--hub-ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.finder-pick .finder-pick__alert {
+  margin-top: 1.25rem;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--hub-ink);
+}
+
+.finder-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.25rem;
+  margin: 1.5rem 0 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--hub-rule);
+}
+
+.finder-facts dt {
+  color: var(--hub-muted);
+  font-weight: 600;
+}
+
+.finder-facts dd {
+  margin: 0;
+  color: var(--hub-muted);
+}
+
+.finder-facts dt + dd {
+  color: var(--hub-ink);
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.finder-depth {
+  margin-top: 1.4rem;
+  border-block: 1px solid var(--hub-rule);
+}
+
+.finder-depth summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  color: var(--hub-accent);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.finder-depth summary::marker {
+  content: "";
+}
+
+.finder-depth summary::-webkit-details-marker {
+  display: none;
+}
+
+.finder-depth summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.finder-depth[open] summary::after {
+  content: "\2212";
+}
+
+.finder-depth dl {
+  margin: 0;
+  padding-bottom: 1.25rem;
+}
+
+.finder-depth dt {
+  margin-top: 1rem;
+  color: var(--hub-ink);
+  font-weight: 800;
+}
+
+.finder-depth dt:first-child {
+  margin-top: 0.25rem;
+}
+
+.finder-depth dd {
+  margin: 0.2rem 0 0;
+  color: var(--hub-ink);
+  line-height: 1.6;
+}
+
+.finder-depth code {
+  overflow-wrap: anywhere;
+}
+
+.finder-pick .finder-pick__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.finder-source,
+.finder-link {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hub-accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.finder-link__status:empty {
+  display: none;
+}
+
+/* Suggestions hang from one wire, each on its ring. */
+
+.finder-more {
+  margin-top: 2rem;
+}
+
+.finder-more h3 {
+  margin: 0 0 1rem;
+  color: var(--hub-ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.finder-more li {
+  position: relative;
+  padding: 0 0 1.5rem 2rem;
+}
+
+.finder-more li::before {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--hub-accent);
+  border-radius: 50%;
+}
+
+.finder-more li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(0.3rem + 16px);
+  bottom: -0.3rem;
+  left: 6.5px;
+  width: 3px;
+  background: var(--hub-rule);
+}
+
+.finder-more li:last-child {
+  padding-bottom: 0;
+}
+
+.finder-more .finder-more__label {
+  color: var(--hub-accent);
+  font-weight: 700;
+}
+
+.finder-more .finder-more__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  margin: 0.1rem 0 0.2rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.finder-more__name span {
+  color: var(--hub-muted);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------- the bill */
+
+.finder-bill {
+  display: grid;
+  gap: 2rem;
+}
+
+.finder-bill__fields {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.finder-bill__fields .hub-button {
+  justify-self: start;
+}
+
+.finder-field {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--hub-ink);
+}
+
+.finder-field label {
+  font-weight: 700;
+}
+
+.finder-field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--hub-corner);
+  background: var(--hub-page);
+  color: var(--hub-ink);
+  font: inherit;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.finder-field input::placeholder {
+  color: var(--hub-muted);
+  opacity: 1;
+}
+
+.finder-field input[aria-invalid] {
+  border: 2px dashed var(--hub-ink);
+}
+
+.finder-part .finder-bill__note {
+  margin-bottom: 0.75rem;
+  color: var(--hub-muted);
+}
+
+.finder-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--hub-rule);
+  color: var(--hub-ink);
+}
+
+.finder-bars__name {
+  font-weight: 700;
+}
+
+.finder-bars__cost {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.finder-bars__bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  background: var(--hub-rule);
+}
+
+.finder-bars__bar span {
+  display: block;
+  height: 100%;
+  background: var(--hub-accent);
+  transform-origin: left center;
+  transition: transform var(--transition-fast);
+}
+
+.finder-bars small {
+  grid-column: 1 / -1;
+  color: var(--hub-muted);
+  font-size: 0.95rem;
+}
+
+/* ----------------------------------------------------------- the changes */
+
+.finder-changes > .finder-field {
+  max-width: 30rem;
+}
+
+.finder-part .finder-changes__count {
+  margin: 0.75rem 0 0.5rem;
+  color: var(--hub-muted);
+}
+
+.finder-changes li {
+  display: grid;
+  gap: 0.5rem 2rem;
+  padding: 1.35rem 0;
+  border-top: 1px solid var(--hub-rule);
+}
+
+.finder-changes__date {
+  font-weight: 800;
+}
+
+.finder-changes__date span {
+  display: block;
+  color: var(--hub-accent);
+  font-weight: 700;
+}
+
+.finder-changes li[data-past] .finder-changes__date span {
+  color: var(--hub-muted);
+}
+
+.finder-changes h3 {
+  margin: 0 0 0.35rem;
+  color: var(--hub-ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.finder-changes div p {
+  max-width: 44rem;
+}
+
+/* ----------------------------------------------------- terms and method */
+
+.finder-terms {
+  display: grid;
+  gap: 0 3rem;
+  margin: 1.5rem 0 0;
+}
+
+.finder-terms > div {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--hub-rule);
+}
+
+.finder-terms dt {
+  color: var(--hub-ink);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.finder-terms dd {
+  margin: 0.35rem 0 0;
+  color: var(--hub-ink);
+  line-height: 1.6;
+}
+
+.finder-terms dd + dd {
+  color: var(--hub-muted);
+}
+
+.finder-method {
+  display: grid;
+  gap: 2rem 4rem;
+  margin-top: 1.25rem;
+}
+
+.finder-method p + p {
+  margin-top: 1rem;
+}
+
+.finder-method h3 {
+  margin: 0 0 0.75rem;
+  color: var(--hub-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.finder-method ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--hub-ink);
+}
+
+.finder-method li + li {
+  margin-top: 0.5rem;
+}
+
+.finder-method li a {
+  color: var(--hub-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.finder-part .finder-part__back {
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 700px) {
+  .finder-changes li {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+
+  .finder-terms {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 560px) {
+  .finder-ask__options[data-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .finder-now {
+    display: none;
+  }
+
+  .finder {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  .finder-bill {
+    grid-template-columns: 18rem minmax(0, 1fr);
+    gap: 3.5rem;
+  }
+
+  .finder-method {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}
+
+/* Numbers share a line on a phone, so the long table stays quick to scroll. */
+@media (max-width: 699px) {
+  .finder-page .hub-data tbody td:not(:last-child) {
+    display: inline-block;
+    margin-right: 1.25rem;
+  }
+}
+
+@media (max-width: 339px) {
+  .finder-ask__options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finder-bars__bar span {
+    transition: none;
+  }
+}
+
+/* Solid fills would vanish when a system theme sets its own colors. */
+@media (forced-colors: active) {
+  .finder-option input:checked + span,
+  .finder-bars__bar span {
+    forced-color-adjust: none;
+  }
+}

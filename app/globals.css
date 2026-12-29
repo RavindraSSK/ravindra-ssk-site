@@ -14,6 +14,7 @@
 @import "../theme-refresh.css";
 @import "../reader.css";
 @import "../ssk-read.css";
+@import "../ssk-tools.css";
 @import "../touch.css";
 
 .cert-modal__copy {

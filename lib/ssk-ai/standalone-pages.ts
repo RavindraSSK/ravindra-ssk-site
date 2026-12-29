@@ -11,9 +11,6 @@ export const FINDER_PATH = `${TOOLS_PATH}/ai-model-finder`;
 export function readReplayHtml(): string {
   return readFileSync(path.join(process.cwd(), "lib/ssk-ai/standalone/nov-2026/index.html"), "utf8");
 }
-export function readFinderHtml(): string {
-  return readFileSync(path.join(process.cwd(), "lib/ssk-ai/standalone/finder/index.html"), "utf8");
-}
 
 type ShareImage = { url: string; width: number; height: number; alt: string };
 
