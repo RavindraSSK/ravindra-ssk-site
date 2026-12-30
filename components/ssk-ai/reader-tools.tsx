@@ -3,6 +3,7 @@
 import { Bookmark, Headphones, Pause, Play, Square, History } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 
 import { landingLine } from "@/components/ssk-ai/reading-links";
 import { emptyLibrary, librarySnapshot, parseLibrary, subscribeLibrary, updateReading, type ReadingPosition } from "@/lib/ssk-ai/reading-library";
@@ -87,6 +88,7 @@ function ListenToArticle() {
   const index = useRef(0);
   const chunks = useRef<string[]>([]);
   const owned = useRef(false);
+  const currentUtterance = useRef<SpeechSynthesisUtterance | null>(null);
 
   useEffect(() => {
     const target = panel.current;
@@ -101,6 +103,7 @@ function ListenToArticle() {
       run.current += 1;
       if (owned.current && hasSpeech()) window.speechSynthesis.cancel();
       owned.current = false;
+      currentUtterance.current = null;
     };
     window.addEventListener("pagehide", stop);
     return () => { window.removeEventListener("pagehide", stop); stop(); };
@@ -110,6 +113,7 @@ function ListenToArticle() {
     run.current += 1;
     if (owned.current && hasSpeech()) window.speechSynthesis.cancel();
     owned.current = false;
+    currentUtterance.current = null;
   };
 
   const speak = (speed: number, restart = false) => {
@@ -125,6 +129,7 @@ function ListenToArticle() {
       if (token !== run.current) return;
       if (index.current >= chunks.current.length) {
         owned.current = false;
+        currentUtterance.current = null;
         setStatus("finished");
         setProgress({ current: chunks.current.length, total: chunks.current.length });
         return;
@@ -140,10 +145,12 @@ function ListenToArticle() {
       utterance.onerror = () => {
         if (token !== run.current) return;
         owned.current = false;
+        currentUtterance.current = null;
         setStatus("error");
       };
       setProgress({ current: index.current + 1, total: chunks.current.length });
       owned.current = true;
+      currentUtterance.current = utterance;
       try { window.speechSynthesis.speak(utterance); } catch { owned.current = false; setStatus("error"); }
     };
     setStatus("playing");
@@ -254,6 +261,7 @@ export function ReaderTools({ title, section, anchors }: { title: string; sectio
             <History size={18} aria-hidden="true" /> Resume reading · {Math.round(entry.position.fraction * 100)}%
           </button>
         ) : null}
+        {entry ? <Link className="hub-reader-button" href="/ssk-ai#reader-library-title">Reading list</Link> : null}
       </div>
       <ListenToArticle />
       <p className="hub-reader-note" role="status">{note}</p>
