@@ -21,6 +21,7 @@ import { SourceNote, StorySection } from "@/components/ssk-ai/story";
 import { getIssueNeighbours, getKeepReadingForIssue } from "@/lib/reader";
 import { canonicalizeInternalHref, getIssuePath, getMonthKey, TECH_NEWS } from "@/lib/ssk-ai";
 import { readingTimes, storyItem, type ContentsItem } from "@/lib/ssk-ai/reading";
+import { broadcastPath } from "@/lib/ssk-ai/broadcast";
 import { getRelatedStories } from "@/lib/ssk-ai/related";
 import type { SskAiIssue } from "@/lib/ssk-ai/types";
 
@@ -231,11 +232,10 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
       covers={{ month: getMonthKey(issue), days: [issue.edition.periodStart, issue.edition.periodEnd].map((day) => Number(day.slice(8))) as [number, number] }}
       times={times}
       actions={
-        lab ? (
-          <a className="hub-cover__link" href={`#${lab.id}`}>
-            Go to the interactive: {lab.heading}
-          </a>
-        ) : null
+        <>
+          {stories.length || briefs.length ? <Link className="hub-cover__link" href={broadcastPath(issue.slug)}>Listen to AI broadcast</Link> : null}
+          {lab ? <a className="hub-cover__link" href={`#${lab.id}`}>Go to the interactive: {lab.heading}</a> : null}
+        </>
       }
       contents={{
         items: contentsOf(issue),

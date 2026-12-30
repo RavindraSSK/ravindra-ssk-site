@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { displayTitle } from "@/lib/hub-search";
+import { broadcastPath } from "@/lib/ssk-ai/broadcast";
 import { getIssuePath, isEditorialImageAvailable, type SskAiIssue } from "@/lib/ssk-ai";
 
 /**
@@ -44,9 +45,10 @@ export function LeadEdition({ issue, titleId, onField = false }: { issue: SskAiI
             <Link href={path}>{issue.heading ?? displayTitle(issue.cardTitle)}</Link>
           </h2>
           {cover ? null : <p className="hub-lead__theme">{issue.theme}</p>}
-          <Link className="hub-button" href={path}>
-            Read this edition
-          </Link>
+          <div className="hub-lead__actions">
+            <Link className="hub-button" href={path}>Read this edition</Link>
+            {(issue.stories?.length || issue.briefs?.items.length) ? <Link className="hub-lead__quiet" href={broadcastPath(issue.slug)}>Listen to AI broadcast</Link> : null}
+          </div>
         </div>
         <div className="hub-lead__contents">
           <h3 className="hub-lead__label">In this edition</h3>

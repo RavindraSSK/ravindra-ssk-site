@@ -1,0 +1,130 @@
+name: AI news broadcast QA
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'app/ssk-ai/tech-news/broadcast/**'
+      - 'components/ssk-ai/broadcast-player*'
+      - 'components/ssk-ai/issue-page.tsx'
+      - 'components/ssk-ai/hub-lead.tsx'
+      - 'lib/ssk-ai/broadcast.ts'
+      - 'public/ssk-ai/audio/**'
+      - '.github/workflows/broadcast.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install isolated Chromium test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/broadcast-qa" --no-save --package-lock=false @playwright/test@1.58.2
+          "$RUNNER_TEMP/broadcast-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify broadcast navigation, audio asset and playback controls
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3100 > /tmp/broadcast-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/broadcast-server.log' EXIT
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3100/ssk-ai/tech-news/broadcast/ai-technology-updates-december-22-28-2026 > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import { createRequire } from 'node:module';
+          const require = createRequire(process.env.RUNNER_TEMP + '/broadcast-qa/package.json');
+          const { chromium, expect } = require('@playwright/test');
+          const browser = await chromium.launch();
+          const base = 'http://127.0.0.1:3100';
+          const slug = 'ai-technology-updates-december-22-28-2026';
+          const article = base + '/ssk-ai/tech-news/' + slug;
+          const broadcast = base + '/ssk-ai/tech-news/broadcast/' + slug;
+          try {
+            const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+            // The runner has no reliable system voice or speaker. Stub playback boundaries
+            // but exercise actual application logic, text, transitions and controls.
+            await context.addInitScript(() => {
+              const log = { speech: [], music: 0, cancelled: 0, current: null };
+              window.broadcastTest = log;
+              Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+                speak(u) { log.current = u; log.speech.push({ text: u.text, rate: u.rate }); },
+                cancel() { log.cancelled++; log.current = null; },
+              } });
+              HTMLMediaElement.prototype.play = function() { log.music++; return Promise.resolve(); };
+              HTMLMediaElement.prototype.pause = function() {};
+            });
+            const page = await context.newPage();
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            await page.goto(article);
+            await page.getByRole('link', { name: 'Listen to AI broadcast' }).click();
+            await expect(page).toHaveURL(broadcast);
+            const panel = page.getByRole('region', { name: 'AI news broadcast player' });
+            await expect(panel).toBeVisible();
+            expect(await page.evaluate(() => ({ music: window.broadcastTest.music, speech: window.broadcastTest.speech.length }))).toEqual({ music: 0, speech: 0 });
+            const response = await page.request.get(base + '/ssk-ai/audio/broadcast-intro.mp3');
+            expect(response.ok()).toBe(true);
+            expect((await response.body()).length).toBe(147404);
+            expect(response.headers()['content-type']).toContain('audio/mpeg');
+            const playlist = page.getByRole('region', { name: 'In this broadcast' });
+            const first = await playlist.locator('ol li h3').first().innerText();
+            const second = await playlist.locator('ol li h3').nth(1).innerText();
+            expect(await playlist.locator('ol li h3').count()).toBeGreaterThan(1);
+            await panel.getByRole('radio', { name: /^Headlines/ }).check();
+            await panel.getByRole('button', { name: 'Play broadcast' }).click();
+            expect(await page.evaluate(() => window.broadcastTest.music)).toBe(1);
+            expect(await page.evaluate(() => window.broadcastTest.speech[0].text)).toContain('Welcome to S S K AI Hub');
+            await page.evaluate(() => window.broadcastTest.current.onend());
+            expect(await page.evaluate(() => window.broadcastTest.speech.at(-1).text)).toContain('Story 1.');
+            await expect(panel.getByText(first, { exact: true })).toBeVisible();
+            await panel.getByRole('button', { name: 'Next story', exact: true }).click();
+            await expect(panel.getByText(second, { exact: true })).toBeVisible();
+            await panel.getByRole('button', { name: 'Previous story', exact: true }).click();
+            await expect(panel.getByText(first, { exact: true })).toBeVisible();
+            await panel.getByRole('button', { name: 'Pause broadcast' }).click();
+            await expect(panel.getByRole('button', { name: 'Resume broadcast' })).toBeVisible();
+            await panel.getByRole('button', { name: 'Resume broadcast' }).click();
+            await panel.getByLabel('Speed').selectOption('1.5');
+            expect(await page.evaluate(() => window.broadcastTest.speech.at(-1).rate)).toBe(1.5);
+            await panel.getByRole('button', { name: 'Stop broadcast' }).click();
+            await panel.getByRole('checkbox', { name: 'Intro music' }).uncheck();
+            await panel.getByRole('radio', { name: /Detailed news/ }).check();
+            await panel.getByRole('button', { name: 'Play broadcast' }).click();
+            expect(await page.evaluate(() => window.broadcastTest.music)).toBe(1);
+            await playlist.getByRole('button', { name: /^Play story 1:/ }).click();
+            await page.evaluate(() => window.broadcastTest.current.onend());
+            const body = await page.evaluate(() => window.broadcastTest.speech.at(-1).text);
+            expect(body.length).toBeGreaterThan(10);
+            expect(body).not.toContain('Story 2.');
+            await panel.getByRole('button', { name: 'Stop broadcast' }).click();
+            await playlist.getByText('Read the broadcast transcript', { exact: true }).click();
+            await expect(playlist.locator('details article p').first()).toBeVisible();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+            expect(errors).toEqual([]);
+            console.log('Mobile broadcast: published story narration, music toggle, skip, pause, resume, speed, stop and transcript passed.');
+            await context.close();
+            const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+            const wide = await desktop.newPage();
+            await wide.goto(base + '/ssk-ai/tech-news/broadcast');
+            await expect(wide).toHaveURL(broadcast);
+            await expect(wide.getByRole('region', { name: 'AI news broadcast player' })).toBeVisible();
+            await expect(wide.getByText('Listen to another weekly edition')).toBeVisible();
+            expect(await wide.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+            await desktop.close();
+            console.log('Desktop broadcast and latest-edition route passed.');
+          } finally {
+            await browser.close();
+          }
+          JS
