@@ -1,0 +1,120 @@
+name: Reading scrubber QA
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'components/ssk-ai/reading-contents.tsx'
+      - 'ssk-read.css'
+      - '.github/workflows/reading-scrubber.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install isolated Chromium test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/reading-qa" --no-save --package-lock=false @playwright/test@1.58.2
+          "$RUNNER_TEMP/reading-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify reading ring on mobile and with mouse
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3100 > /tmp/reading-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/reading-server.log' EXIT
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3100/ssk-ai/tech-news/ai-technology-updates-december-22-28-2026 > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import { createRequire } from 'node:module';
+          const require = createRequire(process.env.RUNNER_TEMP + '/reading-qa/package.json');
+          const { chromium, expect } = require('@playwright/test');
+          const browser = await chromium.launch();
+          const url = 'http://127.0.0.1:3100/ssk-ai/tech-news/ai-technology-updates-december-22-28-2026';
+          try {
+            for (const touch of [false, true]) {
+              const context = await browser.newContext({
+                viewport: touch ? { width: 390, height: 844 } : { width: 900, height: 900 },
+                isMobile: touch, hasTouch: touch, reducedMotion: 'reduce',
+              });
+              const page = await context.newPage();
+              const errors = [];
+              page.on('pageerror', error => errors.push(error.message));
+              await page.goto(url);
+              const slider = page.getByRole('slider', { name: 'Article reading progress', includeHidden: true });
+              await expect(slider).toBeAttached();
+              const seekByScroll = fraction => page.evaluate(f => {
+                const area = document.querySelector('[data-reading]').getBoundingClientRect();
+                const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 48;
+                const start = scrollY + area.top - line;
+                const travel = area.height - (innerHeight - line);
+                scrollTo({ top: start + f * travel, behavior: 'instant' });
+              }, fraction);
+              const value = () => slider.evaluate(input => input.valueAsNumber / 1000);
+              const near = (target, tolerance = 0.045) => expect.poll(async () => Math.abs(await value() - target)).toBeLessThan(tolerance);
+              await seekByScroll(0.20);
+              await expect(slider).toBeVisible();
+              await near(0.20);
+              const box = await slider.boundingBox();
+              expect(box.height).toBeGreaterThanOrEqual(44);
+              const x = p => box.x + 8.5 + (box.width - 17) * p;
+              const y = box.y + box.height / 2;
+              const session = touch ? await context.newCDPSession(page) : null;
+              const move = async (from, to) => {
+                if (session) {
+                  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x(from), y }] });
+                  for (let i = 1; i <= 8; i++) {
+                    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x(from + (to - from) * i / 8), y }] });
+                  }
+                  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+                } else {
+                  await page.mouse.move(x(from), y);
+                  await page.mouse.down();
+                  await page.mouse.move(x(to), y, { steps: 8 });
+                  await page.mouse.up();
+                }
+              };
+              const before = await page.evaluate(() => scrollY);
+              await move(await value(), 0.70);
+              await near(0.70);
+              expect(await page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
+              const forward = await page.evaluate(() => scrollY);
+              await move(await value(), 0.35);
+              await near(0.35);
+              expect(await page.evaluate(() => scrollY)).toBeLessThan(forward - 100);
+              await seekByScroll(0.50);
+              await near(0.50);
+              if (!touch) {
+                await slider.focus();
+                await slider.press('End');
+                await near(1, 0.015);
+                await slider.press('Home');
+                await near(0, 0.015);
+                await seekByScroll(0.40);
+                await near(0.40);
+              }
+              await page.locator('.hub-bar__button').click();
+              await expect(page.locator('.hub-sheet')).toBeVisible();
+              await page.getByRole('button', { name: 'Close the contents list' }).click();
+              await expect(page.locator('.hub-sheet')).not.toBeVisible();
+              expect(errors).toEqual([]);
+              console.log(touch ? 'Mobile touch passed' : 'Mouse and keyboard passed');
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          JS

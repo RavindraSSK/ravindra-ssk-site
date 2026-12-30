@@ -18,6 +18,17 @@ type Place = {
 /** With more numbered items than this, the opening on a narrow screen shows the first few. */
 const LONG_LIST = 7;
 const FIRST_FEW = 5;
+const PROGRESS_STEPS = 1000;
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+
+/** One geometry for both scroll-to-progress and progress-to-scroll. */
+function readingRange(text: HTMLElement) {
+  const line = landingLine() + 48;
+  const area = text.getBoundingClientRect();
+  const start = window.scrollY + area.top - line;
+  const distance = Math.max(0, area.height - (window.innerHeight - line));
+  return { line, area, start, distance };
+}
 
 /**
  * The contents list, drawn as the circuit trace: every item is a ring on the wire, and the
@@ -79,6 +90,7 @@ export function ReadingContents({ items, heading, notes = [], unit }: {
   const list = useRef<HTMLOListElement>(null);
   const sheetList = useRef<HTMLOListElement>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const slider = useRef<HTMLInputElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
 
   const main = items.filter((item) => item.number !== undefined);
@@ -95,29 +107,43 @@ export function ReadingContents({ items, heading, notes = [], unit }: {
     const strip = bar.current;
     const text = column?.parentElement?.querySelector<HTMLElement>("[data-reading]");
     if (!column || !strip || !text) return;
-    const line = landingLine() + 48;
-    const area = text.getBoundingClientRect();
+    const { line, area, start, distance } = readingRange(text);
     const tops = items.map(({ id }) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity);
     const current = tops.findLastIndex((top) => top <= line);
     const from = current < 0 ? area.top : tops[current];
     const to = tops[current + 1] ?? area.bottom;
-    const part = Math.min(1, Math.max(0, (line - from) / (to - from)));
-    const whole = Math.min(1, Math.max(0, (line - area.top) / (area.height - (window.innerHeight - line))));
+    const part = to > from ? clamp((line - from) / (to - from)) : 0;
+    const whole = distance > 0 ? clamp((window.scrollY - start) / distance) : 0;
 
     column.style.setProperty("--lead", String(current < 0 ? part : 1));
     for (const each of [list.current, sheetList.current]) {
       (each?.children[current] as HTMLElement | undefined)?.style.setProperty("--p", String(part));
     }
     strip.style.setProperty("--whole", String(whole));
+    if (slider.current) {
+      slider.current.value = String(Math.round(whole * PROGRESS_STEPS));
+      slider.current.disabled = distance <= 0;
+      slider.current.setAttribute("aria-valuetext", `${Math.round(whole * 100)}% of article`);
+    }
     // On a narrow screen the list closes the opening, and the text begins right below it.
     const top = parseFloat(getComputedStyle(strip).top);
-    const past = area.top <= top + 1 && area.bottom > top + strip.offsetHeight;
+    const past = area.top <= line + 1 && area.bottom > top + strip.offsetHeight;
     const held = column.matches(":hover");
     setPlace((old) => {
       const shown = held ? old.open : current;
       return old.current === current && old.open === shown && old.past === past ? old : { current, open: shown, past };
     });
   }, [items]);
+
+  // A native range handles touch, mouse and keyboard. An instant scroll keeps the article
+  // attached to the thumb, rather than queuing smooth scroll animations during a drag.
+  const seek = (value: number) => {
+    const text = nav.current?.parentElement?.querySelector<HTMLElement>("[data-reading]");
+    if (!text) return;
+    const { start, distance } = readingRange(text);
+    window.scrollTo({ top: start + clamp(value / PROGRESS_STEPS) * distance, behavior: "instant" });
+    measure();
+  };
 
   useLayoutEffect(() => {
     let frame = 0;
@@ -228,7 +254,20 @@ export function ReadingContents({ items, heading, notes = [], unit }: {
           <ListTree size={22} aria-hidden="true" />
           <span className="sr-only">. Open the contents list</span>
         </button>
-        <span className="hub-bar__wire" aria-hidden="true" />
+        <div className="hub-bar__wire">
+          <input
+            ref={slider}
+            className="hub-bar__slider"
+            type="range"
+            min={0}
+            max={PROGRESS_STEPS}
+            step={1}
+            defaultValue={0}
+            aria-label="Article reading progress"
+            aria-valuetext="0% of article"
+            onChange={(event) => seek(event.currentTarget.valueAsNumber)}
+          />
+        </div>
       </div>
 
       <dialog
