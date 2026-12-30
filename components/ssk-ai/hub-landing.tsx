@@ -10,7 +10,7 @@ import { displayTitle, type HubEntry, type HubFacets, type HubSectionId } from "
 import { getIssuePath, SSK_AI_HUB, type SskAiIssue } from "@/lib/ssk-ai";
 import { HUB_SECTIONS } from "@/lib/ssk-ai/hub-sections";
 
-export type HubSectionSummary = { count: number; newest: { title: string; href: string } };
+export type HubSectionSummary = { count: number; newest: { title: string; href: string } | null };
 
 function SectionList({ sections }: { sections: Record<HubSectionId, HubSectionSummary> }) {
   return (
@@ -34,7 +34,7 @@ function SectionList({ sections }: { sections: Record<HubSectionId, HubSectionSu
                 <div className="hub-section__text">
                   <p>{about}</p>
                   <p>
-                    {pick}: <Link href={newest.href}>{displayTitle(newest.title)}</Link>
+                    {newest ? <>{pick}: <Link href={newest.href}>{displayTitle(newest.title)}</Link></> : "First episode in preparation."}
                   </p>
                 </div>
                 <p className="hub-section__count">

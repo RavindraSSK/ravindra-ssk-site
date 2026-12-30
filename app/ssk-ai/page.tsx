@@ -13,6 +13,7 @@ import {
 } from "@/lib/ssk-ai";
 import { getHubFacets, getHubIndex } from "@/lib/ssk-ai/hub-index";
 import { getMonthlyArchive } from "@/lib/ssk-ai/monthly/archive";
+import { getBroadcastEpisodes, episodePath } from "@/lib/ssk-ai/broadcast/episodes";
 import { FINDER_PATH } from "@/lib/ssk-ai/standalone-pages";
 
 export const metadata: Metadata = buildSskAiLandingMetadata();
@@ -25,6 +26,7 @@ export default function SskAiHubPage() {
   const reviews = getMonthlyArchive();
   const earlier = earlierStories(getHubIndex(), getIssuePath(editions[0]));
 
+  const broadcasts = getBroadcastEpisodes();
   const sections: Record<HubSectionId, HubSectionSummary> = {
     "tech-news": { count: editions.length, newest: { title: editions[0].cardTitle, href: getIssuePath(editions[0]) } },
     "tech-content": {
@@ -32,6 +34,7 @@ export default function SskAiHubPage() {
       newest: { title: articles[0].cardTitle, href: `${TECH_CONTENT.path}/${articles[0].slug}` },
     },
     monthly: { count: reviews.length, newest: { title: reviews[0].title, href: reviews[0].path } },
+    broadcast: { count: broadcasts.length, newest: broadcasts[0] ? { title: broadcasts[0].title, href: episodePath(broadcasts[0].slug) } : null },
     tools: { count: 1, newest: { title: "AI Model Finder", href: FINDER_PATH } },
   };
 

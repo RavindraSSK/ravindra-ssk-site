@@ -16,6 +16,7 @@ import {
   type SskAiIssue,
 } from "@/lib/ssk-ai";
 import { developmentAnchor } from "./anchors";
+import { episodePath, getBroadcastEpisodes, programmeName } from "./broadcast/episodes";
 import { HUB_SECTIONS } from "./hub-sections";
 import { getMonthlyArchive } from "./monthly/archive";
 import { beyondModels, novemberStories } from "./monthly/november-2026";
@@ -284,6 +285,7 @@ export function getHubIndex(): readonly HubEntry[] {
   const all = [
     ...stories,
     ...articles(),
+    ...getBroadcastEpisodes().map((episode): HubEntry => ({ title: episode.title, href: episodePath(episode.slug), section: "broadcast", date: episode.publishedAt.slice(0, 10), dateLabel: dayLabel(episode.publishedAt.slice(0, 10)), edition: programmeName(episode.programme), summary: clip(episode.summary), topics: episode.topics, companies: [], keywords: "broadcast audio video podcast", })),
     finder,
     ...developments,
     ...perIssue.map(({ issue, entries }) => editionEntry(issue, entries)),
