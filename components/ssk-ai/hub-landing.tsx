@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { HubExplorer } from "@/components/ssk-ai/hub-explorer";
+import { ReaderLibrary } from "@/components/ssk-ai/reader-library";
 import { LeadEdition } from "@/components/ssk-ai/hub-lead";
 import { HubSearchBoot } from "@/components/ssk-ai/hub-search-boot";
 import { HubAbout } from "@/components/ssk-ai/hub-section-page";
@@ -87,6 +88,7 @@ export function SskAiHubLanding({
         }
         lead={latest ? <LeadEdition issue={latest} titleId="ssk-hub-front" /> : null}
       />
+      <ReaderLibrary />
       <SectionList sections={sections} />
       <HubAbout />
     </main>
