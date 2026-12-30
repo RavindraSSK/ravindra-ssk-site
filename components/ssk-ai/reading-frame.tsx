@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AmieVisual } from "@/components/ssk-ai/amie-visual";
 import { HubMark } from "@/components/ssk-ai/hub-section-page";
 import { ReadingContents } from "@/components/ssk-ai/reading-contents";
+import { ReaderTools } from "@/components/ssk-ai/reader-tools";
 import { VersionBoot, VersionSwitch } from "@/components/ssk-ai/reading-version";
 import { SSK_AI_HUB } from "@/lib/ssk-ai";
 import type { ContentsItem } from "@/lib/ssk-ai/reading";
@@ -115,12 +116,11 @@ export function ReadingFrame({
               <p className="hub-cover__theme">{theme}</p>
               {picture ? <div className="hub-cover__picture">{picture}</div> : null}
               {!picture && covers ? <HubMark className="hub-cover__mark" {...covers} /> : null}
-              {short || actions ? (
-                <div className="hub-cover__actions">
-                  {times && short ? <VersionSwitch full={times.full} short={short} /> : null}
-                  {actions}
-                </div>
-              ) : null}
+              <div className="hub-cover__actions">
+                {times && short ? <VersionSwitch full={times.full} short={short} /> : null}
+                {actions}
+                <ReaderTools key={title} title={title} section={section.name} anchors={contents.items.map((item) => item.id)} />
+              </div>
               <span className="hub-cover__wire" aria-hidden="true" />
             </div>
           </div>
