@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Radio, Headphones, Video, FileText } from "lucide-react";
-import { BROADCAST_PATH, PROGRAMMES, episodeDate, episodePath, getBroadcastEpisodes, programmeName, timeLabel } from "@/lib/ssk-ai/broadcast/episodes";
+import { BROADCAST_PATH, episodeDate, episodePath, getBroadcastEpisodes, getVisibleProgrammes, programmeName, timeLabel } from "@/lib/ssk-ai/broadcast/episodes";
 import styles from "./broadcast.module.css";
 
 const episodes = getBroadcastEpisodes();
+const programmes = getVisibleProgrammes();
 export const metadata: Metadata = {
   title: "SSK AI Broadcast",
   description: "Independent AI news briefings, original presenters and verified sources from SSK AI Hub.",
@@ -32,9 +33,9 @@ export default function BroadcastHome() {
           </div>
         </section>
         <section aria-labelledby="programmes" className={styles.section}>
-          <h2 id="programmes" className="hub-heading">Programmes</h2>
+          <h2 id="programmes" className="hub-heading">{programmes.length > 1 ? "Programmes" : "First programme"}</h2>
           <div className={styles.programmes}>
-            {PROGRAMMES.map((p) => <article key={p.id} className={styles.programme}><p className={styles.kicker}>{p.duration}</p><h3>{p.name}</h3><p>{p.description}</p></article>)}
+            {programmes.map((p) => <article key={p.id} className={styles.programme}><p className={styles.kicker}>{p.duration}</p><h3>{p.name}</h3><p>{p.description}</p></article>)}
           </div>
         </section>
         <section aria-labelledby="episodes" className={styles.section}>

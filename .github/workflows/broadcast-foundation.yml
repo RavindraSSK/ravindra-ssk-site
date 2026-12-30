@@ -7,13 +7,16 @@ on:
       - 'lib/hub-search.ts'
       - 'components/ssk-ai/**'
       - 'ssk-hub.css'
-      - 'scripts/check-broadcast.mjs'
+      - 'scripts/*broadcast*.mjs'
+      - 'app/sitemap.ts'
+      - 'public/ssk-ai/broadcast/**'
       - '.github/workflows/broadcast-foundation.yml'
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,16 +27,20 @@ jobs:
       - run: node scripts/check-broadcast.mjs
       - run: npm run build
       - run: node scripts/check-hub-index.mjs
-      - name: Check preview routes
+      - name: Check pages with the real registry
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3100 > /tmp/broadcast.log 2>&1 &
-          server=$!
-          trap 'kill "$server" || true' EXIT
-          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3100/ssk-ai/broadcast -o /tmp/broadcast.html && break; sleep 1; done
-          grep -q 'First edition\|first edition' /tmp/broadcast.html
-          grep -q 'noindex' /tmp/broadcast.html
-          curl -fsS http://127.0.0.1:3100/ssk-ai -o /tmp/hub.html
-          grep -q 'href="/ssk-ai/broadcast"' /tmp/hub.html
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/ssk-ai/broadcast/not-published)" = 404
-          curl -fsS http://127.0.0.1:3100/sitemap.xml -o /tmp/sitemap.xml
-          ! grep -q '/ssk-ai/broadcast' /tmp/sitemap.xml
+          trap 'fuser -k 3100/tcp || true; cat /tmp/broadcast.log' EXIT
+          node scripts/check-broadcast-routes.mjs http://127.0.0.1:3100
+      # The first real episode must not be the first time this path runs.
+      - name: Add a temporary episode and build again
+        run: |
+          node scripts/broadcast-fixture.mjs
+          node scripts/check-broadcast.mjs --fixture
+          npm run build
+          node scripts/check-hub-index.mjs
+      - name: Check pages with a published episode
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3100 > /tmp/broadcast.log 2>&1 &
+          trap 'fuser -k 3100/tcp || true; cat /tmp/broadcast.log' EXIT
+          node scripts/check-broadcast-routes.mjs http://127.0.0.1:3100
