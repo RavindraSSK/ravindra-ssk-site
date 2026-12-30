@@ -47,7 +47,7 @@ export function LeadEdition({ issue, titleId, onField = false }: { issue: SskAiI
           {cover ? null : <p className="hub-lead__theme">{issue.theme}</p>}
           <div className="hub-lead__actions">
             <Link className="hub-button" href={path}>Read this edition</Link>
-            {(issue.stories?.length || issue.briefs?.items.length) ? <Link className="hub-lead__quiet" href={broadcastPath(issue.slug)}>Listen to AI broadcast</Link> : null}
+            {(issue.stories?.length || issue.briefs?.items.length) ? <Link className="hub-lead__quiet" href={broadcastPath(issue.slug)}>Listen to this edition</Link> : null}
           </div>
         </div>
         <div className="hub-lead__contents">

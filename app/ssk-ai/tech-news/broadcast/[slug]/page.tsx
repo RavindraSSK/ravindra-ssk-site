@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const issue = editions().find((entry) => entry.slug === slug);
   if (!issue) return {};
   return {
-    ...experienceMetadata(broadcastPath(slug), `AI News Broadcast — ${issue.edition.periodLabel} | SSK AI Hub`, "Listen to the published weekly AI news edition in headline, quick briefing or detailed news format."),
+    ...experienceMetadata(broadcastPath(slug), `Listen to Tech News — ${issue.edition.periodLabel} | SSK AI Hub`, "Listen to the published weekly AI news edition in headline, quick briefing or detailed news format."),
     // This listening view republishes the editorial text; let the source article be indexed.
     robots: { index: false, follow: true },
   };
@@ -31,7 +31,7 @@ export default async function BroadcastPage({ params }: { params: Promise<{ slug
   if (!issue) notFound();
   return (
     <main id="main-content" className="page-shell ssk-page hub-page">
-      <HubOpening title="SSK AI Broadcast" line="Listen to the week's AI and technology news." count={issue.edition.periodLabel} />
+      <HubOpening title="Listen to Tech News" line="The published weekly edition, read aloud." count={issue.edition.periodLabel} />
       <div className="container">
         <BroadcastPlayer bulletin={buildBulletin(issue, getIssuePath(issue))} />
         <details className={styles.editions}>

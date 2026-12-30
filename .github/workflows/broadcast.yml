@@ -1,4 +1,4 @@
-name: AI news broadcast QA
+name: Tech News listening QA
 
 on:
   pull_request:
@@ -69,21 +69,21 @@ jobs:
             const errors = [];
             page.on('pageerror', error => errors.push(error.message));
             await page.goto(article);
-            await page.getByRole('link', { name: 'Listen to AI broadcast' }).click();
+            await page.getByRole('link', { name: 'Listen to this edition' }).click();
             await expect(page).toHaveURL(broadcast);
-            const panel = page.getByRole('region', { name: 'AI news broadcast player' });
+            const panel = page.getByRole('region', { name: 'Weekly edition player' });
             await expect(panel).toBeVisible();
             expect(await page.evaluate(() => ({ music: window.broadcastTest.music, speech: window.broadcastTest.speech.length }))).toEqual({ music: 0, speech: 0 });
             const response = await page.request.get(base + '/ssk-ai/audio/broadcast-intro.mp3');
             expect(response.ok()).toBe(true);
             expect((await response.body()).length).toBe(147404);
             expect(response.headers()['content-type']).toContain('audio/mpeg');
-            const playlist = page.getByRole('region', { name: 'In this broadcast' });
+            const playlist = page.getByRole('region', { name: 'In this edition' });
             const first = await playlist.locator('ol li h3').first().innerText();
             const second = await playlist.locator('ol li h3').nth(1).innerText();
             expect(await playlist.locator('ol li h3').count()).toBeGreaterThan(1);
             await panel.getByRole('radio', { name: /^Headlines/ }).check();
-            await panel.getByRole('button', { name: 'Play broadcast' }).click();
+            await panel.getByRole('button', { name: 'Play edition' }).click();
             expect(await page.evaluate(() => window.broadcastTest.music)).toBe(1);
             expect(await page.evaluate(() => window.broadcastTest.speech[0].text)).toContain('Welcome to S S K AI Hub');
             await page.evaluate(() => window.broadcastTest.current.onend());
@@ -93,23 +93,23 @@ jobs:
             await expect(panel.getByText(second, { exact: true })).toBeVisible();
             await panel.getByRole('button', { name: 'Previous story', exact: true }).click();
             await expect(panel.getByText(first, { exact: true })).toBeVisible();
-            await panel.getByRole('button', { name: 'Pause broadcast' }).click();
-            await expect(panel.getByRole('button', { name: 'Resume broadcast' })).toBeVisible();
-            await panel.getByRole('button', { name: 'Resume broadcast' }).click();
+            await panel.getByRole('button', { name: 'Pause edition' }).click();
+            await expect(panel.getByRole('button', { name: 'Resume edition' })).toBeVisible();
+            await panel.getByRole('button', { name: 'Resume edition' }).click();
             await panel.getByLabel('Speed').selectOption('1.5');
             expect(await page.evaluate(() => window.broadcastTest.speech.at(-1).rate)).toBe(1.5);
-            await panel.getByRole('button', { name: 'Stop broadcast' }).click();
+            await panel.getByRole('button', { name: 'Stop edition' }).click();
             await panel.getByRole('checkbox', { name: 'Intro music' }).uncheck();
             await panel.getByRole('radio', { name: /Detailed news/ }).check();
-            await panel.getByRole('button', { name: 'Play broadcast' }).click();
+            await panel.getByRole('button', { name: 'Play edition' }).click();
             expect(await page.evaluate(() => window.broadcastTest.music)).toBe(1);
             await playlist.getByRole('button', { name: /^Play story 1:/ }).click();
             await page.evaluate(() => window.broadcastTest.current.onend());
             const body = await page.evaluate(() => window.broadcastTest.speech.at(-1).text);
             expect(body.length).toBeGreaterThan(10);
             expect(body).not.toContain('Story 2.');
-            await panel.getByRole('button', { name: 'Stop broadcast' }).click();
-            await playlist.getByText('Read the broadcast transcript', { exact: true }).click();
+            await panel.getByRole('button', { name: 'Stop edition' }).click();
+            await playlist.getByText('Read the transcript', { exact: true }).click();
             await expect(playlist.locator('details article p').first()).toBeVisible();
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
             expect(errors).toEqual([]);
@@ -119,7 +119,7 @@ jobs:
             const wide = await desktop.newPage();
             await wide.goto(base + '/ssk-ai/tech-news/broadcast');
             await expect(wide).toHaveURL(broadcast);
-            await expect(wide.getByRole('region', { name: 'AI news broadcast player' })).toBeVisible();
+            await expect(wide.getByRole('region', { name: 'Weekly edition player' })).toBeVisible();
             await expect(wide.getByText('Listen to another weekly edition')).toBeVisible();
             expect(await wide.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
             await desktop.close();
