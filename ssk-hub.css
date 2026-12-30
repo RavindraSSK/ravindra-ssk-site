@@ -1,5 +1,5 @@
 /**
- * SSK AI Hub — the theme, the hub home and its four section pages. The reading pages are in
+ * SSK AI Hub — the theme, the hub home and its section pages. The reading pages are in
  * ssk-read.css, and what is inside the editions in ssk-ai.css.
  *
  * The register is newspaper-adjacent but restrained: hairline rules instead of boxes,
@@ -1361,6 +1361,10 @@ html[data-hub-results] .hub-topic__count {
 
 .hub-sections:has(.hub-section:nth-child(4):is(:hover, :focus-within)) {
   --lane-3: var(--hub-accent);
+}
+
+.hub-sections:has(.hub-section:nth-child(5):is(:hover, :focus-within)) {
+  --lane-4: var(--hub-accent);
 }
 
 .hub-sections:has(.hub-section:is(:hover, :focus-within)) .hub-trace--trunk line {

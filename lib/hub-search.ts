@@ -3,7 +3,7 @@
  * on /ssk-ai and the site-wide ⌘K dialog, so both always agree on what matches.
  */
 
-export type HubSectionId = "tech-news" | "tech-content" | "monthly" | "tools";
+export type HubSectionId = "tech-news" | "tech-content" | "monthly" | "tools" | "broadcast";
 
 export type HubEntry = {
   title: string;

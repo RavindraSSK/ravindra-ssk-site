@@ -8,7 +8,7 @@
 const drop = (width: number) => width * 0.577;
 
 /** Browse by section: the wire each section hangs on, by its x. The lower the section, the closer to the trunk. */
-const LANES = [50, 36, 22, 8] as const;
+const LANES = [56, 44, 32, 20, 8] as const;
 const TRUNK = LANES[LANES.length - 1];
 /** Height of the part where the trunk splits. */
 const SPLIT = 44;

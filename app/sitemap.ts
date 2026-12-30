@@ -11,6 +11,7 @@ import {
   TECH_CONTENT,
   TECH_NEWS,
 } from "@/lib/ssk-ai";
+import { BROADCAST_PATH, episodePath, getBroadcastEpisodes } from "@/lib/ssk-ai/broadcast/episodes";
 import { DEFAULT_SITE_URL } from "@/lib/site-url";
 
 function toDate(iso: string) {
@@ -93,7 +94,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  const all = [...staticRoutes, ...categoryRoutes, ...articleRoutes, ...techContentRoutes, ...sskAiIssueRoutes];
+  const editions = getBroadcastEpisodes();
+  const broadcastRoutes: MetadataRoute.Sitemap = editions.length ? [
+    { url: `${siteUrl}${BROADCAST_PATH}`, lastModified: new Date(editions[0].modifiedAt ?? editions[0].publishedAt), changeFrequency: "weekly", priority: 0.8 },
+    ...editions.map((e) => ({ url: `${siteUrl}${episodePath(e.slug)}`, lastModified: new Date(e.modifiedAt ?? e.publishedAt), changeFrequency: "monthly" as const, priority: 0.7 })),
+  ] : [];
+  const all = [...broadcastRoutes, ...staticRoutes, ...categoryRoutes, ...articleRoutes, ...techContentRoutes, ...sskAiIssueRoutes];
   const seen = new Set<string>();
   return all.filter((entry) => (seen.has(entry.url) ? false : (seen.add(entry.url), true)));
 }

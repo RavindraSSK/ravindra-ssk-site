@@ -4,7 +4,7 @@ export const HUB_PATH = "/ssk-ai";
 /** The search field on the hub home; links to it focus the field. */
 export const HUB_SEARCH_ID = "hub-search";
 
-/** The hub's four sections, in reading order. Small enough for client components to import. */
+/** The hub's sections, in reading order. Small enough for client components to import. */
 export const HUB_SECTIONS: readonly {
   id: HubSectionId;
   name: string;
@@ -41,6 +41,15 @@ export const HUB_SECTIONS: readonly {
     path: "/ssk-ai/monthly",
     about: "The developments that mattered each month, in plain language.",
     unit: ["review", "reviews"],
+    pick: "Newest",
+  },
+  {
+    id: "broadcast",
+    name: "Broadcast",
+    short: "Broadcast",
+    path: "/ssk-ai/broadcast",
+    about: "Original AI news bulletins, with narration, video and verified sources.",
+    unit: ["episode", "episodes"],
     pick: "Newest",
   },
   {
