@@ -53,7 +53,7 @@ jobs:
               await page.goto(url + '?job=coding&want=balanced&use=small&budget=100');
               const answer = page.locator('#your-match');
               await expect(answer.getByText('Hosted API estimate')).toBeVisible();
-              await page.getByText('Can run on my own servers', { exact: true }).click();
+              await page.getByRole('checkbox', { name: 'Can run on my own servers', exact: true }).check();
               await expect(answer.getByText('Estimate infrastructure separately')).toBeVisible();
               await expect(answer.getByText('Hosted API estimate')).toHaveCount(0);
               await expect(answer.getByText('Enter all four values to estimate monthly cost.')).toBeVisible();
@@ -90,7 +90,7 @@ jobs:
               await page.reload();
               await expect(answer.getByText('Estimate infrastructure separately')).toBeVisible();
               await expect(answer.getByLabel('Number of GPUs')).toHaveValue('');
-              await page.locator('label').filter({ has: page.locator('input[name="job"][value="images"]') }).click();
+              await page.locator('input[name="job"][value="images"]').check();
               await expect(answer.getByText('Best match for images')).toBeVisible();
               expect(new URL(page.url()).searchParams.getAll('need')).toEqual([]);
               await page.goto(url + '?job=images&need=open');
