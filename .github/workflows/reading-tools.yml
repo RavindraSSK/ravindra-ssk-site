@@ -1,0 +1,126 @@
+name: Personal reading tools QA
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'components/ssk-ai/reader-tools.tsx'
+      - 'components/ssk-ai/reader-library.tsx'
+      - 'components/ssk-ai/reading-frame.tsx'
+      - 'components/ssk-ai/hub-landing.tsx'
+      - 'lib/ssk-ai/reading-library.ts'
+      - 'ssk-reader-tools.css'
+      - '.github/workflows/reading-tools.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install isolated Chromium test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/reading-tools-qa" --no-save --package-lock=false @playwright/test@1.58.2
+          "$RUNNER_TEMP/reading-tools-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify personal reading library and speech control integration
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3100 > /tmp/reading-tools-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/reading-tools-server.log' EXIT
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3100/ssk-ai/tech-news/ai-technology-updates-december-22-28-2026 > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import { createRequire } from 'node:module';
+          const require = createRequire(process.env.RUNNER_TEMP + '/reading-tools-qa/package.json');
+          const { chromium, expect } = require('@playwright/test');
+          const browser = await chromium.launch();
+          const base = 'http://127.0.0.1:3100';
+          const path = '/ssk-ai/tech-news/ai-technology-updates-december-22-28-2026';
+          try {
+            const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+            // Headless runners do not reliably provide a voice. Mock only the browser speech
+            // boundary, and test the real text extraction, controls, sequencing and cleanup.
+            await context.addInitScript(() => {
+              const log = { spoken: [], cancel: 0, utterance: null };
+              window.audioTest = log;
+              Object.defineProperty(window, 'speechSynthesis', {
+                configurable: true,
+                value: {
+                  speak(utterance) { log.utterance = utterance; log.spoken.push({ text: utterance.text, rate: utterance.rate }); },
+                  cancel() { log.cancel++; log.utterance = null; },
+                },
+              });
+            });
+            const page = await context.newPage();
+            const errors = [];
+            page.on('pageerror', err => errors.push(err.message));
+            const records = () => page.evaluate(() => JSON.parse(localStorage.getItem('ssk-reading-library-v1') || '[]'));
+            await page.goto(base + path);
+            const tools = page.locator('.hub-reader-tools');
+            await tools.getByRole('button', { name: 'Save article' }).click();
+            await expect(tools.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true');
+            expect((await records()).find(item => item.path === path).saved).toBe(true);
+            await page.reload();
+            await expect(tools.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
+
+            await tools.getByRole('button', { name: 'Listen to article' }).click();
+            await expect(tools.getByRole('button', { name: 'Pause listening' })).toBeVisible();
+            const first = await page.evaluate(() => window.audioTest.spoken[0]);
+            expect(first.text.length).toBeGreaterThan(10);
+            expect(first.text.length).toBeLessThanOrEqual(220);
+            expect(first.rate).toBe(1);
+            await page.evaluate(() => window.audioTest.utterance.onend());
+            expect(await page.evaluate(() => window.audioTest.spoken.length)).toBe(2);
+            await tools.getByLabel('Speed').selectOption('1.5');
+            expect(await page.evaluate(() => window.audioTest.spoken.at(-1).rate)).toBe(1.5);
+            await tools.getByRole('button', { name: 'Pause listening' }).click();
+            await expect(tools.getByRole('button', { name: 'Resume listening' })).toBeVisible();
+            await tools.getByRole('button', { name: 'Resume listening' }).click();
+            await tools.getByRole('button', { name: 'Stop listening' }).click();
+            await expect(tools.getByRole('button', { name: 'Listen to article' })).toBeVisible();
+
+            await page.evaluate(() => {
+              const area = document.querySelector('[data-reading]').getBoundingClientRect();
+              const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 48;
+              scrollTo({ top: scrollY + area.top - line + 0.42 * (area.height - innerHeight + line), behavior: 'instant' });
+            });
+            await expect.poll(async () => (await records()).find(item => item.path === path)?.position?.fraction ?? 0).toBeGreaterThan(0.35);
+            const saved = (await records()).find(item => item.path === path).position.fraction;
+            expect(saved).toBeLessThan(0.50);
+            await page.goto(base + '/ssk-ai');
+            const library = page.getByRole('region', { name: 'Your reading list' });
+            await expect(library).toBeVisible();
+            await expect(library.getByText(/Continue ·/)).toBeVisible();
+            await library.locator('a[href*="resume=1"]').click();
+            await expect(page).toHaveURL(base + path);
+            await expect.poll(async () => page.evaluate(() => {
+              const area = document.querySelector('[data-reading]').getBoundingClientRect();
+              const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 48;
+              return (line - area.top) / (area.height - innerHeight + line);
+            })).toBeGreaterThan(0.32);
+            console.log('Bookmark persisted, progress saved and resume navigation worked');
+            await page.goto(base + '/ssk-ai');
+            await library.getByRole('button', { name: 'Clear reading history' }).click();
+            expect((await records()).find(item => item.path === path).position).toBeUndefined();
+            await library.getByRole('button', { name: /Remove bookmark/ }).click();
+            expect((await records()).length).toBe(0);
+            expect(errors).toEqual([]);
+            console.log('Speech control integration and local deletion passed');
+            await context.close();
+          } finally {
+            await browser.close();
+          }
+          JS
