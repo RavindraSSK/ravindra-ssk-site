@@ -82,7 +82,7 @@ jobs:
             const first = await playlist.locator('ol li h3').first().innerText();
             const second = await playlist.locator('ol li h3').nth(1).innerText();
             expect(await playlist.locator('ol li h3').count()).toBeGreaterThan(1);
-            await panel.getByRole('radio', { name: /Headlines/ }).check();
+            await panel.getByRole('radio', { name: /^Headlines/ }).check();
             await panel.getByRole('button', { name: 'Play broadcast' }).click();
             expect(await page.evaluate(() => window.broadcastTest.music)).toBe(1);
             expect(await page.evaluate(() => window.broadcastTest.speech[0].text)).toContain('Welcome to S S K AI Hub');
