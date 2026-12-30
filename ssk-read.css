@@ -8,7 +8,9 @@
 
 :root {
   /* The bar that holds the contents on narrow screens. */
-  --hub-bar: 3.5rem;
+  --hub-bar-button: 2.75rem;
+  --hub-bar-scrubber: 2.75rem;
+  --hub-bar: calc(var(--hub-bar-button) + var(--hub-bar-scrubber));
 }
 
 /* Anchors land below the site header, and below the bar where there is one. Jumps are
@@ -743,8 +745,8 @@ p.hub-trail__note {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   width: 100%;
-  height: var(--hub-bar);
-  padding: 0 1rem 3px;
+  height: var(--hub-bar-button);
+  padding: 0 1rem;
   border: 0;
   background: var(--hub-field);
   color: var(--hub-field-ink);
@@ -780,36 +782,73 @@ p.hub-trail__note {
 }
 
 .hub-bar__wire {
-  position: absolute;
-  top: calc(var(--hub-bar) - 3px);
-  left: 0;
-  right: 0;
-  border-top: 3px solid color-mix(in srgb, var(--hub-field-ink) 30%, var(--hub-field));
-  pointer-events: none;
+  /* A small visible ring on a full 44px touch target, separate from the contents button. */
+  display: flex;
+  align-items: center;
+  height: var(--hub-bar-scrubber);
+  padding-inline: 1rem;
+  background: var(--hub-field);
 }
 
-/* The filled part ends in a ring, like every wire in the hub. */
-.hub-bar__wire::before,
-.hub-bar__wire::after {
-  content: "";
-  position: absolute;
+.hub-bar__slider {
+  --scrubber-track: color-mix(in srgb, var(--hub-field-ink) 30%, var(--hub-field));
+  --scrubber-fill: linear-gradient(to right, var(--hub-accent) calc(var(--whole, 0) * 100%), var(--scrubber-track) calc(var(--whole, 0) * 100%));
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--hub-bar-scrubber);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  touch-action: none;
+  cursor: grab;
 }
 
-.hub-bar__wire::before {
-  top: -3px;
-  left: 0;
-  width: calc(var(--whole, 0) * (100% - 13px));
-  border-top: 3px solid var(--hub-accent);
+.hub-bar__slider:active {
+  cursor: grabbing;
 }
 
-.hub-bar__wire::after {
-  top: -8px;
-  left: calc(var(--whole, 0) * (100% - 13px));
-  width: 13px;
-  height: 13px;
+.hub-bar__slider:focus-visible {
+  outline: 2px solid var(--hub-field-ink);
+  outline-offset: -2px;
+}
+
+.hub-bar__slider::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--scrubber-fill);
+}
+
+.hub-bar__slider::-moz-range-track {
+  height: 3px;
+  background: var(--scrubber-fill);
+}
+
+.hub-bar__slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  margin-top: -7px;
   border: 3px solid var(--hub-accent);
   border-radius: 50%;
   background: var(--hub-field);
+}
+
+.hub-bar__slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 17px;
+  height: 17px;
+  border: 3px solid var(--hub-accent);
+  border-radius: 50%;
+  background: var(--hub-field);
+}
+
+.hub-bar__slider:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 @media (min-width: 768px) {
@@ -845,7 +884,7 @@ p.hub-trail__note {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: var(--hub-bar);
+  min-height: 3.5rem;
   padding: 0 0.4rem 0 1rem;
   border-bottom: 1px solid var(--hub-rule);
   background: var(--hub-page);
@@ -2296,8 +2335,7 @@ html[data-read="short"] .hub-story[data-story]:not([data-full]) .hub-more:not([h
    chosen and where a block ends get a system color or an edge. */
 @media (forced-colors: active) {
   .hub-trail__item::after,
-  .hub-trail__head::after,
-  .hub-bar__wire::before {
+  .hub-trail__head::after {
     forced-color-adjust: none;
     border-color: Highlight;
   }
@@ -2307,6 +2345,12 @@ html[data-read="short"] .hub-story[data-story]:not([data-full]) .hub-more:not([h
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;
+  }
+
+  .hub-bar__slider {
+    appearance: auto;
+    -webkit-appearance: auto;
+    accent-color: Highlight;
   }
 
   .hub-trail__turn {
