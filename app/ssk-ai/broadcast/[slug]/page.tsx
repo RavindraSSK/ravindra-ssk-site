@@ -21,7 +21,7 @@ export default async function EpisodePage({ params }: Props) {
         <Link href={BROADCAST_PATH}>All broadcasts</Link>
         <header><p className={styles.kicker}>{programmeName(e.programme)} · {episodeDate(e.publishedAt)}</p><h1>{e.title}</h1><p>{e.summary}</p><p>{e.presenter} · {e.disclosure}</p></header>
         {e.video && <section aria-label="Video edition">
-          <video controls playsInline preload="metadata" poster={e.poster?.url}><source src={e.video.url} type={e.video.mime}/>{e.captions && <track kind="captions" src={e.captions.url} srcLang={e.captions.language} label={e.captions.language} default/>}</video>
+          <video controls playsInline preload="metadata" poster={e.poster?.url} style={{ aspectRatio: `${e.video.width} / ${e.video.height}`, maxWidth: `calc(min(80vh, 720px) * ${e.video.width / e.video.height})` }}><source src={e.video.url} type={e.video.mime}/>{e.captions && <track kind="captions" src={e.captions.url} srcLang={e.captions.language} label={e.captions.language} default/>}</video>
         </section>}
         <section aria-label="Audio edition"><h2>Listen</h2><audio controls preload="metadata"><source src={e.audio.url} type={e.audio.mime}/></audio><p><a href={e.audio.url}>Open audio file</a> · {timeLabel(e.audio.durationSeconds)}</p></section>
         <nav aria-label="Broadcast chapters"><h2>Chapters</h2><ol>{e.chapters.map(c=><li key={c.id}><a href={`#${c.id}`}>{timeLabel(c.startSeconds)} · {c.title}</a></li>)}</ol></nav>
