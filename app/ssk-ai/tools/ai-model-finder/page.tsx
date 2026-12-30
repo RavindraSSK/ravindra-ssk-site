@@ -3,7 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { DataTable } from "@/components/ssk-ai/data-table";
 import { HubAbout, HubOpening } from "@/components/ssk-ai/hub-section-page";
-import { BillCalculator, ChangeChecker, ModelFinder } from "@/components/ssk-ai/model-finder";
+import { BillCalculator, ChangeChecker, ModelFinder, TaskEvidence } from "@/components/ssk-ai/model-finder";
 import { DEFAULT_SITE_URL } from "@/lib/site-url";
 import { CHECKED, CHECKED_LABEL, MEDIA_MODELS, SOURCES, TEXT_MODELS } from "@/lib/ssk-ai/finder/data";
 import { rate, usd } from "@/lib/ssk-ai/finder/recommend";
@@ -11,12 +11,13 @@ import { FINDER_PATH, TOOLS_PATH, experienceMetadata } from "@/lib/ssk-ai/standa
 
 const title = "AI Model Finder: Which AI Model Should You Use? | SSK AI Hub";
 const description =
-  "Answer a few questions and get one clear AI model pick with the reasons, cheaper and stronger options, a monthly cost estimate and upcoming shutdown dates.";
+  "Answer a few questions and get a provisional model recommendation or self-hosted shortlist, compare task results, estimate costs and upcoming shutdown dates.";
 export const metadata = experienceMetadata(FINDER_PATH, title, description);
 export const dynamic = "force-static";
 
 const PARTS = [
   { id: "find", label: "Find my model" },
+  { id: "task-evidence", label: "Test on your tasks" },
   { id: "compare", label: "Compare all" },
   { id: "bill", label: "Estimate my bill" },
   { id: "changes", label: "Shutdown dates" },
@@ -77,7 +78,7 @@ export default function ModelFinderPage() {
       />
       <HubOpening
         title="AI Model Finder"
-        line="Answer five questions. Get one clear pick, the reasons, and what to try next."
+        line="Answer five questions. Get a provisional recommendation, cost assumptions, and a task-specific test."
         count={`${TEXT_MODELS.length + MEDIA_MODELS.length} models, prices checked ${CHECKED_LABEL}`}
       />
       <nav className="container finder-parts" aria-label="On this page">
@@ -97,6 +98,11 @@ export default function ModelFinderPage() {
         <ModelFinder />
       </section>
 
+      <section className="container finder-part" id="task-evidence" aria-labelledby="task-evidence-title">
+        <h2 id="task-evidence-title">Compare on your own tasks</h2>
+        <TaskEvidence />
+      </section>
+
       <section className="container finder-part" id="compare" aria-labelledby="compare-title">
         <h2 id="compare-title">Compare every model</h2>
         <p className="finder-part__intro">
@@ -104,7 +110,7 @@ export default function ModelFinderPage() {
         </p>
         <DataTable
           labelledBy="compare-title"
-          columns={["Model", "Score", "Price in / out", "Cost of one test task", "In brief"]}
+          columns={["Model", "General score (light / heavy)", "Hosted API price in / out", "Cost of one test task", "In brief"]}
           rows={byScore.map((model) => ({
             key: model.id,
             cells: [
@@ -112,7 +118,7 @@ export default function ModelFinderPage() {
                 {model.name}
                 <small>{[model.company, model.free && "free tier", model.open && "open weights"].filter(Boolean).join(", ")}</small>
               </span>,
-              String(model.score.high),
+              `${model.score.low} / ${model.score.high}`,
               `${rate(model.input)} / ${rate(model.output)}`,
               model.taskCost.low === model.taskCost.high ? usd(model.taskCost.low) : `${usd(model.taskCost.low)} to ${usd(model.taskCost.high)}`,
               model.brief,
@@ -138,7 +144,7 @@ export default function ModelFinderPage() {
       </section>
 
       <section className="container finder-part" id="bill" aria-labelledby="bill-title">
-        <h2 id="bill-title">Estimate your bill</h2>
+        <h2 id="bill-title">Estimate your hosted API bill</h2>
         <p className="finder-part__intro">
           For a text job, the numbers start from your answers above. Change them to match your app, and every text model is priced for the same work, cheapest first.
         </p>
@@ -174,13 +180,13 @@ export default function ModelFinderPage() {
         <div className="finder-method">
           <div>
             <p>
-              For text, the rules are the same for every maker. <strong>Best quality</strong> takes the highest independent score. <strong>Lowest cost</strong> takes the lowest price at or above a minimum score for the job. <strong>Good balance</strong> does the same with a higher score. Your budget, and a free tier or own servers if you ask for them, filter first. If nothing fits the budget, you see the lowest-priced match and a warning.
+              For text, the rules are the same for every maker. <strong>Best quality</strong> takes the highest independent score. <strong>Lowest cost</strong> takes the lowest price at or above a minimum score for the job. <strong>Good balance</strong> does the same with a higher score. For hosted APIs, budget and a free-tier requirement filter first using paid list prices, not free quotas. If nothing fits the budget, you see the lowest-priced match and a warning. For self-hosting, we give a shortlist of open-weight candidates and a separate infrastructure calculator; API prices never determine the self-hosted pick or budget.
             </p>
             <p>
               <strong>The price does not include thinking</strong>, because makers do not publish how much a model will think about your work. The scores were earned with heavy thinking, so a pick can cost more than its estimate. That is why each pick also shows what a hard test task really cost, and why a model that reaches a similar score for much less is suggested next to it.
             </p>
             <p>
-              The minimum scores for each job are our own judgement, set at round numbers from 20 to 50. A new score of a point or two can change a pick. The order for images, video and audio is our judgement too, because no single score covers those models. No maker pays to be listed. The list is a selection, not every model on the market.
+              The minimum general scores for each job are editorial screening thresholds, not coding, agent, or research benchmark scores. A new score of a point or two can change a pick. Use the task comparison with your measured success rates and total test costs to choose on evidence for your workload. It is not a published benchmark. The order for images, video and audio is our judgement too, because no single score covers those models. No maker pays to be listed. The list is a selection, not every model on the market.
             </p>
             <p>
               Prices for Mistral, Meta and single GPT Image pictures, and the image ranking, come from published reports that agreed with each other. The other prices, the scores and the dates come from the pages below. Prices and dates change, so confirm them before you commit.

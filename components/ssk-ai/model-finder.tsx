@@ -12,6 +12,8 @@ import {
   NEEDS,
   PRIORITIES,
   findJob,
+  compareTrials,
+  selfHostingCost,
   monthlyCost,
   rate,
   readAnswers,
@@ -21,6 +23,7 @@ import {
   writeAnswers,
   type Answers,
   type MediaResult,
+  type SelfHostedResult,
   type Suggestion,
   type TextResult,
   type Workload,
@@ -127,17 +130,17 @@ function reason({ job, pick, belowBar, overBudget, only }: TextResult, { priorit
   if (overBudget) return "Nothing that matches your answers fits the budget, so this is the match with the lowest price.";
   if (priority === "quality") {
     return `It has the highest independent score of the models that fit your answers.${
-      pick.model.score.high >= strong + 15 ? ` A score of ${strong} is enough for this job, so look at the cheaper choice below too.` : ""
+      pick.model.score.high >= strong + 15 ? ` Our screening threshold is ${strong}, so look at the cheaper choice below too.` : ""
     }`;
   }
   if (priority === "cost") {
-    return `It has the lowest price of the matches with a score of ${min} or more, the least we accept for this job.${
-      belowBar ? ` It is below ${strong}, the score we call strong enough, so test it on your hardest cases.` : ""
+    return `It has the lowest price of the matches with a score of ${min} or more, our minimum general-score threshold.${
+      belowBar ? ` It is below ${strong}, our higher general-score threshold, so test it on your hardest cases.` : ""
     }`;
   }
   return belowBar
-    ? `Nothing that fits your answers reaches ${strong}, the score we call strong enough for this job. This is the highest score that fits.`
-    : `It has the lowest price of the matches with a score of ${strong} or more, which we call strong enough for this job.`;
+    ? `Nothing that fits your answers reaches ${strong}, our higher general-score threshold for this job. This is the highest score that fits.`
+    : `It has the lowest price of the matches with a score of ${strong} or more, our higher general-score threshold.`;
 }
 
 function suggestionText({ kind, model, cost }: Suggestion, { pick, job }: TextResult) {
@@ -147,7 +150,7 @@ function suggestionText({ kind, model, cost }: Suggestion, { pick, job }: TextRe
   const difference = Math.abs(cost - pick.cost) < 0.005 ? "at the same price" : cost > pick.cost ? `for ${usd(cost - pick.cost)} more a month` : `for ${usd(pick.cost - cost)} less a month`;
   if (kind === "save") {
     return `${less}% cheaper for this work, ${score}. ${
-      model.score.high >= job.bar.strong ? "Still strong enough for this job by our measure." : "Better for the easy part of the job than for the hard part."
+      model.score.high >= job.bar.strong ? "Still meets our higher general-score screen." : "Below our higher general-score screen; test on your own tasks."
     }`;
   }
   if (kind === "up") return `${score}, ${difference}. Try it if the first pick makes mistakes you notice.`;
@@ -173,7 +176,7 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
   return (
     <>
       <div className="finder-pick hub-field">
-        <p className="finder-pick__kicker">Best match for {job.label.toLowerCase()}</p>
+        <p className="finder-pick__kicker">Provisional match for {job.label.toLowerCase()}</p>
         <h3 className="finder-pick__name">{model.name}</h3>
         <p className="finder-pick__company">
           {model.company}, released {model.released}
@@ -181,12 +184,12 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
         <p className="finder-pick__brief">{model.brief}</p>
         <dl className="finder-facts">
           <div>
-            <dt>Your bill</dt>
+            <dt>Hosted API estimate</dt>
             <dd>{usd(pick.cost)}</dd>
             <dd>a month, before thinking</dd>
           </div>
           <div>
-            <dt>Score</dt>
+            <dt>General score</dt>
             <dd>{model.score.high}</dd>
             <dd>{model.score.low < model.score.high ? `with heavy thinking, ${model.score.low} with light` : "at its one tested setting"}</dd>
           </div>
@@ -210,7 +213,9 @@ function TextAnswer({ result, answers }: { result: TextResult; answers: Answers 
           </p>
         ) : null}
         <h4>Why this one</h4>
-        <p>{reason(result, answers)}</p>
+        <p>{reason(result, answers)} This is a general benchmark and editorial screening threshold, not a measured result for {job.label.toLowerCase()}.</p>
+        {answers.needs.includes("free") ? <p>Paid API list-price estimate; free-tier quotas and restrictions are not included. Check the provider before using it.</p> : null}
+        <p><Link href="#task-evidence">Compare models on your own task tests</Link> before committing.</p>
         <details className="finder-depth">
           <summary>Read it in depth</summary>
           <dl>
@@ -368,6 +373,43 @@ function MediaAnswer({ result, answers }: { result: MediaResult; answers: Answer
   );
 }
 
+function SelfHostedAnswer({ result, answers }: { result: SelfHostedResult; answers: Answers }) {
+  const id = useId();
+  const [values, setValues] = useState(["", "", "", ""]);
+  const fields = [
+    { label: "Number of GPUs", min: 1, max: undefined, step: 1 },
+    { label: "USD per GPU-hour", min: 0, max: undefined, step: "any" },
+    { label: "Billed hours per GPU this month", min: 0, max: 744, step: "any" },
+    { label: "Other monthly costs (USD)", min: 0, max: undefined, step: "any" },
+  ] as const;
+  const supplied = values.every((v) => v.trim() !== "");
+  const total = supplied ? selfHostingCost(Number(values[0]), Number(values[1]), Number(values[2]), Number(values[3])) : null;
+  return (
+    <div className="finder-pick hub-field">
+      <p className="finder-pick__kicker">Self-hosted shortlist</p>
+      <h3 className="finder-pick__name">Estimate infrastructure separately</h3>
+      <p>These open-weight candidates meet the general screening threshold. Ordered by general score, not GPU cost or proven task quality. Verify license, GPU memory, quantization and throughput for your deployment.</p>
+      <ul>
+        {result.candidates.map((model) => <li key={model.id}><strong>{model.name}</strong> — general score {model.score.high}. {model.watch} <Source {...model.source} /></li>)}
+      </ul>
+      <p>Requested workload: {count(result.workload.requests)} requests per month. The actual hardware, throughput, utilization and deployment topology determine the cost. A hosted API token rate cannot establish your self-host budget.</p>
+      <fieldset className="finder-bill__fields">
+        <legend>Estimate a candidate using your own infrastructure quote (not saved or shared)</legend>
+        {fields.map((field, i) => (
+          <div className="finder-field" key={field.label}>
+            <label htmlFor={id + i}>{field.label}</label>
+            <input id={id + i} type="number" min={field.min} max={field.max} step={field.step} value={values[i]} onChange={(event) => setValues((old) => old.map((v, index) => index === i ? event.target.value : v))} />
+          </div>
+        ))}
+      </fieldset>
+      <p>Include CPU, storage, networking, electricity or hardware amortization in other costs as applicable. Use actual billed GPU hours, not utilization alone. This estimates cost, not capacity to serve the workload.</p>
+      <p role="status">{total === null ? (supplied ? "Enter valid nonnegative values, an integer GPU count and at most 744 hours." : "Enter all four values to estimate monthly cost.") : <>Estimated infrastructure cost: <strong>{usd(total)}</strong> per month. {Number.isFinite(result.budget) ? (total > result.budget ? "Over your selected budget." : "Within your selected budget, before omitted costs.") : ""}</>}</p>
+      <p>Confirm task success and cost per successful task in the <Link href="#task-evidence">task comparison</Link>.</p>
+      <CopyLink key={writeAnswers(answers)} />
+    </div>
+  );
+}
+
 export function ModelFinder() {
   const { answers, change } = useAnswers();
   const job = findJob(answers.job);
@@ -378,11 +420,12 @@ export function ModelFinder() {
     hint: job.kind === "text" ? `${count(requests)} requests a month` : `${count(job.units[id])} ${job.unit}s a month`,
   }));
   const needs = NEEDS.filter((need) => job.kind === "text" || !("textOnly" in need));
-  const over = result.kind !== "none" && result.overBudget;
+  const over = (result.kind === "text" || result.kind === "media") && result.overBudget;
   const spoken =
     result.kind === "none"
       ? result.reason
-      : `Best match: ${result.pick.model.name}, about ${usd(result.pick.cost)} a month${over ? ", which is over your budget" : ""}.`;
+      : result.kind === "selfhost" ? "Self-hosted shortlist. Infrastructure costs need your own inputs."
+      : `Provisional match: ${result.pick.model.name}, about ${usd(result.pick.cost)} a month${over ? ", which is over your budget" : ""}.`;
   const wants =
     job.kind === "text" ? PRIORITIES : PRIORITIES.map((each) => ({ ...each, hint: { balanced: "Useful, at a fair price", cost: "The lowest price", quality: "Price comes second" }[each.id] }));
 
@@ -392,7 +435,7 @@ export function ModelFinder() {
         <AddressWatch />
       </Suspense>
       <form className="finder__ask" onSubmit={(event) => event.preventDefault()} aria-label="Your answers">
-        <Choices legend="What is the job?" name="job" options={JOBS} value={answers.job} onChange={(id) => change({ job: id })} />
+        <Choices legend="What is the job?" name="job" options={JOBS} value={answers.job} onChange={(id) => change({ job: id, needs: findJob(id).kind === "media" ? answers.needs.filter((need) => need === "free") : answers.needs })} />
         <Choices
           legend="What matters most?"
           name="want"
@@ -433,8 +476,8 @@ export function ModelFinder() {
         </fieldset>
         {/* On a phone the answer is below the questions, so the match stays in view while choosing. */}
         <Link className="finder-now" href="#your-match">
-          <span>{result.kind === "none" ? "No match for all of that" : result.pick.model.name}</span>
-          <span>{result.kind === "none" ? "See why" : `${usd(result.pick.cost)} a month${over ? ", over budget" : ""}. See why`}</span>
+          <span>{result.kind === "none" ? "No match for all of that" : result.kind === "selfhost" ? "Self-hosted shortlist" : result.pick.model.name}</span>
+          <span>{result.kind === "none" || result.kind === "selfhost" ? "See why" : `${usd(result.pick.cost)} a month${over ? ", over budget" : ""}. See why`}</span>
         </Link>
       </form>
 
@@ -447,12 +490,71 @@ export function ModelFinder() {
             <p className="finder-pick__kicker">No match</p>
             <h3 className="finder-pick__name">Nothing fits all of that</h3>
             <p className="finder-pick__brief">{result.reason}</p>
+            <button className="finder-link" type="button" onClick={() => change({ needs: [] })}>Clear must-haves</button>
           </div>
+        ) : result.kind === "selfhost" ? (
+          <SelfHostedAnswer result={result} answers={answers} />
         ) : result.kind === "text" ? (
           <TextAnswer key={result.pick.model.id} result={result} answers={answers} />
         ) : (
           <MediaAnswer key={result.pick.model.id} result={result} answers={answers} />
         )}
+      </div>
+    </div>
+  );
+}
+
+export function TaskEvidence() {
+  const { answers } = useAnswers();
+  return <TaskEvidenceForm key={answers.job + ":" + answers.needs.join(",")} answers={answers} />;
+}
+
+function TaskEvidenceForm({ answers }: { answers: Answers }) {
+  const job = findJob(answers.job);
+  const id = useId();
+  const [values, setValues] = useState({ attempts: "", target: "80", aName: "", aSuccess: "", aCost: "", bName: "", bSuccess: "", bCost: "" });
+  const fields = [
+    { key: "attempts", label: "Same number of tasks per model", max: undefined },
+    { key: "target", label: "Minimum success rate (%)", max: 100 },
+    { key: "aSuccess", label: "Model A successful tasks", max: undefined },
+    { key: "aCost", label: "Model A total test cost (USD)", max: undefined },
+    { key: "bSuccess", label: "Model B successful tasks", max: undefined },
+    { key: "bCost", label: "Model B total test cost (USD)", max: undefined },
+  ] as const;
+  const models = TEXT_MODELS.filter((model) => !answers.needs.includes("open") || model.open);
+  const supplied = fields.every(({ key }) => values[key].trim() !== "") && models.some((m) => m.id === values.aName) && models.some((m) => m.id === values.bName) && values.aName !== values.bName;
+  const comparison = supplied ? compareTrials(
+    { attempts: Number(values.attempts), successes: Number(values.aSuccess), cost: Number(values.aCost) },
+    { attempts: Number(values.attempts), successes: Number(values.bSuccess), cost: Number(values.bCost) },
+    answers.priority, Number(values.target) / 100,
+  ) : null;
+  if (job.kind !== "text") return <p>Task-level text comparison is available when a text job is selected. For media, use the test suggested above.</p>;
+  return (
+    <div className="finder-method">
+      <div>
+        <h3>Test {job.label.toLowerCase()} on the same examples</h3>
+        <p>{job.test} Freeze test cases, success criteria, model settings and retry policy before testing both models. Count each task once, after the same retry policy; include all calls, thinking, retries and tool charges in total cost.</p>
+        <p>Enter your measured results below. Nothing is prefilled as measured data. Quality ranks by success rate, then cost per success; cost and balance rank by cost per success among models meeting your chosen success threshold. Results apply only to this test set; the inputs stay on this page and are not included in shared links.</p>
+      </div>
+      <div className="finder-bill__fields">
+        {(["aName", "bName"] as const).map((key, i) => <div className="finder-field" key={key}>
+          <label htmlFor={id + key}>Model {i === 0 ? "A" : "B"}</label>
+          <select id={id + key} value={values[key]} onChange={(event) => setValues((old) => ({ ...old, [key]: event.target.value }))}>
+            <option value="">Choose a model</option>
+            {models.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+          </select>
+        </div>)}
+        {fields.map(({ key, label, max }) => <div className="finder-field" key={key}>
+          <label htmlFor={id + key}>{label}</label>
+          <input id={id + key} type="number" min={0} max={max} step={key.endsWith("Cost") || key === "target" ? "any" : 1} value={values[key]} onChange={(event) => setValues((old) => ({ ...old, [key]: event.target.value }))} />
+        </div>)}
+        <div role="status">
+          {comparison ? <>
+            <p>Model A: {(comparison.a.rate * 100).toFixed(1)}% success; {comparison.a.costPerSuccess === null ? "no successful tasks" : usd(comparison.a.costPerSuccess) + " per success"}.</p>
+            <p>Model B: {(comparison.b.rate * 100).toFixed(1)}% success; {comparison.b.costPerSuccess === null ? "no successful tasks" : usd(comparison.b.costPerSuccess) + " per success"}.</p>
+            <p><strong>{comparison.winner === "neither" ? "Neither meets the criteria." : comparison.winner === "tie" ? "Tie on these results." : "Model " + comparison.winner + " leads on this test set."}</strong> Repeat on a larger held-out test set before selecting a production model.</p>
+          </> : <p>{supplied ? "Check that task counts are integers, successes do not exceed attempts, and costs are nonnegative." : "Choose two different models and enter your measured results."}</p>}
+        </div>
       </div>
     </div>
   );
@@ -504,6 +606,7 @@ export function BillCalculator() {
 
   return (
     <div className="finder-bill">
+      {answers.needs.includes("open") ? <p className="finder-bill__note">Hosted API comparison only, not the self-hosted GPU bill. Use the infrastructure estimate above for self-hosting.</p> : null}
       <div className="finder-bill__fields">
         {FIELDS.map(({ key, label }) => (
           <div className="finder-field" key={key}>

@@ -1,0 +1,107 @@
+name: Model Finder browser QA
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Recommendation regression matrix
+        run: node scripts/check-model-finder.mjs
+      - run: npm run build
+      - name: Install isolated browser test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/finder-qa" --no-save --package-lock=false @playwright/test@1.58.2
+          "$RUNNER_TEMP/finder-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise production build on desktop and mobile
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3100 > /tmp/finder-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/finder-server.log' EXIT
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3100/ssk-ai/tools/ai-model-finder > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import { createRequire } from 'node:module';
+          const require = createRequire(process.env.RUNNER_TEMP + '/finder-qa/package.json');
+          const { chromium, expect } = require('@playwright/test');
+          const browser = await chromium.launch();
+          const url = 'http://127.0.0.1:3100/ssk-ai/tools/ai-model-finder';
+          try {
+            for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+              const context = await browser.newContext({ viewport, isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
+              const page = await context.newPage();
+              const errors = [];
+              page.on('pageerror', error => errors.push(error.message));
+              await page.goto(url + '?job=coding&want=balanced&use=small&budget=100');
+              const answer = page.locator('#your-match');
+              await expect(answer.getByText('Hosted API estimate')).toBeVisible();
+              await page.getByRole('checkbox', { name: 'Can run on my own servers', exact: true }).check();
+              await expect(answer.getByText('Estimate infrastructure separately')).toBeVisible();
+              await expect(answer.getByText('Hosted API estimate')).toHaveCount(0);
+              await expect(answer.getByText('Enter all four values to estimate monthly cost.')).toBeVisible();
+              for (const [name, value] of [
+                ['Number of GPUs', '2'], ['USD per GPU-hour', '1.5'],
+                ['Billed hours per GPU this month', '20'], ['Other monthly costs (USD)', '10'],
+              ]) await answer.getByLabel(name, { exact: true }).fill(value);
+              await expect(answer.getByText('Estimated infrastructure cost:')).toContainText('$70.00');
+              await expect(answer.getByText('Within your selected budget', { exact: false })).toBeVisible();
+              await answer.getByLabel('Billed hours per GPU this month').fill('40');
+              await expect(answer.getByText('Over your selected budget', { exact: false })).toBeVisible();
+              await answer.getByLabel('Number of GPUs').fill('1.5');
+              await expect(answer.getByText('Enter valid nonnegative values', { exact: false })).toBeVisible();
+
+              const evidence = page.locator('#task-evidence');
+              const modelA = evidence.getByLabel('Model A', { exact: true });
+              const modelB = evidence.getByLabel('Model B', { exact: true });
+              const ids = await modelA.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
+              expect(ids.length).toBeGreaterThanOrEqual(2);
+              await modelA.selectOption(ids[0]);
+              await modelB.selectOption(ids[1]);
+              for (const [label, value] of [
+                ['Same number of tasks per model', '10'], ['Minimum success rate (%)', '80'],
+                ['Model A successful tasks', '8'], ['Model A total test cost (USD)', '8'],
+                ['Model B successful tasks', '9'], ['Model B total test cost (USD)', '4.5'],
+              ]) await evidence.getByLabel(label, { exact: true }).fill(value);
+              await expect(evidence.getByText('Model A: 80.0% success; $1.00 per success.')).toBeVisible();
+              await expect(evidence.getByText('Model B: 90.0% success; $0.50 per success.')).toBeVisible();
+              await expect(evidence.getByText('Model B leads on this test set.')).toBeVisible();
+              await evidence.getByLabel('Model B successful tasks').fill('11');
+              await expect(evidence.getByText('Check that task counts', { exact: false })).toBeVisible();
+
+              expect(new URL(page.url()).searchParams.getAll('need')).toEqual(['open']);
+              await page.reload();
+              await expect(answer.getByText('Estimate infrastructure separately')).toBeVisible();
+              await expect(answer.getByLabel('Number of GPUs')).toHaveValue('');
+              await page.locator('input[name="job"][value="images"]').check();
+              await expect(answer.getByText('Best match for images')).toBeVisible();
+              expect(new URL(page.url()).searchParams.getAll('need')).toEqual([]);
+              await page.goto(url + '?job=images&need=open');
+              await expect(answer.getByText('Nothing fits all of that')).toBeVisible();
+              await answer.getByRole('button', { name: 'Clear must-haves' }).click();
+              await expect(answer.getByText('Best match for images')).toBeVisible();
+              expect(errors, 'Uncaught browser exceptions').toEqual([]);
+              console.log('Passed interaction checks at ' + viewport.width + 'px');
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          JS

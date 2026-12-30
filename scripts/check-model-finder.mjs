@@ -22,7 +22,7 @@ registerHooks({
 });
 const load = (file) => import(pathToFileURL(path.join(root, file)).href);
 const data = await load("lib/ssk-ai/finder/data.ts");
-const { AMOUNTS, BUDGETS, NEEDS, PRIORITIES, monthlyCost, readAnswers, recommend, writeAnswers } = await load("lib/ssk-ai/finder/recommend.ts");
+const { AMOUNTS, BUDGETS, NEEDS, PRIORITIES, monthlyCost, readAnswers, recommend, writeAnswers, selfHostingCost, trialMetrics, compareTrials } = await load("lib/ssk-ai/finder/recommend.ts");
 const { CHANGES, JOBS, MEDIA_MODELS, TEXT_MODELS } = data;
 
 const problems = [];
@@ -44,6 +44,7 @@ check(CHANGES.every(({ date }, i) => i === 0 || CHANGES[i - 1].date <= date), "T
 const needSets = Array.from({ length: 2 ** NEEDS.length }, (_, bits) => NEEDS.map(({ id }) => id).filter((_id, i) => bits & (1 << i)));
 let tried = 0;
 let empty = 0;
+let selfHosted = 0;
 for (const { id: job } of JOBS)
   for (const { id: priority } of PRIORITIES)
     for (const { id: amount } of AMOUNTS)
@@ -56,9 +57,20 @@ for (const { id: job } of JOBS)
           const result = recommend(answers);
           if (result.kind === "none") {
             empty += 1;
-            check(needs.includes("free"), `${where}: nothing found without a must-have that explains it.`);
+            check(needs.length > 0, `${where}: nothing found without a must-have that explains it.`);
+            if (JOBS.find((j) => j.id === job).kind === "media" && (needs.includes("open") || needs.includes("long"))) check(result.reason.includes("media"), `${where}: no incompatible requirement explanation.`);
             continue;
           }
+          if (result.kind === "selfhost") {
+            selfHosted++;
+            check(needs.includes("open") && !needs.includes("free"), `${where}: incorrect self-hosted path.`);
+            check(result.candidates.length > 0 && result.candidates.every((m) => m.open && m.score.high >= result.job.bar.min), `${where}: incompatible self-host shortlist.`);
+            check(!("pick" in result) && !("overBudget" in result), `${where}: self-host shortlist presents an API price or budget judgement.`);
+            check(result.budget === limit, `${where}: budget lost.`);
+            continue;
+          }
+          check(!needs.includes("open"), `${where}: open requirement returned API priced pick.`);
+          if (result.kind === "media") check(!needs.includes("long"), `${where}: media ignored long prompt requirement.`);
           const { model, cost } = result.pick;
           check(Number.isFinite(cost) && cost > 0, `${where}: the cost is ${cost}.`);
           check(result.overBudget === cost > limit, `${where}: the budget warning is wrong.`);
@@ -93,6 +105,23 @@ for (const { id: job } of JOBS)
           check(!result.pair || result.pair.cost < cost, `${where}: two models cost more than one.`);
         }
 
+// Independent arithmetic and observed-task edge cases.
+check(selfHostingCost(2, 1.5, 100, 20) === 320, "Infrastructure formula is incorrect.");
+check(selfHostingCost(1, 0, 0, 0) === 0, "Valid zero cost rejected.");
+for (const input of [[0,1,100,0],[1.5,1,100,0],[1,-1,100,0],[1,1,745,0],[1,1,100,-1],[1,Infinity,100,0]]) check(selfHostingCost(...input) === null, "Invalid hosting input accepted.");
+check(trialMetrics({attempts:10,successes:8,cost:4}).costPerSuccess === 0.5, "Cost per success incorrect.");
+check(trialMetrics({attempts:10,successes:0,cost:4}).costPerSuccess === null, "Zero successes must not imply zero cost per success.");
+check(trialMetrics({attempts:10,successes:11,cost:4}) === null, "Impossible successes accepted.");
+const a={attempts:10,successes:9,cost:9}, b={attempts:10,successes:8,cost:4};
+check(compareTrials(a,b,"quality",0.8).winner === "A", "Quality winner incorrect.");
+check(compareTrials(a,b,"balanced",0.8).winner === "B", "Cost per success winner incorrect.");
+check(compareTrials(a,b,"cost",0.9).winner === "A", "Minimum success threshold ignored.");
+check(compareTrials(a,b,"cost",1).winner === "neither", "Unqualified result returned.");
+check(compareTrials(a,a,"quality",0.8).winner === "tie", "Tie not detected.");
+check(compareTrials(a,{...b,attempts:11},"cost",0.8) === null, "Different task counts compared.");
+check(compareTrials(a,b,"cost",1.1) === null, "Invalid target accepted.");
+check(compareTrials({attempts:10,successes:0,cost:0},{attempts:10,successes:0,cost:0},"quality",0).winner === "neither", "Zero-success trial presented as winner.");
+
 if (process.argv.includes("--picks")) {
   for (const { id, label } of JOBS)
     for (const { id: priority, label: want } of PRIORITIES) {
@@ -101,7 +130,7 @@ if (process.argv.includes("--picks")) {
     }
 }
 console.log(`${TEXT_MODELS.length} text and ${MEDIA_MODELS.length} media models, ${CHANGES.length} dated changes, checked ${data.CHECKED}.`);
-console.log(`${tried} combinations of answers, ${empty} with no match and a reason why.`);
+console.log(`${tried} combinations of answers, ${empty} with no match and ${selfHosted} self-hosted shortlists.`);
 if (problems.length > 0) {
   console.error([...new Set(problems)].slice(0, 20).join("\n"));
   process.exit(1);
