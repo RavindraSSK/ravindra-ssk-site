@@ -10,7 +10,7 @@ import { JOBS, MEDIA_MODELS, TEXT_MODELS, type MediaJob, type MediaModel, type T
  * "Cheapest" is the list price for the reader's own amount of work, with a fixed length of
  * answer. Thinking is not in it, because makers do not publish how much a model will think.
  * So a model that reaches its score for much less money in tests is suggested as well.
- * Must-haves and the budget filter first. When nothing fits the budget, the cheapest match is
+ * For hosted APIs, must-haves and the budget filter first. Self-hosting returns a shortlist, not an API-priced pick. When nothing fits the budget, the cheapest match is
  * shown and the page says it is over.
  */
 
@@ -89,7 +89,46 @@ export type MediaResult = {
   others: { model: MediaModel; cost: number; overBudget: boolean }[];
 };
 
-export type Result = TextResult | MediaResult | { kind: "none"; reason: string };
+export type SelfHostedResult = {
+  kind: "selfhost";
+  job: TextJob;
+  workload: Workload;
+  candidates: readonly TextModel[];
+  budget: number;
+};
+
+export type Result = TextResult | MediaResult | SelfHostedResult | { kind: "none"; reason: string };
+
+/** User-supplied infrastructure inputs, not estimates inferred from hosted API prices. */
+export function selfHostingCost(gpus: number, hourlyPerGpu: number, billedHours: number, otherMonthly: number): number | null {
+  if (![gpus, hourlyPerGpu, billedHours, otherMonthly].every(Number.isFinite) ||
+      !Number.isInteger(gpus) || gpus < 1 || hourlyPerGpu < 0 || billedHours < 0 || billedHours > 744 || otherMonthly < 0) return null;
+  const total = gpus * hourlyPerGpu * billedHours + otherMonthly;
+  return Number.isFinite(total) ? total : null;
+}
+
+export type Trial = { attempts: number; successes: number; cost: number };
+
+export function trialMetrics({ attempts, successes, cost }: Trial) {
+  if (!Number.isInteger(attempts) || attempts <= 0 || !Number.isInteger(successes) || successes < 0 ||
+      successes > attempts || !Number.isFinite(cost) || cost < 0) return null;
+  return { rate: successes / attempts, costPerSuccess: successes ? cost / successes : null };
+}
+
+/** Only compare results measured on the same task set; no fabricated benchmark scores. */
+export function compareTrials(a: Trial, b: Trial, priority: PriorityId, minimumRate: number) {
+  const x = trialMetrics(a), y = trialMetrics(b);
+  if (!x || !y || a.attempts !== b.attempts || !Number.isFinite(minimumRate) || minimumRate < 0 || minimumRate > 1) return null;
+  const candidates = [{ id: "A" as const, ...x }, { id: "B" as const, ...y }]
+    .filter((m) => m.costPerSuccess !== null && (priority === "quality" || m.rate >= minimumRate));
+  if (!candidates.length) return { a: x, b: y, winner: "neither" as const };
+  const rank = (u: typeof candidates[number], v: typeof candidates[number]) =>
+    priority === "quality" ? v.rate - u.rate || u.costPerSuccess! - v.costPerSuccess!
+    : u.costPerSuccess! - v.costPerSuccess! || v.rate - u.rate;
+  candidates.sort(rank);
+  const winner = candidates.length > 1 && rank(candidates[0], candidates[1]) === 0 ? "tie" : candidates[0].id;
+  return { a: x, b: y, winner };
+}
 
 export const findJob = (id: string) => JOBS.find((job) => job.id === id) ?? JOBS[0];
 
@@ -111,18 +150,23 @@ const REAL_GAP = 4;
 function recommendText(job: TextJob, answers: Answers): Result {
   const workload = workloadOf(job, answers);
   const limit = BUDGETS.find(({ id }) => id === answers.budget)!.limit;
+  if (answers.needs.includes("open")) {
+    if (answers.needs.includes("free")) return { kind: "none", reason: "A free hosted API tier and a self-hosted deployment are different cost arrangements. Choose one to compare costs accurately." };
+    const candidates = TEXT_MODELS.filter((model) => model.open && model.score.high >= job.bar.min)
+      .sort((a, b) => b.score.high - a.score.high || a.name.localeCompare(b.name));
+    if (!candidates.length) return { kind: "none", reason: "No listed open-weight model meets the general-score screening threshold. Test a wider shortlist before committing." };
+    return { kind: "selfhost", job, workload, candidates, budget: limit };
+  }
   const capable = TEXT_MODELS.filter((model) => model.score.high >= job.bar.min)
     .map((model) => ({ model, cost: monthlyCost(model, workload) }))
     .sort(byCost);
   const usable = capable.filter(
-    ({ model }) => (!answers.needs.includes("free") || model.free) && (!answers.needs.includes("open") || model.open),
+    ({ model }) => (!answers.needs.includes("free") || model.free),
   );
   if (usable.length === 0) {
     return {
       kind: "none",
-      reason: answers.needs.includes("free") && answers.needs.includes("open")
-        ? "No model in this list has both a free API tier and weights you can run yourself. Drop one of the two."
-        : "No model in this list matches all of these. Drop one must-have.",
+      reason: "No model in this list matches all of these. Drop one must-have.",
     };
   }
 
@@ -186,6 +230,9 @@ function recommendText(job: TextJob, answers: Answers): Result {
 }
 
 function recommendMedia(job: MediaJob, answers: Answers): Result {
+  if (answers.needs.includes("open") || answers.needs.includes("long")) {
+    return { kind: "none", reason: "This media comparison does not cover self-hosting or long text prompts. Clear the incompatible requirement to compare hosted media models." };
+  }
   const units = job.units[answers.amount];
   const limit = BUDGETS.find(({ id }) => id === answers.budget)!.limit;
   const order = job.order[answers.priority].map((id) => MEDIA_MODELS.find((model) => model.id === id)!);
