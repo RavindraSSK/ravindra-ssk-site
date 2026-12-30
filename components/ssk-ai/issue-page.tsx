@@ -233,7 +233,7 @@ export function SskAiIssuePage({ issue }: { issue: SskAiIssue }) {
       times={times}
       actions={
         <>
-          {stories.length || briefs.length ? <Link className="hub-cover__link" href={broadcastPath(issue.slug)}>Listen to AI broadcast</Link> : null}
+          {stories.length || briefs.length ? <Link className="hub-cover__link" href={broadcastPath(issue.slug)}>Listen to this edition</Link> : null}
           {lab ? <a className="hub-cover__link" href={`#${lab.id}`}>Go to the interactive: {lab.heading}</a> : null}
         </>
       }

@@ -59,7 +59,7 @@ export function segmentsFor(bulletin: Bulletin, mode: BroadcastMode): SpokenSegm
   const segments: SpokenSegment[] = [];
   const add = (chapter: number, heading: string, text: string) =>
     chunkSpeech(text).forEach((each) => segments.push({ chapter, heading, text: each }));
-  add(-1, "Opening", `Welcome to S S K AI Hub. This is your AI news broadcast, covering ${bulletin.period}. Here are the top stories from our published weekly edition.`);
+  add(-1, "Opening", `Welcome to S S K AI Hub. This is our weekly AI news edition, covering ${bulletin.period}. Here are the top stories from the published edition.`);
   bulletin.stories.forEach((story, index) => {
     add(index, story.headline, `Story ${index + 1}. ${story.headline}`);
     for (const paragraph of storyCopy(story, mode)) add(index, story.headline, paragraph);

@@ -119,18 +119,18 @@ export function BroadcastPlayer({ bulletin }: { bulletin: Bulletin }) {
 
   const progress = status === "finished" ? 100 : Math.round(cursor / Math.max(1, segments.length) * 100);
   const states: Record<Status, string> = {
-    idle: "Ready to listen", playing: "Playing", paused: "Paused", finished: "Broadcast complete", error: "Narration unavailable",
+    idle: "Ready to listen", playing: "Playing", paused: "Paused", finished: "Edition complete", error: "Narration unavailable",
   };
 
   return (
     <div className={styles.layout}>
-      <section className={`hub-field ${styles.player}`} aria-label="AI news broadcast player">
+      <section className={`hub-field ${styles.player}`} aria-label="Weekly edition player">
         <div className={styles.masthead}>
           {/* The owner's original logo asset, without recoloring or alteration. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/ssk-ai/2026-12-22/ssk-logo.png" width="72" height="72" alt="SSK AI Hub" />
           <div>
-            <p className={styles.label}><Radio size={17} aria-hidden="true" /> Weekly broadcast № {bulletin.editionNumber}</p>
+            <p className={styles.label}><Radio size={17} aria-hidden="true" /> Weekly edition № {bulletin.editionNumber}</p>
             <h2>AI News Briefing</h2>
             <p>{bulletin.period}</p>
           </div>
@@ -149,16 +149,16 @@ export function BroadcastPlayer({ bulletin }: { bulletin: Bulletin }) {
           <span>{states[status]}</span>
           <strong>{status === "idle" ? "Ready for the opening" : status === "finished" ? "Thanks for listening" : segment.heading}</strong>
         </div>
-        <progress className={styles.progress} max={100} value={progress} aria-label="Broadcast progress" />
+        <progress className={styles.progress} max={100} value={progress} aria-label="Listening progress" />
         <div className={styles.progressText}><span>{progress}% of spoken segments</span><span>{bulletin.stories.length} stories</span></div>
         <div className={`${styles.controls} hub-needs-js`}>
           <button className={styles.iconButton} type="button" aria-label="Previous story" disabled={!canSpeak || !active || segment.chapter <= -1} onClick={() => jump(segment.chapter - 1)}><SkipBack size={22} aria-hidden="true" /></button>
           <button className={styles.primary} type="button" disabled={!canSpeak} onClick={playPause}>
             {status === "playing" ? <Pause size={24} aria-hidden="true" /> : <Play size={24} aria-hidden="true" />}
-            {status === "playing" ? "Pause broadcast" : status === "paused" ? "Resume broadcast" : "Play broadcast"}
+            {status === "playing" ? "Pause edition" : status === "paused" ? "Resume edition" : "Play edition"}
           </button>
           <button className={styles.iconButton} type="button" aria-label="Next story" disabled={!canSpeak || !active || segment.chapter >= bulletin.stories.length} onClick={() => jump(segment.chapter + 1)}><SkipForward size={22} aria-hidden="true" /></button>
-          <button className={styles.iconButton} type="button" aria-label="Stop broadcast" disabled={!active && status !== "error"} onClick={stop}><Square size={20} aria-hidden="true" /></button>
+          <button className={styles.iconButton} type="button" aria-label="Stop edition" disabled={!active && status !== "error"} onClick={stop}><Square size={20} aria-hidden="true" /></button>
         </div>
         <div className={`${styles.settings} hub-needs-js`}>
           <label className={styles.speed}>Speed
@@ -180,7 +180,7 @@ export function BroadcastPlayer({ bulletin }: { bulletin: Bulletin }) {
       </section>
       <section className={styles.stories} aria-labelledby="broadcast-stories">
         <div className={styles.storyHead}>
-          <h2 className="hub-heading" id="broadcast-stories">In this broadcast</h2>
+          <h2 className="hub-heading" id="broadcast-stories">In this edition</h2>
           <Link href={bulletin.sourcePath}>Read full edition</Link>
         </div>
         <ol className="list-reset">
@@ -196,7 +196,7 @@ export function BroadcastPlayer({ bulletin }: { bulletin: Bulletin }) {
           ))}
         </ol>
         <details className={styles.transcript}>
-          <summary>Read the broadcast transcript</summary>
+          <summary>Read the transcript</summary>
           {bulletin.stories.map((story) => <article key={story.id}><h3>{story.headline}</h3>{storyCopy(story, mode).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</article>)}
         </details>
       </section>
